@@ -43,3 +43,7 @@ next-env.d.ts
 
 # generated Prisma client
 /src/generated/
+
+# playwright
+/test-results/
+/playwright-report/

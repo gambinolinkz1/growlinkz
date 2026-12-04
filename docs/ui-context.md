@@ -29,6 +29,20 @@ Clean, confident, growth-green. Off-white backgrounds, deep green-black ink, lim
 | `meta` | `#1877F2` | "Connect with Facebook" only |
 | `whatsapp` | `#25D366` | "Move to WhatsApp" only |
 
+Marketing site extras (from the landing canvas):
+
+| Token | Hex | Use |
+|---|---|---|
+| `ink-3` | `#3E4B44` | Body copy on light marketing sections |
+| `ink-soft` | `#1B2B21` | Floating "new lead" card on dark |
+| `on-dark` / `on-dark-muted` / `on-dark-link` | `#C5CEC7` / `#A8B3AC` / `#D5DDD7` | Text, captions and links on `ink` |
+| `on-green` | `#E8F5E0` | Text on the green audit panel |
+| `line-dark` / `line-dark-strong` / `line-darker` | `#2E3D34` / `#3A4A40` / `#22312A` | Borders and outline buttons on `ink` |
+| `marquee` | `#78867D` | Services marquee text (canvas `#6F7D74` lightened to pass 4.5:1) |
+| `chip` / `track` / `toggle` | `#F1F3EC` / `#EEF1E9` / `#E9ECE4` | Tag chips, bar tracks, billing toggle |
+
+Note: in Tailwind, `text-muted` resolves to shadcn's `--muted` (`#EEF0EA`); use `text-muted-foreground` for the `#55625A` label colour.
+
 ## Type
 - Headings: **Space Grotesk** 600–700, letter-spacing −0.02em.
 - Body and UI: **Inter** 400/500/600.

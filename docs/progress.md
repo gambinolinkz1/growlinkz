@@ -1,7 +1,7 @@
 # Growlinkz — Progress
 
 Status key: `[ ]` to do · `[~]` in progress · `[x]` done (add date + one-line note)
-Current phase: **Phase 0**
+Current phase: **Phase 1**
 
 ## Phase 0 — Project setup
 
@@ -28,7 +28,7 @@ Current phase: **Phase 0**
 
 ## Phase 1 — Marketing site
 
-- [ ] Landing page `/` matching the canvas (hero, marquee, our work + filters, services tabs, 90 days, portal preview, pricing toggle, FAQ, audit form, footer)
+- [x] 2026-12-04 — Landing page `/` in `src/components/marketing/` (server components; small client parts for the rotating word, lead card, work filter, services tabs, billing toggle, FAQ). Reduced motion stops all animation; axe clean at 1440 and 390px. Screenshots are placeholders in `public/work/`; audit form UI only until the next task.
 - [ ] Audit form saves to `AuditRequest` and emails the team (Resend)
 - [ ] SEO: metadata, Open Graph, sitemap, robots; GA4 + Meta Pixel with consent
 - [ ] Real screenshots and links for Verity, Greater Place, Donquixote, Stereolinkz, OrthoRoyal
