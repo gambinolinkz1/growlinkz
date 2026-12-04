@@ -1,0 +1,50 @@
+# Growlinkz — design screens
+
+Static HTML copies of every screen on the Growlinkz design canvas, for building the real pages.
+
+- **Live canvas (source of truth):** https://claude.ai/artifact/WotSmUF8oCcYKYjoYkY3RL
+- **Start here:** open `index.html` in a browser to click through every screen.
+- **Tokens and rules:** see `docs/ui-context.md`.
+
+## How to use these files
+
+- Each page shows the screen in its **first state**. Buttons, tabs and toggles are drawn but do not work here; the "Interactions" column below says what each one should do.
+- Copy the layout, spacing, colours and copy. Rebuild with Tailwind + shadcn/ui components in the app; do not paste these inline styles into components.
+- All numbers and names are **sample data**. Fields in [brackets] are placeholders to fill with real content.
+- When the canvas changes, these files are re-exported. If a file and the canvas disagree, the canvas wins.
+
+## Screens
+
+| File | Route in the app | Interactions to build |
+|---|---|---|
+| **Marketing site** | | |
+| `landing.html` | `/` | Headline word rotates (customers / leads / sales / followers); "new lead" card changes every few seconds; services marquee scrolls; Our work filter (All / Websites / Apps & backends); Services tabs; pricing Monthly / Quarterly toggle (−10%); FAQ accordion; hover lift on cards. |
+| **Client portal** | | |
+| `portal/connect.html` | `/portal/connect` | Each connect button turns the card into "Connected" and moves the progress bar. |
+| `portal/dashboard.html` | `/portal/dashboard` | — |
+| `portal/leads.html` | `/portal/leads` | Status filter tabs (All, New, Contacted, Inspection booked, Closed). |
+| `portal/content.html` | `/portal/content` | Approve / Request change on each post card updates its state and the pending count. |
+| `portal/ads.html` | `/portal/ads` | — |
+| `portal/website.html` | `/portal/website` | — |
+| `portal/reports.html` | `/portal/reports` | — |
+| `portal/billing.html` | `/portal/billing` | — |
+| **Agency admin** | | |
+| `admin/clients.html` | `/admin/clients` | — |
+| `admin/client-detail.html` | `/admin/clients/[clientId]` | — |
+| `admin/inbox.html` | `/admin/inbox` | Click a conversation to open it; Approve and send moves the AI draft into the thread; auto-reply rule toggles. |
+| `admin/studio.html` | `/admin/studio` | Client chips switch the brand brief; Generate January plan fills the drafts; Send to client for approval. |
+| `admin/calendar.html` | `/admin/calendar` | Client filter chips. |
+| `admin/ads.html` | `/admin/ads` | — |
+| `admin/leads.html` | `/admin/leads` | Filter tabs (All, Hot, Needs follow-up, Won). |
+| `admin/reports.html` | `/admin/reports` | Click a client to see its draft; Draft all with AI; Approve and send. |
+| `admin/settings.html` | `/admin/settings` | AI control toggles. |
+| **Business setup** | | |
+| `start/name-check.html` | `/start` | Tabs: I have names / Suggest names; tapping a name idea sets first choice, then backup; result cards update. |
+| `start/order.html` | `/start/order` | Logo and business card add-ons can be ticked; price breakdown updates. |
+| `start/tracker.html` | `/start/orders/[orderId]` | Upload buttons mark documents as uploaded. |
+| `start/logo.html` | `/start/logo` | Pick a logo idea and a colour palette; card and Instagram previews update. |
+| `start/cards.html` | `/start/cards` | Pick a design; QR on/off, what it opens, front or back; finish and quantity chips; summary updates. |
+
+## Not designed yet
+
+- `/admin/orders` — Service orders (the lawyer's only screen).

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agency admin calendar · Growlinkz design</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EEF0EA}
+a{color:#1E7A3A}a:hover{color:#135C2A}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-0.02em;margin:0}
+</style>
+</head>
+<body>
+<div style="width: 100%; min-height: 1160px; display: flex; flex-wrap: wrap; background: #EEF0EA; color: #0F1B14; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+<aside style="flex: 1 1 240px; max-width: 250px; background: #fff; border-right: 1px solid #E2E6DC; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 6px"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0F1B14"></rect><path d="M9 21l5-5 4 4 6-8" stroke="#A7E08A" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px">Growlinkz</span></div>
+<span style="margin: 0 8px 18px; font-size: 12px; font-weight: 600; color: #6B4E00; background: #FFF1C7; padding: 2px 8px; border-radius: 999px; align-self: flex-start">Agency admin</span>
+<nav aria-label="Admin" style="display: flex; flex-direction: column; gap: 2px">
+<a href="../admin/clients.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Clients</a>
+<a href="../admin/inbox.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Smart inbox</a>
+<a href="../admin/studio.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Content studio</a>
+<a href="../admin/calendar.html" style="padding: 10px 12px; border-radius: 10px; background: #0F1B14; color: #fff; text-decoration: none; font-weight: 600">Calendar</a>
+<a href="../admin/ads.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Ads manager</a>
+<a href="../admin/leads.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Leads</a>
+<a href="../admin/reports.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Reports</a>
+<a href="../admin/settings.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Settings</a>
+</nav>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div><h1 style="font-size: 30px">Calendar</h1><p style="margin: 4px 0 0; color: #55625A">Every client’s posts for the week · 14–20 December 2026 · <span style="background: #fff; padding: 2px 8px; border-radius: 999px; font-size: 12px">Sample data</span></p></div>
+<div style="display: flex; gap: 8px"><button type="button" style="padding: 10px 14px; border-radius: 999px; border: 1px solid #C9D1C2; background: #fff; font: inherit; font-weight: 600; cursor: pointer" aria-label="Previous week">←</button><button type="button" style="padding: 10px 16px; border-radius: 999px; border: 1px solid #C9D1C2; background: #fff; font: inherit; font-weight: 600; cursor: pointer">This week</button><button type="button" style="padding: 10px 14px; border-radius: 999px; border: 1px solid #C9D1C2; background: #fff; font: inherit; font-weight: 600; cursor: pointer" aria-label="Next week">→</button></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div role="group" aria-label="Filter by client" style="display: flex; flex-wrap: wrap; gap: 6px">
+
+<button type="button" aria-pressed="true" style="display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #0F1B14; background: #0F1B14; color: #fff"><span style="width: 10px; height: 10px; border-radius: 3px; background: #0F1B14"></span>All clients</button>
+
+<button type="button" aria-pressed="false" style="display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #C9D1C2; background: #fff; color: #0F1B14"><span style="width: 10px; height: 10px; border-radius: 3px; background: #2F64B8"></span>Verity Homes</button>
+
+<button type="button" aria-pressed="false" style="display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #C9D1C2; background: #fff; color: #0F1B14"><span style="width: 10px; height: 10px; border-radius: 3px; background: #C0582A"></span>Nikud’s</button>
+
+<button type="button" aria-pressed="false" style="display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #C9D1C2; background: #fff; color: #0F1B14"><span style="width: 10px; height: 10px; border-radius: 3px; background: #8A3C93"></span>Greater Place</button>
+
+<button type="button" aria-pressed="false" style="display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #C9D1C2; background: #fff; color: #0F1B14"><span style="width: 10px; height: 10px; border-radius: 3px; background: #2E8A4A"></span>OrthoRoyal</button>
+
+<button type="button" aria-pressed="false" style="display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #C9D1C2; background: #fff; color: #0F1B14"><span style="width: 10px; height: 10px; border-radius: 3px; background: #8A6A2A"></span>Chef catering</button>
+
+</div>
+<div style="display: flex; gap: 14px; font-size: 13px">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #1E7A3A"></span>Scheduled</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #E0A800"></span>Needs approval</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #B9C1B4"></span>Draft</span>
+</div>
+</div>
+
+<div style="background: #fff; border: 1px solid #E2E6DC; border-radius: 18px; padding: 14px; overflow-x: auto">
+<div style="display: grid; grid-template-columns: repeat(7, minmax(150px, 1fr)); gap: 10px; min-width: 1080px">
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 6px 4px; border-bottom: 1px solid #EEF1E9"><span style="font-weight: 700">Mon</span> <span style="color: #55625A">14</span> <span style="font-size: 12px; color: #55625A">· 3 posts</span></div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #EEF3FB; border-left: 4px solid #2F64B8; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #1D3F7A"><span>Verity Homes</span><span>6pm</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">Duplex tour reel</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Reel</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #E0A800"></span>Approval</span></div>
+</div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #FCF0E9; border-left: 4px solid #C0582A; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #7A3413"><span>Nikud’s</span><span>12pm</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">3 scents for work</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Reel</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1E7A3A"></span>Scheduled</span></div>
+</div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #EDF7EF; border-left: 4px solid #2E8A4A; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #135C2A"><span>OrthoRoyal</span><span>10am</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">[Topic]</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Post</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1E7A3A"></span>Scheduled</span></div>
+</div>
+
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 6px 4px; border-bottom: 1px solid #EEF1E9"><span style="font-weight: 700">Tue</span> <span style="color: #55625A">15</span> <span style="font-size: 12px; color: #55625A">· 3 posts</span></div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #F8F0F9; border-left: 4px solid #8A3C93; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #6A2A72"><span>Greater Place</span><span>4pm</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">Youngest drummer</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Reel</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1E7A3A"></span>Scheduled</span></div>
+</div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #FCF0E9; border-left: 4px solid #C0582A; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #7A3413"><span>Nikud’s</span><span>7pm</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">Customer review</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Story</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1E7A3A"></span>Scheduled</span></div>
+</div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #F6F1E6; border-left: 4px solid #8A6A2A; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #5A4520"><span>Chef catering</span><span>1pm</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">Jollof for 300</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Reel</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #B9C1B4"></span>Draft</span></div>
+</div>
+
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 6px 4px; border-bottom: 1px solid #EEF1E9"><span style="font-weight: 700">Wed</span> <span style="color: #55625A">16</span> <span style="font-size: 12px; color: #55625A">· 2 posts</span></div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #EEF3FB; border-left: 4px solid #2F64B8; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #1D3F7A"><span>Verity Homes</span><span>12pm</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">5 land document checks</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Carousel</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #E0A800"></span>Approval</span></div>
+</div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #EDF7EF; border-left: 4px solid #2E8A4A; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #135C2A"><span>OrthoRoyal</span><span>10am</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">[Topic]</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Reel</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1E7A3A"></span>Scheduled</span></div>
+</div>
+
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 6px 4px; border-bottom: 1px solid #EEF1E9"><span style="font-weight: 700">Thu</span> <span style="color: #55625A">17</span> <span style="font-size: 12px; color: #55625A">· 2 posts</span></div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #FCF0E9; border-left: 4px solid #C0582A; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #7A3413"><span>Nikud’s</span><span>12pm</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">Gift sets under ₦40k</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Carousel</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1E7A3A"></span>Scheduled</span></div>
+</div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #F6F1E6; border-left: 4px solid #8A6A2A; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #5A4520"><span>Chef catering</span><span>6pm</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">Small chops menu</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Carousel</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #E0A800"></span>Approval</span></div>
+</div>
+
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 6px 4px; border-bottom: 1px solid #EEF1E9"><span style="font-weight: 700">Fri</span> <span style="color: #55625A">18</span> <span style="font-size: 12px; color: #55625A">· 3 posts</span></div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #EEF3FB; border-left: 4px solid #2F64B8; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #1D3F7A"><span>Verity Homes</span><span>9am</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">Inspection Saturday</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Story + ad</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #E0A800"></span>Approval</span></div>
+</div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #F8F0F9; border-left: 4px solid #8A3C93; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #6A2A72"><span>Greater Place</span><span>5pm</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">January term</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Carousel</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1E7A3A"></span>Scheduled</span></div>
+</div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #FCF0E9; border-left: 4px solid #C0582A; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #7A3413"><span>Nikud’s</span><span>7pm</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">Weekend unboxing</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Reel</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #B9C1B4"></span>Draft</span></div>
+</div>
+
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 6px 4px; border-bottom: 1px solid #EEF1E9"><span style="font-weight: 700">Sat</span> <span style="color: #55625A">19</span> <span style="font-size: 12px; color: #55625A">· 2 posts</span></div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #EEF3FB; border-left: 4px solid #2F64B8; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #1D3F7A"><span>Verity Homes</span><span>11am</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">Inspection day live</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Story</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1E7A3A"></span>Scheduled</span></div>
+</div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #FCF0E9; border-left: 4px solid #C0582A; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #7A3413"><span>Nikud’s</span><span>2pm</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">Weekend offer</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Story</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1E7A3A"></span>Scheduled</span></div>
+</div>
+
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="padding: 6px 4px; border-bottom: 1px solid #EEF1E9"><span style="font-weight: 700">Sun</span> <span style="color: #55625A">20</span> <span style="font-size: 12px; color: #55625A">· 1 posts</span></div>
+
+<div style="border-radius: 10px; padding: 8px 10px; background: #F8F0F9; border-left: 4px solid #8A3C93; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: #6A2A72"><span>Greater Place</span><span>6pm</span></div>
+<div style="font-size: 13px; font-weight: 600; line-height: 1.3">Behind the curtain</div>
+<div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #3E4B44"><span>Reel</span><span style="display: flex; align-items: center; gap: 4px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #B9C1B4"></span>Draft</span></div>
+</div>
+
+</div>
+
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 300px; background: #FFF8E6; border: 1px solid #F1DFA6; border-radius: 14px; padding: 14px 16px; font-size: 14px; color: #4D3A00"><strong>Gaps this week:</strong> OrthoRoyal has nothing scheduled Thursday to Sunday. <a href="../admin/studio.html" style="font-weight: 600; color: #6B4E00">Fill from Content studio →</a></div>
+<div style="flex: 1 1 300px; background: #fff; border: 1px solid #E2E6DC; border-radius: 14px; padding: 14px 16px; font-size: 14px"><strong>16 posts this week</strong> · 4 waiting for client approval · auto-post after 48 hours</div>
+</div>
+</main>
+</div>
+</body>
+</html>

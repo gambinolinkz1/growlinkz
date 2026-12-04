@@ -1,0 +1,108 @@
+# Growlinkz — Progress
+
+Status key: `[ ]` to do · `[~]` in progress · `[x]` done (add date + one-line note)
+Current phase: **Phase 0**
+
+## Phase 0 — Project setup
+- [ ] Create repo `growlinkz` (Next.js App Router, TypeScript strict, Tailwind, pnpm)
+- [ ] Add shadcn/ui; set colour and font tokens from `ui-context.md`
+- [ ] ESLint, Prettier, Vitest, Playwright, scripts from `code-standards.md`
+- [ ] Neon project + Prisma; `DATABASE_URL`/`DIRECT_URL`; first migration with User, Client, ClientMembership, ClientAssignment
+- [ ] Clerk sign-in/sign-up; `User` sync on first sign-in
+- [ ] `server/access.ts` with `requireAgencyRole` and `requireClientAccess` + tests
+- [ ] Inngest set up (`/api/inngest`, dev server) with a hello-world job
+- [ ] Sentry; `.env.example`; Vercel project with preview deploys
+- [ ] `db:seed` with the agency, 3 team roles and demo clients from the mockups
+- [ ] Copy these six docs into `/docs`
+
+## Phase 1 — Marketing site
+- [ ] Landing page `/` matching the canvas (hero, marquee, our work + filters, services tabs, 90 days, portal preview, pricing toggle, FAQ, audit form, footer)
+- [ ] Audit form saves to `AuditRequest` and emails the team (Resend)
+- [ ] SEO: metadata, Open Graph, sitemap, robots; GA4 + Meta Pixel with consent
+- [ ] Real screenshots and links for Verity, Greater Place, Donquixote, Stereolinkz, OrthoRoyal
+
+## Phase 1b — Business setup tools (name, CAC, SCUML, logo)
+- [ ] Setup · Name & SCUML check (`/start`): first choice + backup name, "suggest names" mode, CAC pre-check via a licensed lookup provider, domain + Instagram handle check
+- [ ] SCUML engine: AI matches the business description to the lawyer-approved category list (required / may be required / not required, with reason)
+- [ ] Setup · Order & pay (`/start/order`): add-ons, price breakdown, lawyer profile + CAC accredited agent link, name guarantee, Paystack
+- [ ] Setup · Registration tracker (`/start/orders/[id]`): steps, secure document upload, WhatsApp updates, final certificates download, "check on CAC" guide
+- [ ] Setup · Logo builder (`/start/logo`): brand form, vector logo ideas (business name set in real fonts), palettes, business card + Instagram previews, paid brand kit
+- [ ] Setup · Business card creator (`/start/cards`): details form, 4 suggested layouts from the chosen logo + palette, front/back preview, optional QR code (WhatsApp chat, save contact as vCard, website or Instagram; front or back; generated with a QR library and test-scanned before print), finish + quantity, print-ready PDF with 3 mm bleed, print order
+- [ ] Admin · Service orders: registration, SCUML, logo and print jobs assigned to the lawyer or designer
+- [ ] `LAWYER` role: sign-in lands on Service orders; server-side block on every other admin section; document access logged
+- [ ] Lawyer to supply: SCUML category list, restricted-name words, fees, refund/guarantee wording
+
+## Phase 2 — App shell, clients and access
+- [ ] Portal and admin layouts with sidebars (desktop + mobile)
+- [ ] Admin · All clients (list, add client, health status)
+- [ ] Admin · Client detail (overview, connections, brand brief, activity)
+- [ ] Admin · Team & settings (invite, roles, assignments)
+- [ ] Invite a client owner by email → lands in `/portal/connect`
+
+## Phase 3 — Leads (Verity first)
+- [ ] `/api/ingest/leads` and `/api/ingest/events` with HMAC, idempotency, `IngestLog`
+- [ ] Per-client ingest secret shown in Client detail; Verity site sends to it (outbox already built there)
+- [ ] Client · Leads (funnel, filters, table) and Admin · Leads (all clients, hot, follow-up)
+- [ ] Lead status changes, owner, follow-up time; reminders job
+- [ ] Client · Dashboard first version (leads KPIs + leads by source chart)
+
+## Phase 4 — Meta connect + Smart inbox
+- [ ] Meta app in development mode; Facebook Login for Business; store encrypted tokens in `Connection`
+- [ ] Client · Sign up & connect (Facebook/Instagram card working)
+- [ ] Meta webhooks (comments, DMs) → `inbox.process-incoming`
+- [ ] AI reply drafts (`lib/ai/draftReply`) with brand brief + FAQ
+- [ ] Admin · Smart inbox (list, thread, approve and send, auto-reply rules)
+- [ ] Conversations become leads with source = post or ad
+- [ ] Prepare Meta business verification + app review (needs CAC registration)
+
+## Phase 5 — Content
+- [ ] Brand brief editor on Client detail
+- [ ] Admin · Content studio (generate plan, edit drafts, send for approval)
+- [ ] Media upload to R2
+- [ ] Client · Content & approvals (approve / request change, calendar) + 48h auto-approve job
+- [ ] `content.publish-post` to Facebook and Instagram
+- [ ] Admin · Calendar (all clients, filters, gaps warning)
+
+## Phase 6 — Analytics + reports
+- [ ] Google OAuth; GA4 and Search Console daily syncs
+- [ ] Meta Page/Instagram insights daily sync
+- [ ] Client · Website (health, traffic, top pages, rankings, change requests)
+- [ ] Client · Dashboard full version (AI weekly summary, connected accounts)
+- [ ] `reports.draft-monthly` + Admin · Reports (draft all, edit, approve and send)
+- [ ] Client · Reports (list + report page + PDF)
+
+## Phase 7 — Ads
+- [ ] Meta ads read (campaigns, daily stats) → Client · Ads and Admin · Ads manager
+- [ ] Google Ads read (needs developer token)
+- [ ] AI ad notes + rules engine (alerts first; automatic actions behind a setting)
+- [ ] Campaign templates by industry
+
+## Phase 8 — Billing
+- [ ] Paystack plans (monthly / quarterly) and subscriptions
+- [ ] Paystack webhook → Subscription + Invoice
+- [ ] Client · Billing (plan, next payment, invoices PDF)
+
+## Phase 9 — WhatsApp and polish
+- [ ] WhatsApp Cloud API connect (embedded signup) and inbox channel
+- [ ] "Move to WhatsApp" from inbox with price list
+- [ ] Connection expiry alerts; AI flags on All clients
+- [ ] Mobile pass on every screen; accessibility pass
+
+## Later
+- TikTok posting and insights · LinkedIn/YouTube · mobile app · public API · white-label for other agencies
+
+## Decisions
+- 2026-12-04 — Stack: Next.js + TypeScript + Tailwind/shadcn, Neon + Prisma, Clerk (auth only; roles in our DB), Inngest jobs, R2 media, Anthropic API, Paystack, Resend, Vercel. One app; split a NestJS API later only if needed.
+- 2026-12-04 — No fake engagement features. AI replies only to real comments and DMs; auto-send only for rules the agency enables.
+- 2026-12-04 — Money in kobo; times in UTC, shown in Africa/Lagos.
+
+## Blockers / needs the human
+- Meta app review and business verification need Stereolinkz Global Services Ltd registered (CAC).
+- Google Ads API developer token application.
+- Paystack business account for Growlinkz billing.
+- Domain for the app (e.g. growlinkz.com) and DNS.
+
+## Log
+- 2026-12-04 — Roles: OWNER (Gambino) sees everything; LAWYER sees only Service orders and the documents for their orders.
+- 2026-12-04 — Business setup flow designed (name & SCUML check, order & pay, tracker, logo builder). Decision: no sample or lookalike CAC/SCUML certificates; show a plain "what you'll receive" list instead.
+- 2026-12-04 — Docs created; mockup approved (landing page + 17 screens).

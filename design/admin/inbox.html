@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agency admin smart inbox · Growlinkz design</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EEF0EA}
+a{color:#1E7A3A}a:hover{color:#135C2A}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-0.02em;margin:0}
+</style>
+</head>
+<body>
+<div style="width: 100%; min-height: 1080px; display: flex; flex-wrap: wrap; background: #EEF0EA; color: #0F1B14; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+
+<aside style="flex: 1 1 240px; max-width: 250px; background: #fff; border-right: 1px solid #E2E6DC; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 6px"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0F1B14"></rect><path d="M9 21l5-5 4 4 6-8" stroke="#A7E08A" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px">Growlinkz</span></div>
+<span style="margin: 0 8px 18px; font-size: 12px; font-weight: 600; color: #6B4E00; background: #FFF1C7; padding: 2px 8px; border-radius: 999px; align-self: flex-start">Agency admin</span>
+<nav aria-label="Admin" style="display: flex; flex-direction: column; gap: 2px">
+<a href="../admin/clients.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Clients</a>
+<a href="../admin/inbox.html" style="padding: 10px 12px; border-radius: 10px; background: #0F1B14; color: #fff; text-decoration: none; font-weight: 600">Smart inbox</a>
+<a href="../admin/studio.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Content studio</a>
+<a href="../admin/calendar.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Calendar</a>
+<a href="../admin/ads.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Ads manager</a>
+<a href="../admin/leads.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Leads</a>
+<a href="../admin/reports.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Reports</a>
+<a href="../admin/settings.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Settings</a>
+</nav>
+<div style="margin-top: 18px; padding: 14px; border-radius: 14px; background: #F6F7F2; font-size: 13px">
+<div style="font-weight: 600; margin-bottom: 8px">Auto-reply rules</div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 0"><span>Price questions</span><button type="button" aria-pressed="true" aria-label="Price questions" style="width: 40px; height: 22px; border-radius: 999px; border: 0; cursor: pointer; background: #1E7A3A; position: relative; padding: 0"><span style="position: absolute; top: 3px; left: 21px; width: 16px; height: 16px; border-radius: 50%; background: #fff"></span></button></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 0"><span>Thank-you replies</span><button type="button" aria-pressed="true" aria-label="Thank-you replies" style="width: 40px; height: 22px; border-radius: 999px; border: 0; cursor: pointer; background: #1E7A3A; position: relative; padding: 0"><span style="position: absolute; top: 3px; left: 21px; width: 16px; height: 16px; border-radius: 50%; background: #fff"></span></button></div>
+
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 5px 0"><span>FAQ answers</span><button type="button" aria-pressed="false" aria-label="FAQ answers" style="width: 40px; height: 22px; border-radius: 999px; border: 0; cursor: pointer; background: #C9D1C2; position: relative; padding: 0"><span style="position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff"></span></button></div>
+
+<div style="font-size: 12px; color: #55625A; margin-top: 6px">Replies only to real comments and DMs.</div>
+</div>
+</aside>
+
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-wrap: wrap">
+<section aria-label="Conversations" style="flex: 1 1 320px; max-width: 380px; background: #fff; border-right: 1px solid #E2E6DC; box-sizing: border-box">
+<div style="padding: 22px 18px 12px"><h1 style="font-size: 24px">Smart inbox</h1><p style="margin: 2px 0 12px; font-size: 13px; color: #55625A">Comments and DMs from every client · <span style="background: #F1F3EC; padding: 1px 7px; border-radius: 999px">Sample data</span></p>
+<div style="display: flex; gap: 6px; flex-wrap: wrap; font-size: 13px">
+<span style="padding: 6px 12px; border-radius: 999px; background: #0F1B14; color: #fff; font-weight: 600">Needs approval · 4</span>
+<span style="padding: 6px 12px; border-radius: 999px; border: 1px solid #C9D1C2">Auto-replied · 38</span>
+<span style="padding: 6px 12px; border-radius: 999px; border: 1px solid #C9D1C2">Hot leads · 5</span>
+</div></div>
+
+<button type="button" style="width: 100%; text-align: left; display: flex; gap: 12px; padding: 14px 18px; border: 0; border-top: 1px solid #EEF1E9; cursor: pointer; font: inherit; background: #F1F7EC; color: #0F1B14">
+<span style="width: 38px; height: 38px; border-radius: 50%; background: #DCE9F7; color: #1D3F7A; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">AO</span>
+<span style="flex: 1; min-width: 0">
+<span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">Adaeze Okafor</span><span style="font-size: 12px; color: #55625A">2m</span></span>
+<span style="display: block; font-size: 12px; color: #55625A">Verity Homes · Instagram comment</span>
+<span style="display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Is this still available? Can I pay in instalments?</span>
+<span style="display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #FFF1C7; color: #6B4E00">Needs approval</span>
+</span>
+</button>
+
+<button type="button" style="width: 100%; text-align: left; display: flex; gap: 12px; padding: 14px 18px; border: 0; border-top: 1px solid #EEF1E9; cursor: pointer; font: inherit; background: #fff; color: #0F1B14">
+<span style="width: 38px; height: 38px; border-radius: 50%; background: #FBE7DC; color: #7A3413; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">KA</span>
+<span style="flex: 1; min-width: 0">
+<span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">Kola Adebayo</span><span style="font-size: 12px; color: #55625A">9m</span></span>
+<span style="display: block; font-size: 12px; color: #55625A">Nikud’s Fragrance · Instagram DM</span>
+<span style="display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Do you deliver to Abuja and how long does it take?</span>
+<span style="display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #FFF1C7; color: #6B4E00">Needs approval</span>
+</span>
+</button>
+
+<button type="button" style="width: 100%; text-align: left; display: flex; gap: 12px; padding: 14px 18px; border: 0; border-top: 1px solid #EEF1E9; cursor: pointer; font: inherit; background: #fff; color: #0F1B14">
+<span style="width: 38px; height: 38px; border-radius: 50%; background: #F6EAF7; color: #6A2A72; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">NE</span>
+<span style="flex: 1; min-width: 0">
+<span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">Ngozi E.</span><span style="font-size: 12px; color: #55625A">21m</span></span>
+<span style="display: block; font-size: 12px; color: #55625A">Greater Place · Facebook comment</span>
+<span style="display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">How old do kids need to be to join?</span>
+<span style="display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #FFF1C7; color: #6B4E00">Needs approval</span>
+</span>
+</button>
+
+<button type="button" style="width: 100%; text-align: left; display: flex; gap: 12px; padding: 14px 18px; border: 0; border-top: 1px solid #EEF1E9; cursor: pointer; font: inherit; background: #fff; color: #0F1B14">
+<span style="width: 38px; height: 38px; border-radius: 50%; background: #FFF1C7; color: #6B4E00; flex: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px">BT</span>
+<span style="flex: 1; min-width: 0">
+<span style="display: flex; justify-content: space-between; gap: 8px"><span style="font-weight: 600">Bisi T.</span><span style="font-size: 12px; color: #55625A">40m</span></span>
+<span style="display: block; font-size: 12px; color: #55625A">4th Heart Scents · Instagram comment</span>
+<span style="display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">This is too expensive abeg</span>
+<span style="display: inline-block; margin-top: 4px; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: #FFF1C7; color: #6B4E00">Needs approval</span>
+</span>
+</button>
+
+</section>
+
+<section aria-label="Conversation" style="flex: 2 1 420px; min-width: 0; padding: 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px">
+<div><h2 style="font-size: 20px">Adaeze Okafor</h2><div style="font-size: 13px; color: #55625A">Verity Homes · Instagram comment · on “Lekki duplex tour”</div></div>
+<a href="#" style="padding: 9px 14px; border-radius: 999px; background: #25D366; color: #0F1B14; text-decoration: none; font-weight: 600; font-size: 14px">Move to WhatsApp</a>
+</div>
+<div style="background: #fff; border: 1px solid #E2E6DC; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="align-self: flex-start; max-width: 80%; background: #F1F3EC; padding: 12px 14px; border-radius: 14px 14px 14px 4px">Is this still available? Can I pay in instalments?</div>
+
+</div>
+
+<div style="background: #fff; border: 2px solid #A7E08A; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-weight: 600">AI draft reply</span><span style="font-size: 12px; color: #55625A">Uses Verity Homes’s prices, FAQs and tone</span></div>
+<label for="draft" style="position: absolute; left: -9999px">Reply</label>
+<textarea id="draft" rows="4" style="width: 100%; box-sizing: border-box; border: 1px solid #E2E6DC; border-radius: 12px; padding: 12px; font: inherit; resize: vertical">Hi Adaeze! Yes, the Lekki duplex is still available, and we do offer instalment plans. I’ve sent the payment options and price to your DM. Would you like to book an inspection this Saturday?</textarea>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px"><span style="padding: 4px 10px; border-radius: 999px; background: #F1F3EC">+ Send price list by DM</span><span style="padding: 4px 10px; border-radius: 999px; background: #F1F3EC">+ Add to leads</span><span style="padding: 4px 10px; border-radius: 999px; background: #F1F3EC">+ Tag as hot</span></div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button type="button" style="padding: 12px 22px; border-radius: 999px; border: 0; background: #1E7A3A; color: #fff; font: inherit; font-weight: 600; cursor: pointer">Approve and send</button>
+<button type="button" style="padding: 12px 22px; border-radius: 999px; border: 1px solid #C9D1C2; background: #fff; font: inherit; font-weight: 600; cursor: pointer">Rewrite</button>
+</div>
+</div>
+
+</section>
+
+<section aria-label="Lead details" style="flex: 1 1 260px; max-width: 300px; padding: 24px 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+<div style="background: #fff; border: 1px solid #E2E6DC; border-radius: 16px; padding: 16px">
+<div style="font-size: 12px; color: #55625A; font-weight: 600; margin-bottom: 8px">LEAD</div>
+<div style="font-weight: 600">Adaeze Okafor</div>
+<div style="font-size: 13px; color: #55625A; margin-bottom: 10px">Wants instalment plan · 4-bed duplex</div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-top: 1px solid #EEF1E9"><span>Came from</span><span style="font-weight: 600">Meta ad · Duplex reel</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-top: 1px solid #EEF1E9"><span>AI score</span><span style="font-weight: 600; color: #1E7A3A">Hot · 92</span></div>
+<div style="display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-top: 1px solid #EEF1E9"><span>Client</span><span style="font-weight: 600">Verity Homes</span></div>
+</div>
+<div style="background: #0F1B14; color: #D5DDD7; border-radius: 16px; padding: 16px; font-size: 13px">
+<div style="color: #fff; font-weight: 600; margin-bottom: 6px">Why this needs you</div>Asks about payment terms. Instalment details vary by buyer, so a person should confirm before sending.
+</div>
+</section>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,103 @@
+# Growlinkz — UI Context
+
+Design source of truth: the Growlinkz canvas (landing page, 17 app screens, 5 business setup screens)
+https://claude.ai/artifact/WotSmUF8oCcYKYjoYkY3RL
+Static HTML copy of every screen: `/design` in the repo (open `design/index.html`; `design/README.md` maps each file to its route and lists the interactions to build).
+When a screen here and the canvas disagree, the canvas wins. Ask before inventing new patterns.
+
+## Look in one line
+Clean, confident, growth-green. Off-white backgrounds, deep green-black ink, lime accent, rounded cards, lots of white space. No gradients, no emoji icons, no stock "AI" visuals.
+
+## Colour tokens
+| Token | Hex | Use |
+|---|---|---|
+| `ink` | `#0F1B14` | Main text, dark sections, primary dark buttons, client sidebar |
+| `ink-2` | `#2C3A32` | Secondary text on light, nav links |
+| `muted` | `#55625A` | Labels, captions, table headers |
+| `bg` | `#F6F7F2` | Portal and marketing background |
+| `bg-admin` | `#EEF0EA` | Admin background |
+| `surface` | `#FFFFFF` | Cards, tables |
+| `border` | `#E2E6DC` | Card and table borders |
+| `border-strong` | `#C9D1C2` | Outline buttons, inputs |
+| `green` | `#1E7A3A` | Primary actions, positive numbers, links |
+| `green-dark` | `#135C2A` | Hover, text on light green |
+| `lime` | `#A7E08A` | Accent on dark, active nav (portal), highlights |
+| `green-soft` | `#E3F5D6` | "New", success pills |
+| `amber` | `#F4C542` / soft `#FFF1C7` / text `#6B4E00` | Needs approval, warnings |
+| `blue-soft` | `#DDE7FF` / text `#1D3F99` | Booked / informational |
+| `red-text` | `#A33A1F` / soft `#FBE4DC` | Bad numbers, overdue, errors |
+| `meta` | `#1877F2` | "Connect with Facebook" only |
+| `whatsapp` | `#25D366` | "Move to WhatsApp" only |
+
+## Type
+- Headings: **Space Grotesk** 600–700, letter-spacing −0.02em.
+- Body and UI: **Inter** 400/500/600.
+- Sizes: page title 30px, section title 18–19px, KPI number 24–30px (Space Grotesk), body 15px, table 14px, labels 12–13px.
+
+## Shape and spacing
+- Radius: cards 16–20px, inputs 12px, pills and buttons 999px.
+- Page padding 28px 32px (app), 24px (mobile). Gaps 12–20px.
+- Shadows only on floating elements (marketing hero card).
+
+## Components
+- **KPI card:** label (13px muted) → big number (Space Grotesk) → change line (green / red / muted). Grid `auto-fit minmax(170px,1fr)`.
+- **Status pill:** New (green-soft), Contacted / Needs approval (amber), Booked (blue-soft), Won / Closed (ink on lime), Paused (grey).
+- **Data table:** white card, header row on `bg`, 12px row padding, horizontal scroll on small screens.
+- **AI panel:** dark `ink` card, lime uppercase label ("AI SUMMARY", "AI RECOMMENDATION"), one clear sentence, then the action.
+- **Approval card:** media preview with type + time chips, caption, platforms, Approve (green) / Request change (outline).
+- **Toggle:** pill switch, lime or green when on.
+- **Filter chips:** outline pills; active = ink background, white text.
+- **Sidebars:** client portal is dark (`ink`) with lime active item and a business card at top. Admin is white with an "Agency admin" amber tag and an ink active item.
+
+## Screen → route map
+| Canvas screen | Route |
+|---|---|
+| Landing page | `/` |
+| Client · Sign up & connect | `/portal/connect` |
+| Client · Dashboard | `/portal/dashboard` |
+| Client · Leads | `/portal/leads` |
+| Client · Content & approvals | `/portal/content` |
+| Client · Ads | `/portal/ads` |
+| Client · Website | `/portal/website` |
+| Client · Reports | `/portal/reports` and `/portal/reports/[month]` |
+| Client · Billing | `/portal/billing` |
+| Admin · All clients | `/admin/clients` |
+| Admin · Client detail | `/admin/clients/[clientId]` |
+| Admin · Smart inbox | `/admin/inbox` |
+| Admin · Content studio | `/admin/studio` |
+| Admin · Calendar | `/admin/calendar` |
+| Admin · Ads manager | `/admin/ads` |
+| Admin · Leads | `/admin/leads` |
+| Admin · Reports | `/admin/reports` |
+| Admin · Team & settings | `/admin/settings` |
+| Admin · Service orders (lawyer's only screen) | `/admin/orders` (not yet designed) |
+| Setup · Name & SCUML check | `/start` |
+| Setup · Order & pay | `/start/order` |
+| Setup · Registration tracker | `/start/orders/[orderId]` |
+| Setup · Logo builder | `/start/logo` |
+| Setup · Business card creator | `/start/cards` |
+
+## Business setup screens
+- Light marketing header with logo, "Business setup" label, a 5-step bar (Name & checks → Order & pay → Track → Logo → Business card) and a WhatsApp link.
+- Result verdict pills: "Looks clear" (green-soft), "Risky" (amber), "Taken" (red-soft).
+- SCUML card: dark `ink` panel, lime label "SCUML CHECK", amber "SCUML required" pill, one-line reason, "Guidance only. Our lawyer confirms."
+- Price breakdown: dark panel, one line per fee, lime total, Paystack button. Trust list with green ticks beside it.
+- Tracker: vertical step line (done = green dot with tick, now = lime dot, next = outline).
+- Logo and card previews use the customer's palette, not Growlinkz colours. Extra fonts for logos only: Montserrat, DM Serif Display, Sora.
+
+## Copy rules
+- Plain, warm, short. Talk about leads, customers and naira, not "engagement metrics".
+- Prices in naira with a comma: ₦1,850, ₦300k for big numbers in KPIs.
+- Dates: "Mon 14 Dec", "12 min ago". Lagos time.
+- Buttons are verbs: "Approve and send", "Generate January plan", "Connect with Facebook".
+
+## Responsive
+- Below 900px: sidebar becomes a top bar with a menu button; two-column areas stack.
+- Tables scroll sideways inside their card; never squash columns.
+- Calendar shows one day at a time on phones.
+
+## Accessibility
+- Text contrast ≥ 4.5:1 (grey labels included). Don't use colour alone; pills also have words.
+- Visible focus ring (2px green) on every interactive element.
+- Charts have a text summary or table for screen readers.
+- Respect `prefers-reduced-motion` (turn off marquee, floating and bar animations).

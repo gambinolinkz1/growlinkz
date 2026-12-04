@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agency admin leads · Growlinkz design</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EEF0EA}
+a{color:#1E7A3A}a:hover{color:#135C2A}
+h1,h2,h3{font-family:'Space Grotesk',Inter,sans-serif;letter-spacing:-0.02em;margin:0}
+</style>
+</head>
+<body>
+<div style="width: 100%; min-height: 1080px; display: flex; flex-wrap: wrap; background: #EEF0EA; color: #0F1B14; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+<aside style="flex: 1 1 240px; max-width: 250px; background: #fff; border-right: 1px solid #E2E6DC; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px 6px"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0F1B14"></rect><path d="M9 21l5-5 4 4 6-8" stroke="#A7E08A" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 20px">Growlinkz</span></div>
+<span style="margin: 0 8px 18px; font-size: 12px; font-weight: 600; color: #6B4E00; background: #FFF1C7; padding: 2px 8px; border-radius: 999px; align-self: flex-start">Agency admin</span>
+<nav aria-label="Admin" style="display: flex; flex-direction: column; gap: 2px">
+<a href="../admin/clients.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Clients</a>
+<a href="../admin/inbox.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Smart inbox</a>
+<a href="../admin/studio.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Content studio</a>
+<a href="../admin/calendar.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Calendar</a>
+<a href="../admin/ads.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Ads manager</a>
+<a href="../admin/leads.html" style="padding: 10px 12px; border-radius: 10px; background: #0F1B14; color: #fff; text-decoration: none; font-weight: 600">Leads</a>
+<a href="../admin/reports.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Reports</a>
+<a href="../admin/settings.html" style="padding: 10px 12px; border-radius: 10px; color: #2C3A32; text-decoration: none">Settings</a>
+</nav>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+<div><h1 style="font-size: 30px">Leads</h1><p style="margin: 4px 0 0; color: #55625A">Every lead across all clients, with its source and who follows up · <span style="background: #fff; padding: 2px 8px; border-radius: 999px; font-size: 12px">Sample data</span></p></div>
+<button type="button" style="padding: 11px 18px; border-radius: 999px; border: 1px solid #C9D1C2; background: #fff; font: inherit; font-weight: 600; cursor: pointer">Export CSV</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section style="flex: 1 1 200px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+
+<div style="background: #fff; border: 1px solid #E2E6DC; border-radius: 16px; padding: 16px"><div style="font-size: 13px; color: #55625A">Leads (30 days)</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">412</div><div style="font-size: 12px; font-weight: 600; color: #1E7A3A">▲ 26% vs last month</div></div>
+
+<div style="background: #fff; border: 1px solid #E2E6DC; border-radius: 16px; padding: 16px"><div style="font-size: 13px; color: #55625A">Hot leads</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">67</div><div style="font-size: 12px; font-weight: 600; color: #55625A">16% of all leads</div></div>
+
+<div style="background: #fff; border: 1px solid #E2E6DC; border-radius: 16px; padding: 16px"><div style="font-size: 13px; color: #55625A">Median reply time</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">12 min</div><div style="font-size: 12px; font-weight: 600; color: #1E7A3A">target under 60</div></div>
+
+<div style="background: #fff; border: 1px solid #E2E6DC; border-radius: 16px; padding: 16px"><div style="font-size: 13px; color: #55625A">Needs follow-up</div><div style="font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700">9</div><div style="font-size: 12px; font-weight: 600; color: #A33A1F">2 overdue</div></div>
+
+</section>
+<section style="flex: 1 1 380px; min-width: 0; background: #fff; border: 1px solid #E2E6DC; border-radius: 18px; padding: 20px">
+<h2 style="font-size: 18px; margin-bottom: 12px">Where leads come from · all clients, 30 days</h2>
+
+<div style="display: flex; align-items: center; gap: 12px; padding: 5px 0">
+<span style="width: 140px; font-size: 14px; flex: none">Meta ads</span>
+<div style="flex: 1; height: 12px; background: #EEF1E9; border-radius: 999px"><div style="height: 12px; border-radius: 999px; background: #1E7A3A; width: 100%"></div></div>
+<span style="width: 40px; text-align: right; font-weight: 600; font-size: 14px">158</span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; padding: 5px 0">
+<span style="width: 140px; font-size: 14px; flex: none">Instagram organic</span>
+<div style="flex: 1; height: 12px; background: #EEF1E9; border-radius: 999px"><div style="height: 12px; border-radius: 999px; background: #1E7A3A; width: 61%"></div></div>
+<span style="width: 40px; text-align: right; font-weight: 600; font-size: 14px">96</span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; padding: 5px 0">
+<span style="width: 140px; font-size: 14px; flex: none">Google search</span>
+<div style="flex: 1; height: 12px; background: #EEF1E9; border-radius: 999px"><div style="height: 12px; border-radius: 999px; background: #1E7A3A; width: 52%"></div></div>
+<span style="width: 40px; text-align: right; font-weight: 600; font-size: 14px">82</span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; padding: 5px 0">
+<span style="width: 140px; font-size: 14px; flex: none">Website direct</span>
+<div style="flex: 1; height: 12px; background: #EEF1E9; border-radius: 999px"><div style="height: 12px; border-radius: 999px; background: #1E7A3A; width: 30%"></div></div>
+<span style="width: 40px; text-align: right; font-weight: 600; font-size: 14px">48</span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 12px; padding: 5px 0">
+<span style="width: 140px; font-size: 14px; flex: none">WhatsApp link</span>
+<div style="flex: 1; height: 12px; background: #EEF1E9; border-radius: 999px"><div style="height: 12px; border-radius: 999px; background: #1E7A3A; width: 18%"></div></div>
+<span style="width: 40px; text-align: right; font-weight: 600; font-size: 14px">28</span>
+</div>
+
+</section>
+</div>
+
+<section style="background: #fff; border: 1px solid #E2E6DC; border-radius: 18px; overflow: hidden">
+<div style="padding: 14px 20px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px">
+<div role="group" aria-label="Filter leads" style="display: flex; flex-wrap: wrap; gap: 6px">
+
+<button type="button" aria-pressed="true" style="padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #0F1B14; background: #0F1B14; color: #fff">All · 8</button>
+
+<button type="button" aria-pressed="false" style="padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #C9D1C2; background: #fff; color: #0F1B14">Hot · 4</button>
+
+<button type="button" aria-pressed="false" style="padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #C9D1C2; background: #fff; color: #0F1B14">Needs follow-up · 2</button>
+
+<button type="button" aria-pressed="false" style="padding: 8px 14px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid #C9D1C2; background: #fff; color: #0F1B14">Won · 1</button>
+
+</div>
+<span style="font-size: 13px; color: #55625A">Hot = AI score 80+ or asked about price, booking or payment</span>
+</div>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 940px">
+<thead><tr style="text-align: left; color: #55625A; background: #F6F7F2"><th style="padding: 10px 20px; font-weight: 500">Lead</th><th style="padding: 10px 8px; font-weight: 500">Client</th><th style="padding: 10px 8px; font-weight: 500">Came from</th><th style="padding: 10px 8px; font-weight: 500">AI score</th><th style="padding: 10px 8px; font-weight: 500">Status</th><th style="padding: 10px 8px; font-weight: 500">Follow-up</th><th style="padding: 10px 20px; font-weight: 500">Owner</th></tr></thead>
+<tbody>
+
+<tr style="border-top: 1px solid #EEF1E9">
+<td style="padding: 12px 20px"><div style="font-weight: 600">Adaeze O.</div><div style="font-size: 12px; color: #55625A">3-bed duplex, Lekki</div></td>
+<td style="padding: 12px 8px">Verity Homes</td>
+<td style="padding: 12px 8px">Meta ad</td>
+<td style="padding: 12px 8px"><span style="font-weight: 700; color: #1E7A3A">92</span></td>
+<td style="padding: 12px 8px"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #E3F5D6; color: #135C2A">New</span></td>
+<td style="padding: 12px 8px; color: #A33A1F; font-weight: 600">Due now</td>
+<td style="padding: 12px 20px">Client team</td>
+</tr>
+
+<tr style="border-top: 1px solid #EEF1E9">
+<td style="padding: 12px 20px"><div style="font-weight: 600">Kola A.</div><div style="font-size: 12px; color: #55625A">Oud gift set, Abuja delivery</div></td>
+<td style="padding: 12px 8px">Nikud’s Fragrance</td>
+<td style="padding: 12px 8px">Instagram DM</td>
+<td style="padding: 12px 8px"><span style="font-weight: 700; color: #1E7A3A">86</span></td>
+<td style="padding: 12px 8px"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #FFF1C7; color: #6B4E00">Contacted</span></td>
+<td style="padding: 12px 8px; color: #0F1B14; font-weight: 600">Today 4pm</td>
+<td style="padding: 12px 20px">Inbox</td>
+</tr>
+
+<tr style="border-top: 1px solid #EEF1E9">
+<td style="padding: 12px 20px"><div style="font-weight: 600">Tunde B.</div><div style="font-size: 12px; color: #55625A">Land, Ibeju-Lekki</div></td>
+<td style="padding: 12px 8px">Verity Homes</td>
+<td style="padding: 12px 8px">Google search</td>
+<td style="padding: 12px 8px"><span style="font-weight: 700; color: #1E7A3A">81</span></td>
+<td style="padding: 12px 8px"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #FFF1C7; color: #6B4E00">Contacted</span></td>
+<td style="padding: 12px 8px; color: #0F1B14; font-weight: 600">Tomorrow</td>
+<td style="padding: 12px 20px">Client team</td>
+</tr>
+
+<tr style="border-top: 1px solid #EEF1E9">
+<td style="padding: 12px 20px"><div style="font-weight: 600">Mrs Bello</div><div style="font-size: 12px; color: #55625A">Wedding, 250 guests</div></td>
+<td style="padding: 12px 8px">Chef catering</td>
+<td style="padding: 12px 8px">Meta ad</td>
+<td style="padding: 12px 8px"><span style="font-weight: 700; color: #1E7A3A">88</span></td>
+<td style="padding: 12px 8px"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #E3F5D6; color: #135C2A">New</span></td>
+<td style="padding: 12px 8px; color: #A33A1F; font-weight: 600">Overdue 2h</td>
+<td style="padding: 12px 20px">Client team</td>
+</tr>
+
+<tr style="border-top: 1px solid #EEF1E9">
+<td style="padding: 12px 20px"><div style="font-weight: 600">Ngozi E.</div><div style="font-size: 12px; color: #55625A">Holiday drama class</div></td>
+<td style="padding: 12px 8px">Greater Place</td>
+<td style="padding: 12px 8px">Facebook comment</td>
+<td style="padding: 12px 8px"><span style="font-weight: 700; color: #6B4E00">68</span></td>
+<td style="padding: 12px 8px"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #FFF1C7; color: #6B4E00">Contacted</span></td>
+<td style="padding: 12px 8px; color: #0F1B14; font-weight: 600">Fri</td>
+<td style="padding: 12px 20px">Inbox</td>
+</tr>
+
+<tr style="border-top: 1px solid #EEF1E9">
+<td style="padding: 12px 20px"><div style="font-weight: 600">Kemi A.</div><div style="font-size: 12px; color: #55625A">Rent, Yaba</div></td>
+<td style="padding: 12px 8px">Verity Homes</td>
+<td style="padding: 12px 8px">Instagram comment</td>
+<td style="padding: 12px 8px"><span style="font-weight: 700; color: #6B4E00">74</span></td>
+<td style="padding: 12px 8px"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #DDE7FF; color: #1D3F99">Booked</span></td>
+<td style="padding: 12px 8px; color: #0F1B14; font-weight: 600">Sat inspection</td>
+<td style="padding: 12px 20px">Client team</td>
+</tr>
+
+<tr style="border-top: 1px solid #EEF1E9">
+<td style="padding: 12px 20px"><div style="font-weight: 600">Bisi T.</div><div style="font-size: 12px; color: #55625A">Travel-size perfume</div></td>
+<td style="padding: 12px 8px">4th Heart Scents</td>
+<td style="padding: 12px 8px">Meta ad</td>
+<td style="padding: 12px 8px"><span style="font-weight: 700; color: #55625A">41</span></td>
+<td style="padding: 12px 8px"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #FFF1C7; color: #6B4E00">Contacted</span></td>
+<td style="padding: 12px 8px; color: #0F1B14; font-weight: 600">—</td>
+<td style="padding: 12px 20px">Inbox</td>
+</tr>
+
+<tr style="border-top: 1px solid #EEF1E9">
+<td style="padding: 12px 20px"><div style="font-weight: 600">Sade L.</div><div style="font-size: 12px; color: #55625A">Land, Epe</div></td>
+<td style="padding: 12px 8px">Verity Homes</td>
+<td style="padding: 12px 8px">Google search</td>
+<td style="padding: 12px 8px"><span style="font-weight: 700; color: #1E7A3A">90</span></td>
+<td style="padding: 12px 8px"><span style="padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #0F1B14; color: #A7E08A">Won</span></td>
+<td style="padding: 12px 8px; color: #0F1B14; font-weight: 600">Closed ₦[amount]</td>
+<td style="padding: 12px 20px">Client team</td>
+</tr>
+
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</body>
+</html>
