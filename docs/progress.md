@@ -30,7 +30,7 @@ Current phase: **Phase 1**
 
 - [x] 2026-12-04 — Landing page `/` in `src/components/marketing/` (server components; small client parts for the rotating word, lead card, work filter, services tabs, billing toggle, FAQ). Reduced motion stops all animation; axe clean at 1440 and 390px. Screenshots are placeholders in `public/work/`; audit form UI only until the next task.
 - [x] 2026-12-04 — Audit form: Server Action + zod (WhatsApp normalised to E.164) saves `AuditRequest`; rate limit 3/hour per HMAC-hashed IP, same-number repeats within 24h ignored, honeypot. Team email via Inngest `send-audit-request-email` → Resend (idempotent, retried). Live send test pending `AUDIT_TEAM_EMAIL`.
-- [ ] SEO: metadata, Open Graph, sitemap, robots; GA4 + Meta Pixel with consent
+- [x] 2026-12-04 — SEO: site metadata (`metadataBase` from `NEXT_PUBLIC_APP_URL`), generated OG image, `sitemap.xml`, `robots.txt` (blocks /admin, /portal, /api). GA4 + Meta Pixel load from `NEXT_PUBLIC_GA4_ID` / `NEXT_PUBLIC_META_PIXEL_ID` only after cookie consent; no IDs = no banner, no scripts. Verified with a test-ID build (`E2E_ANALYTICS=1`).
 - [ ] Real screenshots and links for Verity, Greater Place, Donquixote, Stereolinkz, OrthoRoyal
 
 ## Phase 1b — Business setup tools (name, CAC, SCUML, logo)

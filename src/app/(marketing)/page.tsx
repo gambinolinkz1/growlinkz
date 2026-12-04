@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { AuditCta } from "@/components/marketing/AuditCta";
 import { AuditForm } from "@/components/marketing/AuditForm";
 import { Faq } from "@/components/marketing/Faq";
@@ -10,6 +12,10 @@ import { PortalPreview } from "@/components/marketing/PortalPreview";
 import { Pricing } from "@/components/marketing/Pricing";
 import { ServiceMarquee } from "@/components/marketing/ServiceMarquee";
 import { Services } from "@/components/marketing/Services";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 export default function HomePage() {
   return (

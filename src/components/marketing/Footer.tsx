@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { ConsentSettingsButton } from "@/components/analytics/ConsentSettingsButton";
+
 import { LINKS } from "./content";
 
 const FOOTER_LINKS = [
@@ -36,6 +38,7 @@ export function Footer() {
               {link.label}
             </Link>
           ))}
+          <ConsentSettingsButton className="cursor-pointer text-on-dark-link underline hover:text-white" />
         </nav>
       </div>
     </footer>

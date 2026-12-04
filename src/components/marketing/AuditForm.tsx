@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 
 import {
   requestAudit,
@@ -8,6 +8,7 @@ import {
 } from "@/app/_actions/request-audit";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { trackLead } from "@/lib/analytics";
 
 const inputClass =
   "h-auto rounded-xl border-0 bg-white px-4 py-3.5 text-base leading-normal text-ink placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-invalid:outline-2 aria-invalid:outline-amber aria-invalid:ring-0 md:text-base";
@@ -28,6 +29,10 @@ export function AuditForm() {
     requestAudit,
     initialState,
   );
+
+  useEffect(() => {
+    if (state.status === "success") trackLead("audit-form");
+  }, [state.status]);
 
   if (state.status === "success") {
     return (
