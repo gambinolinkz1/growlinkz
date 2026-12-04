@@ -9,7 +9,7 @@ Current phase: **Phase 0**
 - [x] 2026-12-04 — Added shadcn/ui with Radix; configured Growlinkz colour and Inter/Space Grotesk font tokens.
 - [x] 2026-12-04 — Added Prettier, Vitest, Playwright, typecheck/test/e2e scripts, and db script placeholders.
 - [x] 2026-12-04 — Added Neon + Prisma 7 setup, environment templates, the shared server client, and the initial core-model migration.
-- [ ] Clerk sign-in/sign-up; `User` sync on first sign-in
+- [x] 2026-12-04 — Added Clerk provider, sign-in/sign-up routes, middleware, and first authenticated User upsert for portal/admin layouts.
 - [ ] `server/access.ts` with `requireAgencyRole` and `requireClientAccess` + tests
 - [ ] Inngest set up (`/api/inngest`, dev server) with a hello-world job
 - [ ] Sentry; `.env.example`; Vercel project with preview deploys
