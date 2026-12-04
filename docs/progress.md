@@ -4,7 +4,7 @@ Status key: `[ ]` to do · `[~]` in progress · `[x]` done (add date + one-line 
 Current phase: **Phase 0**
 
 ## Phase 0 — Project setup
-- [ ] Create repo `growlinkz` (Next.js App Router, TypeScript strict, Tailwind, pnpm)
+- [x] 2026-12-04 — Create repo `growlinkz` (Next.js App Router, TypeScript strict, Tailwind, pnpm). Existing scaffold verified with a successful build.
 - [ ] Add shadcn/ui; set colour and font tokens from `ui-context.md`
 - [ ] ESLint, Prettier, Vitest, Playwright, scripts from `code-standards.md`
 - [ ] Neon project + Prisma; `DATABASE_URL`/`DIRECT_URL`; first migration with User, Client, ClientMembership, ClientAssignment
