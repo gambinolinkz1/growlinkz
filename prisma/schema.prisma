@@ -84,3 +84,20 @@ model ClientAssignment {
   @@unique([userId, clientId])
   @@index([clientId])
 }
+
+/// A free growth audit request from the landing page form.
+model AuditRequest {
+  id        String    @id @default(cuid())
+  /// Business name or Instagram handle, as typed.
+  business  String
+  /// WhatsApp number in E.164 form (+234...).
+  whatsapp  String
+  /// HMAC of the sender's IP, only for rate limiting. Never the raw IP.
+  ipHash    String
+  /// Set once the team notification email has been sent.
+  emailedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([ipHash, createdAt])
+  @@index([whatsapp, createdAt])
+}

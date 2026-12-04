@@ -76,3 +76,21 @@ test("fits a 390px screen without sideways scroll", async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test("audit form shows field errors for bad input", async ({ page }) => {
+  await page.goto("/");
+  const audit = page.locator("#audit");
+  await audit.getByLabel("Business name or Instagram handle").fill("a");
+  await audit.getByLabel("WhatsApp number").fill("12345");
+  await audit.getByRole("button", { name: "Request my audit" }).click();
+
+  await expect(
+    audit.getByText("Enter your business name or Instagram handle."),
+  ).toBeVisible();
+  await expect(audit.getByText(/Enter a valid WhatsApp number/)).toBeVisible();
+  await expect(audit.getByLabel("WhatsApp number")).toHaveAttribute(
+    "aria-invalid",
+    "true",
+  );
+  await expect(audit.getByLabel("WhatsApp number")).toHaveValue("12345");
+});

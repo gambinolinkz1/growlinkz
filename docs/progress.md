@@ -29,7 +29,7 @@ Current phase: **Phase 1**
 ## Phase 1 — Marketing site
 
 - [x] 2026-12-04 — Landing page `/` in `src/components/marketing/` (server components; small client parts for the rotating word, lead card, work filter, services tabs, billing toggle, FAQ). Reduced motion stops all animation; axe clean at 1440 and 390px. Screenshots are placeholders in `public/work/`; audit form UI only until the next task.
-- [ ] Audit form saves to `AuditRequest` and emails the team (Resend)
+- [x] 2026-12-04 — Audit form: Server Action + zod (WhatsApp normalised to E.164) saves `AuditRequest`; rate limit 3/hour per HMAC-hashed IP, same-number repeats within 24h ignored, honeypot. Team email via Inngest `send-audit-request-email` → Resend (idempotent, retried). Live send test pending `AUDIT_TEAM_EMAIL`.
 - [ ] SEO: metadata, Open Graph, sitemap, robots; GA4 + Meta Pixel with consent
 - [ ] Real screenshots and links for Verity, Greater Place, Donquixote, Stereolinkz, OrthoRoyal
 
@@ -115,6 +115,8 @@ Current phase: **Phase 1**
 
 ## Decisions
 
+- 2026-12-04 — Audit emails go through Inngest (retries) rather than `after()`, which Next.js documents as best-effort. Rate limiting uses the database (hashed IP + time window), so no Redis is needed yet.
+
 - 2026-12-04 — Owners are set by `OWNER_EMAILS`, not by seed data. Linking a Clerk sign-in to an existing row by email (or granting OWNER) requires a verified primary email; unverified sign-ins get no User row.
 
 - 2026-12-04 — Stack: Next.js + TypeScript + Tailwind/shadcn, Neon + Prisma, Clerk (auth only; roles in our DB), Inngest jobs, R2 media, Anthropic API, Paystack, Resend, Vercel. One app; split a NestJS API later only if needed.
@@ -122,6 +124,8 @@ Current phase: **Phase 1**
 - 2026-12-04 — Money in kobo; times in UTC, shown in Africa/Lagos.
 
 ## Blockers / needs the human
+
+- Set `AUDIT_TEAM_EMAIL` (and on Vercel: `RESEND_API_KEY`, `AUDIT_TEAM_EMAIL`, `IP_HASH_SECRET`, Inngest keys). Verify a sending domain in Resend, then set `AUDIT_FROM_EMAIL`.
 
 - Meta app review and business verification need Stereolinkz Global Services Ltd registered (CAC).
 - Google Ads API developer token application.

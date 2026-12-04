@@ -123,6 +123,7 @@ Subscription(id, clientId, plan, paystackCode, status, nextPaymentAt)
 Invoice(id, clientId, number, item, amountKobo, status, paidAt)
 AuditLog(id, actorUserId?, clientId?, action, detail JSON, createdAt)
 IngestLog(id, clientId, kind, payload JSON, receivedAt, error?)
+AuditRequest(id, business, whatsapp (E.164), ipHash, emailedAt?, createdAt)   # landing page audit form
 ```
 
 Money is stored in **kobo** (integers). Times are stored in UTC and shown in Africa/Lagos.
@@ -214,6 +215,9 @@ CAC_LOOKUP_API_KEY, CAC_LOOKUP_APP_ID
 DOMAIN_CHECK_API_KEY
 LOGO_MODEL_API_KEY
 RESEND_API_KEY
+AUDIT_TEAM_EMAIL            # comma-separated inboxes for new audit requests
+AUDIT_FROM_EMAIL            # sender; default Growlinkz <onboarding@resend.dev> until a domain is verified
+IP_HASH_SECRET              # HMAC key for hashing IPs used in rate limiting
 R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
 SENTRY_DSN
 NEXT_PUBLIC_APP_URL
