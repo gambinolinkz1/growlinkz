@@ -14,7 +14,7 @@ Current phase: **Phase 0**
 - [x] 2026-12-04 — Added the Inngest client, `/api/inngest` serve route, and a hello-world event function.
 - [x] 2026-12-04 — Added Sentry Next.js instrumentation and environment templates; linked Growlinkz to Vercel and confirmed its GitHub repository connection.
 - [x] 2026-12-04 — Added an idempotent `db:seed` for OWNER/MANAGER/CREATOR roles and Verity, Greater Place, and OrthoRoyal demo clients.
-- [ ] Copy these six docs into `/docs`
+- [x] 2026-12-04 — Confirmed all six workflow documents are present under `/docs`.
 
 ## Phase 1 — Marketing site
 
