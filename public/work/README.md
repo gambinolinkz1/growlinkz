@@ -1,5 +1,7 @@
 # Project screenshots
 
-Placeholders for the "Our work" cards. To add a real screenshot, drop the image
-here (1200 × 630 or wider, top of the page) and point `screenshot` at it in
+Screenshots for the "Our work" cards: 1600 × 1000 WebP, top of the page.
+To add one, drop it here and point `screenshot` at it in
 `src/components/marketing/content.ts`.
+
+`greater-place.svg` is still a placeholder until the real screenshot arrives.

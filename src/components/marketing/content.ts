@@ -8,7 +8,9 @@ export const LINKS = {
   work: "#work",
   // Footer placeholders until the real profiles exist.
   privacy: "#top",
+  // TODO(owner): real Instagram profile URL.
   instagram: "#top",
+  // TODO(owner): real WhatsApp link (https://wa.me/234…).
   whatsapp: "#top",
 } as const;
 
@@ -24,7 +26,8 @@ export const NAV_LINKS = [
 export const HERO_WORDS = ["customers", "leads", "sales", "followers"];
 
 export const HERO_STATS = [
-  { value: "[X]+", label: "Websites launched" },
+  // TODO(owner): replace [NUMBER] with the real count of websites launched.
+  { value: "[NUMBER]+", label: "Websites launched" },
   { value: "48 hrs", label: "Free audit turnaround" },
   { value: "0", label: "Fake followers, ever" },
 ] as const;
@@ -103,7 +106,7 @@ export const PROJECTS: Project[] = [
     domain: "verityhomes.ng",
     href: "https://www.verityhomes.ng",
     initials: "VH",
-    screenshot: "/work/verity-homes.svg",
+    screenshot: "/work/verity-homes.webp",
     categories: ["web", "app"],
     tint: "bg-[#E3EEF9]",
     body: "Property sales, rentals and investment site with SEO landing pages, lead tracking on every enquiry and an admin backend for listings and leads.",
@@ -116,6 +119,7 @@ export const PROJECTS: Project[] = [
     domain: "greaterplace.org",
     href: "https://greaterplace.org",
     initials: "GP",
+    // TODO(owner): placeholder until the real screenshot arrives.
     screenshot: "/work/greater-place.svg",
     categories: ["web", "app"],
     tint: "bg-[#F6EAF7]",
@@ -129,7 +133,7 @@ export const PROJECTS: Project[] = [
     domain: "donquixote.app",
     href: "https://donquixote.app",
     initials: "DQ",
-    screenshot: "/work/donquixote-fx.svg",
+    screenshot: "/work/donquixote.webp",
     categories: ["app"],
     tint: "bg-[#E6F4EA]",
     body: "Forex setup-alert app that watches the market and sends traders real-time trade alerts.",
@@ -142,7 +146,7 @@ export const PROJECTS: Project[] = [
     domain: "stereolinkz.com",
     href: "https://stereolinkz.com",
     initials: "SL",
-    screenshot: "/work/stereolinkz.svg",
+    screenshot: "/work/stereolinkz.webp",
     categories: ["app"],
     tint: "bg-[#EFE8FB]",
     body: "Website for international payments, school fees, proof of funds and FX, with a team admin dashboard behind it.",
@@ -151,15 +155,28 @@ export const PROJECTS: Project[] = [
   {
     id: "orthoroyal",
     name: "OrthoRoyal",
-    kind: "[Industry]",
+    kind: "Healthcare · prosthetics & orthotics",
     domain: "orthoroyal.com.ng",
-    href: "https://orthoroyal.com.ng",
+    href: "https://www.orthoroyal.com.ng",
     initials: "OR",
-    screenshot: "/work/orthoroyal.svg",
+    screenshot: "/work/orthoroyal.webp",
     categories: ["web"],
     tint: "bg-[#FFF3D6]",
-    body: "[One line on what the business does and what we built.]",
-    tags: ["Website", "[What we did]"],
+    body: "Website for a Lagos prosthetics and orthotics clinic, with service pages, patient stories, trusted partners and a FAQ.",
+    tags: ["Website", "SEO", "Healthcare"],
+  },
+  {
+    id: "bopstore",
+    name: "BopStore",
+    kind: "E-commerce · marketplace",
+    domain: "bopstore.com.ng",
+    href: "https://www.bopstore.com.ng",
+    initials: "BS",
+    screenshot: "/work/bopstore.webp",
+    categories: ["app"],
+    tint: "bg-[#FDE9E4]",
+    body: "Online marketplace with top vendors, product categories, service bookings from ₦1,000 and WhatsApp support.",
+    tags: ["E-commerce", "Vendors", "Admin backend"],
   },
 ];
 
