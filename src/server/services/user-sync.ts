@@ -39,17 +39,30 @@ export async function syncUser(
 
   const byClerkId = await db.user.findUnique({ where: { clerkId } });
   if (byClerkId) {
-    return db.user.update({
-      where: { id: byClerkId.id },
-      data: { email, name, ...(isOwner && { agencyRole: "OWNER" }) },
-    });
+    const data = {
+      ...(byClerkId.email !== email && { email }),
+      ...(byClerkId.name !== name && { name }),
+      ...(isOwner &&
+        byClerkId.agencyRole !== "OWNER" && {
+          agencyRole: "OWNER" as const,
+        }),
+    };
+    // Skip the write on the common path where nothing changed.
+    if (Object.keys(data).length === 0) {
+      return byClerkId;
+    }
+    return db.user.update({ where: { id: byClerkId.id }, data });
   }
 
   const byEmail = await db.user.findUnique({ where: { email } });
   if (byEmail) {
     return db.user.update({
       where: { id: byEmail.id },
-      data: { clerkId, name, ...(isOwner && { agencyRole: "OWNER" }) },
+      data: {
+        clerkId,
+        ...(byEmail.name !== name && { name }),
+        ...(isOwner && { agencyRole: "OWNER" }),
+      },
     });
   }
 

@@ -140,4 +140,41 @@ describe("syncUser", () => {
     );
     expect(user.agencyRole).toBeNull();
   });
+
+  it("does not write when email and name are unchanged", async () => {
+    fake = createFakeDb([makeUser({ clerkId: "clerk_1" })]);
+    await syncUser(
+      fake.db,
+      { clerkId: "clerk_1", email: "someone@example.com", name: "Someone" },
+      noOwners,
+    );
+    expect(fake.writes).toEqual([]);
+  });
+
+  it("writes when the name changed", async () => {
+    fake = createFakeDb([makeUser({ clerkId: "clerk_1" })]);
+    const user = await syncUser(
+      fake.db,
+      { clerkId: "clerk_1", email: "someone@example.com", name: "Renamed" },
+      noOwners,
+    );
+    expect(fake.writes).toEqual(["update"]);
+    expect(user.name).toBe("Renamed");
+  });
+
+  it("does not write for an existing owner with unchanged details", async () => {
+    fake = createFakeDb([
+      makeUser({
+        clerkId: "clerk_1",
+        email: "boss@x.com",
+        agencyRole: "OWNER",
+      }),
+    ]);
+    await syncUser(
+      fake.db,
+      { clerkId: "clerk_1", email: "boss@x.com", name: "Someone" },
+      parseOwnerEmails("boss@x.com"),
+    );
+    expect(fake.writes).toEqual([]);
+  });
 });
