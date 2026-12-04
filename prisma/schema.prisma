@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AgencyRole {
+  OWNER
+  MANAGER
+  CREATOR
+  LAWYER
+  DESIGNER
+}
+
+enum ClientRole {
+  CLIENT_OWNER
+  CLIENT_MEMBER
+}
+
+enum BillingCycle {
+  MONTHLY
+  QUARTERLY
+}
+
+enum ClientStatus {
+  ACTIVE
+  PAUSED
+  OFFBOARDING
+}
+
+model User {
+  id          String             @id @default(cuid())
+  clerkId     String             @unique
+  email       String             @unique
+  name        String
+  agencyRole  AgencyRole?
+  memberships ClientMembership[]
+  assignments ClientAssignment[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+}
+
+model Client {
+  id           String             @id @default(cuid())
+  slug         String             @unique
+  name         String
+  industry     String?
+  plan         String?
+  status       ClientStatus       @default(ACTIVE)
+  feeKobo      Int                @default(0)
+  billingCycle BillingCycle       @default(MONTHLY)
+  brandBrief   Json?
+  ingestSecret String?
+  memberships  ClientMembership[]
+  assignments  ClientAssignment[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+}
+
+model ClientMembership {
+  id        String     @id @default(cuid())
+  userId    String
+  clientId  String
+  role      ClientRole
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client    Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now())
+
+  @@unique([userId, clientId])
+  @@index([clientId])
+}
+
+model ClientAssignment {
+  id        String   @id @default(cuid())
+  userId    String
+  clientId  String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client    Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, clientId])
+  @@index([clientId])
+}

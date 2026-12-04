@@ -1,29 +1,31 @@
 # Growlinkz — Architecture
 
 ## Stack
-| Layer | Choice | Why |
-|---|---|---|
-| App | **Next.js (App Router) + TypeScript** | Same as Verity; one app for marketing site, portal, admin and API |
-| Styling | **Tailwind CSS + shadcn/ui** | Fast, matches the mockups; tokens in `ui-context.md` |
-| Database | **Neon Postgres + Prisma** | Same as Verity; branching for previews |
-| Auth | **Clerk** (sign-in only) | Roles and client access live in our own DB (see Access) |
-| Background jobs | **Inngest** | Scheduled posts, webhook processing, daily syncs, retries, cron |
-| Media storage | **Cloudflare R2** (S3 API) | Cheap storage for reels and images; Vercel Blob is fine for small files |
-| AI | **Anthropic API** via `lib/ai` | Captions, replies, plans, report summaries, ad notes |
-| Email | **Resend** | Invites, approvals, reports |
-| Payments | **Paystack** (subscriptions + webhooks) | Naira billing, cards and transfer |
-| Charts | **Recharts** | Dashboard charts |
-| Validation | **Zod** | Every API input, webhook body and AI output |
-| Hosting | **Vercel** | Same as Verity |
-| Monitoring | **Sentry** + Inngest dashboard | Errors and failed jobs |
-| CAC name lookup | **Licensed KYB provider** (Dojah or Prembly) | Search registered names; no scraping |
-| Logo generation | **Vector (SVG) image model** (e.g. Recraft) | Real vector logos; name added in real fonts |
-| QR codes | **`qrcode`** npm library | Scannable codes for cards (WhatsApp, vCard, website, Instagram) |
-| Print files | **PDF generation** (e.g. `@react-pdf/renderer` or headless Chrome) | Print-ready cards with 3 mm bleed |
+
+| Layer           | Choice                                                             | Why                                                                     |
+| --------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| App             | **Next.js (App Router) + TypeScript**                              | Same as Verity; one app for marketing site, portal, admin and API       |
+| Styling         | **Tailwind CSS + shadcn/ui**                                       | Fast, matches the mockups; tokens in `ui-context.md`                    |
+| Database        | **Neon Postgres + Prisma**                                         | Same as Verity; branching for previews                                  |
+| Auth            | **Clerk** (sign-in only)                                           | Roles and client access live in our own DB (see Access)                 |
+| Background jobs | **Inngest**                                                        | Scheduled posts, webhook processing, daily syncs, retries, cron         |
+| Media storage   | **Cloudflare R2** (S3 API)                                         | Cheap storage for reels and images; Vercel Blob is fine for small files |
+| AI              | **Anthropic API** via `lib/ai`                                     | Captions, replies, plans, report summaries, ad notes                    |
+| Email           | **Resend**                                                         | Invites, approvals, reports                                             |
+| Payments        | **Paystack** (subscriptions + webhooks)                            | Naira billing, cards and transfer                                       |
+| Charts          | **Recharts**                                                       | Dashboard charts                                                        |
+| Validation      | **Zod**                                                            | Every API input, webhook body and AI output                             |
+| Hosting         | **Vercel**                                                         | Same as Verity                                                          |
+| Monitoring      | **Sentry** + Inngest dashboard                                     | Errors and failed jobs                                                  |
+| CAC name lookup | **Licensed KYB provider** (Dojah or Prembly)                       | Search registered names; no scraping                                    |
+| Logo generation | **Vector (SVG) image model** (e.g. Recraft)                        | Real vector logos; name added in real fonts                             |
+| QR codes        | **`qrcode`** npm library                                           | Scannable codes for cards (WhatsApp, vCard, website, Instagram)         |
+| Print files     | **PDF generation** (e.g. `@react-pdf/renderer` or headless Chrome) | Print-ready cards with 3 mm bleed                                       |
 
 No separate backend service in v1. If the API outgrows Next.js route handlers later, split it into a NestJS service; the folder structure below keeps that easy.
 
 ## Folder structure
+
 ```
 src/
   app/
@@ -70,18 +72,20 @@ src/
 prisma/schema.prisma
 docs/                       # these six files
 ```
+
 Rule: pages and route handlers call `server/services/*`; only services touch Prisma or integrations.
 
 ## Access model
+
 - Clerk handles sign-in. Our `User` row stores `clerkId`.
 - **Agency roles:**
-  | Role | Can see and do |
-  |---|---|
-  | `OWNER` (Gambino) | Everything: all clients, all sections, billing, team, settings |
-  | `MANAGER` | Clients, inbox, ads, leads, reports for assigned clients |
-  | `CREATOR` | Content studio and calendar for assigned clients only |
-  | `LAWYER` | **Service orders only**: registration and SCUML orders, customer documents for those orders, uploading final certificates, status updates. No clients, inbox, ads, leads, reports, billing or settings |
-  | `DESIGNER` (later) | Service orders of type LOGO / CARDS only |
+  | Role               | Can see and do                                                                                                                                                                                         |
+  | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `OWNER` (Gambino)  | Everything: all clients, all sections, billing, team, settings                                                                                                                                         |
+  | `MANAGER`          | Clients, inbox, ads, leads, reports for assigned clients                                                                                                                                               |
+  | `CREATOR`          | Content studio and calendar for assigned clients only                                                                                                                                                  |
+  | `LAWYER`           | **Service orders only**: registration and SCUML orders, customer documents for those orders, uploading final certificates, status updates. No clients, inbox, ads, leads, reports, billing or settings |
+  | `DESIGNER` (later) | Service orders of type LOGO / CARDS only                                                                                                                                                               |
 - Section access is enforced on the server with `requireSection(user, "orders")` etc., not just by hiding menu items. A lawyer opening any other admin URL gets a 403.
 - Customer documents (ID, signature, address proof) are visible only to the assigned lawyer and the OWNER; every view and download is written to `AuditLog`.
 - **Client roles:** `CLIENT_OWNER`, `CLIENT_MEMBER`, via `ClientMembership`.
@@ -89,9 +93,10 @@ Rule: pages and route handlers call `server/services/*`; only services touch Pri
 - Portal users see only their client. Admin users see clients by role and assignment.
 
 ## Core data model (Prisma, summary)
+
 ```
-User(id, clerkId, email, name, agencyRole?)
-Client(id, slug, name, industry, plan, status, feeKobo, billingCycle, brandBrief JSON, ingestSecret, createdAt)
+User(id, clerkId, email, name, agencyRole[OWNER|MANAGER|CREATOR|LAWYER|DESIGNER]?, createdAt, updatedAt)
+Client(id, slug, name, industry?, plan?, status[ACTIVE|PAUSED|OFFBOARDING], feeKobo, billingCycle[MONTHLY|QUARTERLY], brandBrief JSON?, ingestSecret?, createdAt, updatedAt)
 ClientMembership(userId, clientId, role)
 ClientAssignment(userId, clientId)                 # which team member works on which client
 Connection(id, clientId, provider[META|INSTAGRAM|META_ADS|WHATSAPP|GOOGLE|GA4|GSC|GOOGLE_ADS|TIKTOK|WEBSITE],
@@ -118,15 +123,19 @@ Invoice(id, clientId, number, item, amountKobo, status, paidAt)
 AuditLog(id, actorUserId?, clientId?, action, detail JSON, createdAt)
 IngestLog(id, clientId, kind, payload JSON, receivedAt, error?)
 ```
+
 Money is stored in **kobo** (integers). Times are stored in UTC and shown in Africa/Lagos.
 
 ## Integrations
+
 **Client websites (Verity first)**
+
 - Site posts to `/api/ingest/leads` and `/api/ingest/events`.
 - Body: `{ id, type: "LEAD"|"EVENT", clientId, occurredAt, data }`. Header `X-Growlinkz-Signature: sha256=<HMAC of raw body with client.ingestSecret>`.
 - Idempotent on `id`. Reject if the signature fails or the clock is off by more than 10 min. Log every request to `IngestLog`.
 
 **Meta (Facebook, Instagram, ads)**
+
 - Facebook Login for Business → page token + Instagram business account + ad account.
 - Webhooks for comments, mentions and messages → Inngest `inbox.process-incoming`.
 - Development mode first (own pages + testers). App review and business verification are needed before outside clients connect. Until then, clients add the Stereolinkz Global Services business portfolio as a partner.
@@ -139,6 +148,7 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 **Paystack** — plans + subscriptions; webhook `/api/webhooks/paystack` updates `Subscription` and `Invoice`.
 
 ## Business setup tools
+
 - Routes: `/start` (name & SCUML check), `/start/order`, `/start/orders/[id]`, `/start/logo`; admin `/admin/orders`.
 - **Name pre-check:** a licensed CAC lookup provider (e.g. Dojah or Prembly) searches registered names; we score exact/similar matches and restricted words. Results are a pre-check only; CAC confirms at reservation. Never scrape CAC sites.
 - **Domain / handle check:** domain availability API + Instagram/TikTok handle lookup.
@@ -148,23 +158,25 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 - Tables: `ServiceOrder(id, customerId, type[CAC_BN|CAC_LTD|SCUML|LOGO|CARDS|TRADEMARK], names JSON, status, steps JSON, assigneeUserId, amountKobo, paystackRef)`, `OrderDocument(id, orderId, kind, fileKey, uploadedBy)`, `ScumlCategory(id, name, keywords[], extraDocs[], approvedBy)`, `LogoProject(id, customerId, brief JSON, options JSON, chosen, paid)`.
 
 ## Background jobs (Inngest)
-| Function | Trigger |
-|---|---|
-| `inbox.process-incoming` | Meta / WhatsApp webhook event → store message → AI draft → auto-send if rule allows |
-| `content.publish-post` | At `scheduledAt` for each SCHEDULED post; retry 3×, then FAILED + alert |
-| `content.auto-approve` | `approvalDueAt` passed with no response → APPROVED |
-| `content.generate-plan` | Team presses "Generate plan" |
-| `sync.meta-insights` | Daily 05:00 Lagos |
-| `sync.ads` | Daily + every 6 h for rule checks |
-| `ads.check-rules` | After each ads sync → alerts or actions |
-| `sync.ga4` / `sync.search-console` | Daily |
-| `reports.draft-monthly` | 1st of month 06:00 Lagos → draft every active client's report |
-| `connections.check-expiry` | Daily → alert 7 and 3 days before tokens expire |
-| `leads.follow-up-reminders` | Hourly → overdue follow-ups to the owner |
-| `orders.notify-step` | Order step changes → WhatsApp + email to the customer |
-| `logos.generate-options` | Logo brief submitted → 4–6 vector options |
+
+| Function                           | Trigger                                                                             |
+| ---------------------------------- | ----------------------------------------------------------------------------------- |
+| `inbox.process-incoming`           | Meta / WhatsApp webhook event → store message → AI draft → auto-send if rule allows |
+| `content.publish-post`             | At `scheduledAt` for each SCHEDULED post; retry 3×, then FAILED + alert             |
+| `content.auto-approve`             | `approvalDueAt` passed with no response → APPROVED                                  |
+| `content.generate-plan`            | Team presses "Generate plan"                                                        |
+| `sync.meta-insights`               | Daily 05:00 Lagos                                                                   |
+| `sync.ads`                         | Daily + every 6 h for rule checks                                                   |
+| `ads.check-rules`                  | After each ads sync → alerts or actions                                             |
+| `sync.ga4` / `sync.search-console` | Daily                                                                               |
+| `reports.draft-monthly`            | 1st of month 06:00 Lagos → draft every active client's report                       |
+| `connections.check-expiry`         | Daily → alert 7 and 3 days before tokens expire                                     |
+| `leads.follow-up-reminders`        | Hourly → overdue follow-ups to the owner                                            |
+| `orders.notify-step`               | Order step changes → WhatsApp + email to the customer                               |
+| `logos.generate-options`           | Logo brief submitted → 4–6 vector options                                           |
 
 ## AI layer (`lib/ai`)
+
 - One function per task: `draftReply`, `draftPostPlan`, `draftReportSummary`, `draftAdNote`, `scoreLead`.
 - Prompts live in `lib/ai/prompts/*.md` with the client's brand brief, prices and FAQ as context.
 - Every output is parsed with a Zod schema; invalid output is retried once, then marked failed.
@@ -173,6 +185,7 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 - Auto-send only for rules the agency enabled (prices, thank-you, FAQ), per client.
 
 ## Security
+
 - OAuth tokens and ingest secrets are encrypted at rest (AES-256-GCM, key in `ENCRYPTION_KEY`).
 - Webhooks: verify Meta `X-Hub-Signature-256`, Paystack signature, HMAC for client sites.
 - Rate-limit public endpoints (audit form, ingest).
@@ -180,9 +193,11 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 - Personal data: store only what's needed; client agreement covers us as data processor (NDPA).
 
 ## Environments
+
 `local` (Neon branch, Inngest dev server), `preview` (Vercel preview + Neon branch per PR), `production`.
 
 ## Environment variables
+
 ```
 DATABASE_URL, DIRECT_URL
 CLERK_SECRET_KEY, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
