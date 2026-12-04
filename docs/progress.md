@@ -16,6 +16,16 @@ Current phase: **Phase 0**
 - [x] 2026-12-04 — Added an idempotent `db:seed` for OWNER/MANAGER/CREATOR roles and Verity, Greater Place, and OrthoRoyal demo clients.
 - [x] 2026-12-04 — Confirmed all six workflow documents are present under `/docs`.
 
+### Phase 0 review fixes
+
+- [x] 2026-12-04 — `syncCurrentUser` finds by clerkId, then links by verified email, else creates; `OWNER_EMAILS` grants OWNER; seed no longer creates a fake-clerkId owner.
+- [x] 2026-12-04 — Admin layout redirects non-agency users to `/portal`; added `requireSection()` and `canAccessOrderType()` in `server/access-policy.ts` per the role table.
+- [x] 2026-12-04 — Replaced the `cn` package with clsx + tailwind-merge in `src/lib/utils.ts`; moved `shadcn` to devDependencies.
+- [x] 2026-12-04 — `syncCurrentUser` skips the write when email, name and owner role are unchanged.
+- [x] 2026-12-04 — Tests for LAWYER/DESIGNER and membership-less client denial, client users denied every admin section, and `requireSection` for every role.
+- [x] 2026-12-04 — Added the Growlinkz section to `AGENTS.md` and a `CLAUDE.md` pointing to it.
+- Left over: `pnpm build` fails prerendering `/sign-in/[[...sign-in]]` (blocking client hook); this predates these fixes.
+
 ## Phase 1 — Marketing site
 
 - [ ] Landing page `/` matching the canvas (hero, marquee, our work + filters, services tabs, 90 days, portal preview, pricing toggle, FAQ, audit form, footer)
@@ -104,6 +114,8 @@ Current phase: **Phase 0**
 - TikTok posting and insights · LinkedIn/YouTube · mobile app · public API · white-label for other agencies
 
 ## Decisions
+
+- 2026-12-04 — Owners are set by `OWNER_EMAILS`, not by seed data. Linking a Clerk sign-in to an existing row by email (or granting OWNER) requires a verified primary email; unverified sign-ins get no User row.
 
 - 2026-12-04 — Stack: Next.js + TypeScript + Tailwind/shadcn, Neon + Prisma, Clerk (auth only; roles in our DB), Inngest jobs, R2 media, Anthropic API, Paystack, Resend, Vercel. One app; split a NestJS API later only if needed.
 - 2026-12-04 — No fake engagement features. AI replies only to real comments and DMs; auto-send only for rules the agency enables.
