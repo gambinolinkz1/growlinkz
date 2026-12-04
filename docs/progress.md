@@ -24,7 +24,7 @@ Current phase: **Phase 0**
 - [x] 2026-12-04 — `syncCurrentUser` skips the write when email, name and owner role are unchanged.
 - [x] 2026-12-04 — Tests for LAWYER/DESIGNER and membership-less client denial, client users denied every admin section, and `requireSection` for every role.
 - [x] 2026-12-04 — Added the Growlinkz section to `AGENTS.md` and a `CLAUDE.md` pointing to it.
-- Left over: `pnpm build` fails prerendering `/sign-in/[[...sign-in]]` (blocking client hook); this predates these fixes.
+- [x] 2026-12-04 — Fixed the `pnpm build` failure on `/sign-in` and `/sign-up` (blocking client hook under cacheComponents) by wrapping `<SignIn />`/`<SignUp />` in `<Suspense>` with a card-sized fallback. `<ClerkProvider>` (non-dynamic) needs no boundary.
 
 ## Phase 1 — Marketing site
 
