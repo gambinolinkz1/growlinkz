@@ -101,3 +101,29 @@ model AuditRequest {
   @@index([ipHash, createdAt])
   @@index([whatsapp, createdAt])
 }
+
+enum ScumlRequirement {
+  REQUIRED
+  MAY_BE_REQUIRED
+}
+
+enum ScumlCategoryStatus {
+  PENDING_LAWYER_APPROVAL
+  APPROVED
+}
+
+/// SCUML categories the name check may match. Only the lawyer-approved list
+/// is authoritative; the engine never invents a category.
+model ScumlCategory {
+  id          String              @id @default(cuid())
+  slug        String              @unique
+  name        String
+  requirement ScumlRequirement
+  /// Lowercase words or phrases matched against the business description.
+  keywords    String[]
+  /// Plain-language reason shown to the customer.
+  reason      String
+  status      ScumlCategoryStatus @default(PENDING_LAWYER_APPROVAL)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+}

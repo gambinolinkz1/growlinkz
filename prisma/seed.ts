@@ -3,6 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "../src/generated/prisma/client";
 import { parseOwnerEmails } from "../src/server/services/user-sync";
+import { SCUML_CATEGORY_PLACEHOLDERS } from "./scuml-categories";
 
 config({ path: ".env.local" });
 
@@ -136,7 +137,23 @@ async function main() {
   }
 }
 
+async function seedScumlCategories() {
+  // Placeholders only: never overwrite a category the lawyer has approved.
+  for (const category of SCUML_CATEGORY_PLACEHOLDERS) {
+    const existing = await prisma.scumlCategory.findUnique({
+      where: { slug: category.slug },
+    });
+    if (existing?.status === "APPROVED") continue;
+    await prisma.scumlCategory.upsert({
+      where: { slug: category.slug },
+      create: { ...category, status: "PENDING_LAWYER_APPROVAL" },
+      update: { ...category, status: "PENDING_LAWYER_APPROVAL" },
+    });
+  }
+}
+
 main()
+  .then(seedScumlCategories)
   .catch((error: unknown) => {
     process.stderr.write(
       `${error instanceof Error ? error.message : "Seed failed"}\n`,
