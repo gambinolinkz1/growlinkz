@@ -13,7 +13,7 @@ Current phase: **Phase 0**
 - [x] 2026-12-04 — Added agency-role and client-access guards with membership/assignment rules and unit tests.
 - [x] 2026-12-04 — Added the Inngest client, `/api/inngest` serve route, and a hello-world event function.
 - [x] 2026-12-04 — Added Sentry Next.js instrumentation and environment templates; linked Growlinkz to Vercel and confirmed its GitHub repository connection.
-- [ ] `db:seed` with the agency, 3 team roles and demo clients from the mockups
+- [x] 2026-12-04 — Added an idempotent `db:seed` for OWNER/MANAGER/CREATOR roles and Verity, Greater Place, and OrthoRoyal demo clients.
 - [ ] Copy these six docs into `/docs`
 
 ## Phase 1 — Marketing site
