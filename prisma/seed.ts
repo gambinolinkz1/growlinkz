@@ -2,6 +2,7 @@ import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "../src/generated/prisma/client";
+import { parseOwnerEmails } from "../src/server/services/user-sync";
 
 config({ path: ".env.local" });
 
@@ -11,19 +12,16 @@ const adapter = new PrismaPg({
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  const owner = await prisma.user.upsert({
-    where: { email: "gambino@growlinkz.com" },
-    create: {
-      clerkId: "clerk_seed_owner",
-      email: "gambino@growlinkz.com",
-      name: "Gambino",
-      agencyRole: "OWNER",
-    },
-    update: {
-      name: "Gambino",
-      agencyRole: "OWNER",
-    },
-  });
+  // Owners are not seeded with a fake clerkId: anyone whose email is in
+  // OWNER_EMAILS becomes OWNER on first sign-in (see syncUser). Promote any
+  // matching rows that already exist.
+  const ownerEmails = [...parseOwnerEmails(process.env.OWNER_EMAILS)];
+  if (ownerEmails.length > 0) {
+    await prisma.user.updateMany({
+      where: { email: { in: ownerEmails } },
+      data: { agencyRole: "OWNER" },
+    });
+  }
 
   const manager = await prisma.user.upsert({
     where: { email: "manager@growlinkz.com" },
@@ -136,11 +134,6 @@ async function main() {
       update: {},
     });
   }
-
-  await prisma.user.update({
-    where: { id: owner.id },
-    data: {},
-  });
 }
 
 main()

@@ -1,0 +1,64 @@
+import type { PrismaClient, User } from "@/generated/prisma/client";
+
+export type UserSyncDb = {
+  user: Pick<PrismaClient["user"], "findUnique" | "create" | "update">;
+};
+
+export type ClerkIdentity = {
+  clerkId: string;
+  email: string;
+  name: string;
+};
+
+export function parseOwnerEmails(value: string | undefined) {
+  return new Set(
+    (value ?? "")
+      .split(",")
+      .map((email) => email.trim().toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+export function normalizeEmail(email: string) {
+  return email.trim().toLowerCase();
+}
+
+/**
+ * Finds the User row for a Clerk identity: by clerkId first, then by email
+ * (linking the clerkId to that row), otherwise creates one. Emails listed in
+ * OWNER_EMAILS always get agencyRole OWNER.
+ */
+export async function syncUser(
+  db: UserSyncDb,
+  identity: ClerkIdentity,
+  ownerEmails: ReadonlySet<string>,
+): Promise<User> {
+  const email = normalizeEmail(identity.email);
+  const { clerkId, name } = identity;
+  const isOwner = ownerEmails.has(email);
+
+  const byClerkId = await db.user.findUnique({ where: { clerkId } });
+  if (byClerkId) {
+    return db.user.update({
+      where: { id: byClerkId.id },
+      data: { email, name, ...(isOwner && { agencyRole: "OWNER" }) },
+    });
+  }
+
+  const byEmail = await db.user.findUnique({ where: { email } });
+  if (byEmail) {
+    return db.user.update({
+      where: { id: byEmail.id },
+      data: { clerkId, name, ...(isOwner && { agencyRole: "OWNER" }) },
+    });
+  }
+
+  return db.user.create({
+    data: {
+      clerkId,
+      email,
+      name,
+      ...(isOwner && { agencyRole: "OWNER" }),
+    },
+  });
+}

@@ -201,6 +201,7 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 ```
 DATABASE_URL, DIRECT_URL
 CLERK_SECRET_KEY, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+OWNER_EMAILS                # comma-separated; these users get agencyRole OWNER on sign-in
 INNGEST_EVENT_KEY, INNGEST_SIGNING_KEY
 ANTHROPIC_API_KEY
 ENCRYPTION_KEY
