@@ -35,7 +35,10 @@ Current phase: **Phase 1**
 
 ## Phase 1b — Business setup tools (name, CAC, SCUML, logo)
 
-- [ ] Setup · Name & SCUML check (`/start`): first choice + backup name, "suggest names" mode, CAC pre-check via a licensed lookup provider, domain + Instagram handle check
+- [x] Setup · Name & SCUML check (`/start`): first choice + backup name, "suggest names" mode, CAC pre-check via a licensed lookup provider, domain + Instagram handle check
+  - Built with **mock** CAC, domain and Instagram providers (test-data notice shown). To go live: add the Dojah or Prembly provider in `server/integrations/cac-lookup/`, set `CAC_LOOKUP_PROVIDER` + key; same for domains/handles.
+  - SCUML categories and restricted words are a **placeholder list pending lawyer approval** (`prisma/scuml-categories.ts`, `RESTRICTED_WORDS`). Seed never overwrites rows marked `APPROVED`.
+  - `/start/order` ("Register it with us") is not built yet.
 - [ ] SCUML engine: AI matches the business description to the lawyer-approved category list (required / may be required / not required, with reason)
 - [ ] Setup · Order & pay (`/start/order`): add-ons, price breakdown, lawyer profile + CAC accredited agent link, name guarantee, Paystack
 - [ ] Setup · Registration tracker (`/start/orders/[id]`): steps, secure document upload, WhatsApp updates, final certificates download, "check on CAC" guide
@@ -116,6 +119,7 @@ Current phase: **Phase 1**
 ## Decisions
 
 - 2026-12-04 — Every task ships on a `feat/…` branch with its own PR and Vercel preview; `main` is the live site.
+- 2026-12-04 — SCUML check uses a word-boundary keyword matcher over the `ScumlCategory` table for now (never invents a category; incorporated trustees fall back to non-profit). The AI classifier item stays open.
 - 2026-12-04 — `getSiteUrl()` resolves the site origin from `NEXT_PUBLIC_APP_URL` → `VERCEL_PROJECT_PRODUCTION_URL` → `VERCEL_URL` → localhost; used by metadataBase (and so canonical + OG image), sitemap and robots.
 
 - 2026-12-04 — Audit emails go through Inngest (retries) rather than `after()`, which Next.js documents as best-effort. Rate limiting uses the database (hashed IP + time window), so no Redis is needed yet.

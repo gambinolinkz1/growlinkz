@@ -154,10 +154,11 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 - Routes: `/start` (name & SCUML check), `/start/order`, `/start/orders/[id]`, `/start/logo`; admin `/admin/orders`.
 - **Name pre-check:** a licensed CAC lookup provider (e.g. Dojah or Prembly) searches registered names; we score exact/similar matches and restricted words. Results are a pre-check only; CAC confirms at reservation. Never scrape CAC sites.
 - **Domain / handle check:** domain availability API + Instagram/TikTok handle lookup.
-- **SCUML engine:** `lib/ai/classifySCUML` picks from the lawyer-approved `ScumlCategory` table only; returns required / maybe / not required + reason + follow-up question. Shown as guidance; the lawyer confirms.
+- **Providers:** CAC lookup, domain and handle checks sit behind interfaces in `server/integrations/{cac-lookup,domains,social-handles}/`; mocks are used until keys exist and the UI shows a test-data notice whenever a mock answered.
+- **SCUML engine:** today a keyword matcher (`server/services/scuml-logic.ts`); later `lib/ai/classifySCUML`. Either way it picks from the lawyer-approved `ScumlCategory` table only; returns required / maybe / not required + reason + follow-up question. Shown as guidance; the lawyer confirms.
 - **Logo builder:** a vector (SVG) image model draws the symbol; the business name is added in real fonts by our editor. Previews on a business card and profile image; brand kit is a paid download. Check the model's commercial-use licence.
 - **No document replicas:** never generate sample or lookalike CAC/SCUML certificates. Real certificates are uploaded by the lawyer and downloaded from the order page.
-- Tables: `ServiceOrder(id, customerId, type[CAC_BN|CAC_LTD|SCUML|LOGO|CARDS|TRADEMARK], names JSON, status, steps JSON, assigneeUserId, amountKobo, paystackRef)`, `OrderDocument(id, orderId, kind, fileKey, uploadedBy)`, `ScumlCategory(id, name, keywords[], extraDocs[], approvedBy)`, `LogoProject(id, customerId, brief JSON, options JSON, chosen, paid)`.
+- Tables: `ServiceOrder(id, customerId, type[CAC_BN|CAC_LTD|SCUML|LOGO|CARDS|TRADEMARK], names JSON, status, steps JSON, assigneeUserId, amountKobo, paystackRef)`, `OrderDocument(id, orderId, kind, fileKey, uploadedBy)`, `ScumlCategory(id, slug, name, requirement[REQUIRED|MAY_BE_REQUIRED], keywords[], reason, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `LogoProject(id, customerId, brief JSON, options JSON, chosen, paid)`.
 
 ## Background jobs (Inngest)
 
@@ -211,6 +212,7 @@ META_APP_ID, META_APP_SECRET, META_WEBHOOK_VERIFY_TOKEN
 WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID
 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_ADS_DEVELOPER_TOKEN
 PAYSTACK_SECRET_KEY
+CAC_LOOKUP_PROVIDER         # mock (default, shows a test-data notice) | dojah | prembly once added
 CAC_LOOKUP_API_KEY, CAC_LOOKUP_APP_ID
 DOMAIN_CHECK_API_KEY
 LOGO_MODEL_API_KEY
