@@ -11,7 +11,7 @@ Current phase: **Phase 0**
 - [x] 2026-12-04 — Added Neon + Prisma 7 setup, environment templates, the shared server client, and the initial core-model migration.
 - [x] 2026-12-04 — Added Clerk provider, sign-in/sign-up routes, middleware, and first authenticated User upsert for portal/admin layouts.
 - [x] 2026-12-04 — Added agency-role and client-access guards with membership/assignment rules and unit tests.
-- [ ] Inngest set up (`/api/inngest`, dev server) with a hello-world job
+- [x] 2026-12-04 — Added the Inngest client, `/api/inngest` serve route, and a hello-world event function.
 - [ ] Sentry; `.env.example`; Vercel project with preview deploys
 - [ ] `db:seed` with the agency, 3 team roles and demo clients from the mockups
 - [ ] Copy these six docs into `/docs`
