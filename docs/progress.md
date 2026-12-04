@@ -115,6 +115,9 @@ Current phase: **Phase 1**
 
 ## Decisions
 
+- 2026-12-04 — Every task ships on a `feat/…` branch with its own PR and Vercel preview; `main` is the live site.
+- 2026-12-04 — `getSiteUrl()` resolves the site origin from `NEXT_PUBLIC_APP_URL` → `VERCEL_PROJECT_PRODUCTION_URL` → `VERCEL_URL` → localhost; used by metadataBase (and so canonical + OG image), sitemap and robots.
+
 - 2026-12-04 — Audit emails go through Inngest (retries) rather than `after()`, which Next.js documents as best-effort. Rate limiting uses the database (hashed IP + time window), so no Redis is needed yet.
 
 - 2026-12-04 — Owners are set by `OWNER_EMAILS`, not by seed data. Linking a Clerk sign-in to an existing row by email (or granting OWNER) requires a verified primary email; unverified sign-ins get no User row.
