@@ -55,6 +55,7 @@ src/
   server/
     db.ts                   # Prisma client
     access.ts               # requireAgencyRole(), requireClientAccess()
+    access-policy.ts        # pure rules: requireSection(), canAccessOrderType()
     services/               # business logic, one file per domain
       leads.ts content.ts inbox.ts ads.ts reports.ts billing.ts clients.ts
       orders.ts names.ts scuml.ts logos.ts cards.ts
