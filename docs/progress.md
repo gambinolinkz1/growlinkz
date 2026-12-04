@@ -12,7 +12,7 @@ Current phase: **Phase 0**
 - [x] 2026-12-04 — Added Clerk provider, sign-in/sign-up routes, middleware, and first authenticated User upsert for portal/admin layouts.
 - [x] 2026-12-04 — Added agency-role and client-access guards with membership/assignment rules and unit tests.
 - [x] 2026-12-04 — Added the Inngest client, `/api/inngest` serve route, and a hello-world event function.
-- [ ] Sentry; `.env.example`; Vercel project with preview deploys
+- [x] 2026-12-04 — Added Sentry Next.js instrumentation and environment templates; linked Growlinkz to Vercel and confirmed its GitHub repository connection.
 - [ ] `db:seed` with the agency, 3 team roles and demo clients from the mockups
 - [ ] Copy these six docs into `/docs`
 
