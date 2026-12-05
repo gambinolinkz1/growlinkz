@@ -2,25 +2,25 @@
 
 ## Stack
 
-| Layer           | Choice                                                             | Why                                                                     |
-| --------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| App             | **Next.js (App Router) + TypeScript**                              | Same as Verity; one app for marketing site, portal, admin and API       |
-| Styling         | **Tailwind CSS + shadcn/ui**                                       | Fast, matches the mockups; tokens in `ui-context.md`                    |
-| Database        | **Neon Postgres + Prisma**                                         | Same as Verity; branching for previews                                  |
-| Auth            | **Clerk** (sign-in only)                                           | Roles and client access live in our own DB (see Access)                 |
-| Background jobs | **Inngest**                                                        | Scheduled posts, webhook processing, daily syncs, retries, cron         |
-| Media storage   | **Cloudflare R2** (S3 API)                                         | Cheap storage for reels and images; Vercel Blob is fine for small files |
+| Layer           | Choice                                                                        | Why                                                                              |
+| --------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| App             | **Next.js (App Router) + TypeScript**                                         | Same as Verity; one app for marketing site, portal, admin and API                |
+| Styling         | **Tailwind CSS + shadcn/ui**                                                  | Fast, matches the mockups; tokens in `ui-context.md`                             |
+| Database        | **Neon Postgres + Prisma**                                                    | Same as Verity; branching for previews                                           |
+| Auth            | **Clerk** (sign-in only)                                                      | Roles and client access live in our own DB (see Access)                          |
+| Background jobs | **Inngest**                                                                   | Scheduled posts, webhook processing, daily syncs, retries, cron                  |
+| Media storage   | **Cloudflare R2** (S3 API)                                                    | Cheap storage for reels and images; Vercel Blob is fine for small files          |
 | AI              | **Gemini (testing) or Anthropic, switchable via `AI_PROVIDER`**, via `lib/ai` | Captions, replies, plans, report summaries, ad notes, name ideas, SCUML guidance |
-| Email           | **Resend**                                                         | Invites, approvals, reports                                             |
-| Payments        | **Paystack** (subscriptions + webhooks)                            | Naira billing, cards and transfer                                       |
-| Charts          | **Recharts**                                                       | Dashboard charts                                                        |
-| Validation      | **Zod**                                                            | Every API input, webhook body and AI output                             |
-| Hosting         | **Vercel**                                                         | Same as Verity                                                          |
-| Monitoring      | **Sentry** + Inngest dashboard                                     | Errors and failed jobs                                                  |
-| CAC name lookup | **Licensed KYB provider** (Dojah or Prembly)                       | Search registered names; no scraping                                    |
-| Logo generation | **Vector (SVG) image model** (e.g. Recraft)                        | Real vector logos; name added in real fonts                             |
-| QR codes        | **`qrcode`** npm library                                           | Scannable codes for cards (WhatsApp, vCard, website, Instagram)         |
-| Print files     | **PDF generation** (e.g. `@react-pdf/renderer` or headless Chrome) | Print-ready cards with 3 mm bleed                                       |
+| Email           | **Resend**                                                                    | Invites, approvals, reports                                                      |
+| Payments        | **Paystack** (subscriptions + webhooks)                                       | Naira billing, cards and transfer                                                |
+| Charts          | **Recharts**                                                                  | Dashboard charts                                                                 |
+| Validation      | **Zod**                                                                       | Every API input, webhook body and AI output                                      |
+| Hosting         | **Vercel**                                                                    | Same as Verity                                                                   |
+| Monitoring      | **Sentry** + Inngest dashboard                                                | Errors and failed jobs                                                           |
+| CAC name lookup | **Licensed KYB provider** (Dojah or Prembly)                                  | Search registered names; no scraping                                             |
+| Logo generation | **Vector (SVG) image model** (e.g. Recraft)                                   | Real vector logos; name added in real fonts                                      |
+| QR codes        | **`qrcode`** npm library                                                      | Scannable codes for cards (WhatsApp, vCard, website, Instagram)                  |
+| Print files     | **PDF generation** (e.g. `@react-pdf/renderer` or headless Chrome)            | Print-ready cards with 3 mm bleed                                                |
 
 No separate backend service in v1. If the API outgrows Next.js route handlers later, split it into a NestJS service; the folder structure below keeps that easy.
 
@@ -183,7 +183,7 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 ## AI layer (`lib/ai`)
 
-- **Provider-agnostic.** Task code calls one interface, `AiProvider.generateJson({ system, user, schema, maxTokens })`. Providers live in `lib/ai/providers/` (`gemini.ts`, `anthropic.ts`); `AI_PROVIDER` picks one (default `gemini`). Model names and prices are constants in `lib/ai/config.ts` (Gemini: `gemini-3.5-flash-lite`; Anthropic: `claude-opus-5-5`).
+- **Provider-agnostic.** Task code calls one interface, `AiProvider.generateJson({ system, user, schema, maxTokens })`. Providers live in `lib/ai/providers/` (`gemini.ts`, `anthropic.ts`); `AI_PROVIDER` picks one (default `gemini`). Model names and prices are constants in `lib/ai/config.ts` (Gemini: `gemini-3.5-flash-lite`; Anthropic: `claude-haiku-5-5`, low effort).
 - One function per task: `suggestNameIdeas`, `classifyScuml`, later `draftReply`, `draftPostPlan`, `draftReportSummary`, `draftAdNote`, `scoreLead`.
 - Prompts live in `lib/ai/prompts/*.md`, provider-neutral, with the client's brand brief, prices and FAQ as context where relevant. Each change gets a line in `prompts/CHANGELOG.md`.
 - The provider is asked for JSON with a schema, and every output is still parsed with Zod plus task rules; invalid output is retried once, then marked FAILED.
@@ -205,12 +205,14 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 Four databases, one Neon branch each. Never point one environment at another's database.
 
-| Database   | Used by                                     | Env file / where it's set        | Migrations                          | Seed / reset                                         |
-| ---------- | ------------------------------------------- | -------------------------------- | ----------------------------------- | ---------------------------------------------------- |
-| dev        | `pnpm dev`, `pnpm build` locally            | `.env.local`                     | `pnpm db:migrate` (`migrate dev`)   | `pnpm db:seed`                                        |
-| test       | Vitest, Playwright, `test:db:*` scripts     | `.env.test` (never `.env.local`) | `pnpm test:db:migrate`              | `pnpm test:db:seed`; `pnpm test:db:reset` wipes and re-seeds the test branch only |
-| preview    | Vercel preview deployments                  | Vercel env (Preview)             | `prisma migrate deploy`             | Never reset                                           |
-| production | the live site                               | Vercel env (Production)          | `prisma migrate deploy`             | Never reset or seed with demo data                    |
+| Database   | Used by                                 | Env file / where it's set        | Migrations                                                                   | Seed / reset                                                                      |
+| ---------- | --------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| dev        | `pnpm dev`, `pnpm build` locally        | `.env.local`                     | `pnpm db:migrate` (`migrate dev`)                                            | `pnpm db:seed`                                                                    |
+| test       | Vitest, Playwright, `test:db:*` scripts | `.env.test` (never `.env.local`) | `pnpm test:db:migrate`                                                       | `pnpm test:db:seed`; `pnpm test:db:reset` wipes and re-seeds the test branch only |
+| preview    | Vercel preview deployments              | Vercel env (Preview)             | Not on build; run `prisma migrate deploy` by hand against the preview branch | Never reset                                                                       |
+| production | the live site                           | Vercel env (Production)          | `prisma migrate deploy` on build                                             | Never reset or seed with demo data                                                |
+
+**Build** (`prisma/build.mjs`, run by `pnpm build`): always `prisma generate`; `prisma migrate deploy` only when `VERCEL_ENV=production`. Previews and local builds never migrate a database.
 
 **Test safety guard** (`test/env.mts`): Vitest, Playwright and the `test:db:*` scripts load `.env.test` only, print the Neon endpoint they will use (`Test database: Neon endpoint ep-…`), and fail hard unless `DATABASE_URL` (and `DIRECT_URL`, if set) are on the endpoint of `ALLOWED_TEST_DB_HOST`, and that endpoint is not the dev one (read from `.env.local`) or listed in `PROTECTED_DB_HOSTS`. Databases are compared by Neon endpoint ID (`ep-…`), so pooled and direct hosts of one branch match. `prisma.config.ts` and `prisma/seed.ts` load env through `prisma/load-env.ts`: with `ENV_FILE=.env.test` (set by `test/db-command.ts`) or `NODE_ENV=test` they read `.env.test` behind the same guard and never `.env.local`; otherwise they use `.env.local` (dev). Playwright runs its own production build on port 3100 with `NODE_ENV=test` and never reuses a running dev server.
 
@@ -241,6 +243,7 @@ R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
 SENTRY_DSN
 NEXT_PUBLIC_GA4_ID, NEXT_PUBLIC_META_PIXEL_ID   # optional; load only after cookie consent
 NEXT_PUBLIC_APP_URL
+NEXT_PUBLIC_WHATSAPP_NUMBER # digits only (e.g. 2348012345678); "Register it with us" on /start opens wa.me with the chosen names
 
 # .env.test only (see Environments)
 ALLOWED_TEST_DB_HOST        # endpoint (ep-…) or host of the test Neon branch; tests refuse any other database

@@ -28,7 +28,10 @@ describe("costMicros", () => {
     ).toBe(2500);
   });
 
-  it("prices Anthropic models, including fallback models", () => {
+  it("prices Anthropic models", () => {
+    expect(
+      costMicros(AI_MODELS.anthropic, { inputTokens: 1000, outputTokens: 100 }),
+    ).toBe(150);
     expect(
       costMicros("claude-opus-5-5", { inputTokens: 1000, outputTokens: 100 }),
     ).toBe(6000);

@@ -6,7 +6,7 @@ export type AiProviderId = "gemini" | "anthropic";
  */
 export const AI_MODELS: Record<AiProviderId, string> = {
   gemini: "gemini-3.5-flash-lite",
-  anthropic: "claude-opus-5-5",
+  anthropic: "claude-haiku-5-5",
 };
 
 /** Which provider lib/ai uses: AI_PROVIDER, default "gemini". */
@@ -25,6 +25,7 @@ export function aiProviderId(value = process.env.AI_PROVIDER): AiProviderId {
  */
 const PRICES: Record<string, { input: number; output: number }> = {
   "gemini-3.5-flash-lite": { input: 0.3, output: 2.5 },
+  "claude-haiku-5-5": { input: 0.1, output: 0.5 },
   "claude-opus-5-5": { input: 4, output: 20 },
   "claude-opus-5": { input: 5, output: 25 },
   "claude-opus-4-8": { input: 5, output: 25 },

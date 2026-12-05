@@ -53,9 +53,15 @@ test("checks two names and shows guidance labels", async ({ page }) => {
   await expect(
     results.getByText("Pre-check only — confirmed by CAC / our lawyer."),
   ).toHaveCount(3);
-  await expect(
-    results.getByRole("link", { name: "Register it with us →" }),
-  ).toHaveAttribute("href", "/start/order");
+  // Until /start/order exists, registering opens WhatsApp with the names.
+  const register = results.getByRole("link", { name: "Register it with us →" });
+  await expect(register).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+  const text = new URL(
+    (await register.getAttribute("href")) ?? "",
+  ).searchParams.get("text");
+  expect(text).toContain("First choice: Crestgate Homes Limited");
+  expect(text).toContain("Backup name: Nestwell Homes Limited");
+  expect(text).toContain("Business type: Private limited company (Ltd)");
 });
 
 test("shows field errors for missing input", async ({ page }) => {

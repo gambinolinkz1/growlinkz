@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 
 import { IntegrationError } from "@/server/errors";
 
@@ -21,14 +21,12 @@ export function createAnthropicProvider(apiKey: string): AiProvider {
       maxTokens,
     }): Promise<JsonReply> {
       try {
-        const response = await client.beta.messages.parse({
+        const response = await client.messages.parse({
           model,
           max_tokens: maxTokens,
-          // On a policy decline the API retries on a suitable model in the same call.
-          betas: ["server-side-fallback-2026-07-01"],
-          fallbacks: "default",
           // Short, simple tasks: low effort keeps cost and latency down.
-          output_config: { effort: "low", format: betaZodOutputFormat(schema) },
+          // (Haiku has no server-side fallback; a refusal gets runStructured's retry.)
+          output_config: { effort: "low", format: zodOutputFormat(schema) },
           system,
           messages: [{ role: "user", content: user }],
         });
