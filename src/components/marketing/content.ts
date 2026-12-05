@@ -115,16 +115,15 @@ export const PROJECTS: Project[] = [
   {
     id: "greater",
     name: "Greater Place",
-    kind: "Nonprofit · performing arts",
+    kind: "Nonprofit · performing arts & youth development",
     domain: "greaterplace.org",
     href: "https://greaterplace.org",
     initials: "GP",
-    // TODO(owner): placeholder until the real screenshot arrives.
-    screenshot: "/work/greater-place.svg",
+    screenshot: "/work/greater-place.webp",
     categories: ["web", "app"],
     tint: "bg-[#F6EAF7]",
-    body: "Website for a performing-arts and youth-development organisation, with an admin backend to manage its content.",
-    tags: ["Website", "Admin backend"],
+    body: "Website for a faith-based nonprofit that uses dance, mentorship and creative expression to help young people grow into leaders, with programs, events, a training pathway and an admin backend.",
+    tags: ["Website", "Admin backend", "Nonprofit"],
   },
   {
     id: "donquixote",
