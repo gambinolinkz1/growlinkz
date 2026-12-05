@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "node prisma/build.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -12,10 +12,15 @@
     "test:e2e": "playwright test",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
+    "test:db:migrate": "tsx test/db-command.ts migrate",
+    "test:db:seed": "tsx test/db-command.ts seed",
+    "test:db:reset": "tsx test/db-command.ts reset",
     "postinstall": "prisma generate"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@clerk/nextjs": "^7.10.13",
+    "@google/genai": "^3.7.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "7.10.1",
     "@sentry/nextjs": "^11.23.0",

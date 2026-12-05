@@ -35,8 +35,15 @@ Current phase: **Phase 1**
 
 ## Phase 1b — Business setup tools (name, CAC, SCUML, logo)
 
-- [ ] Setup · Name & SCUML check (`/start`): first choice + backup name, "suggest names" mode, CAC pre-check via a licensed lookup provider, domain + Instagram handle check
-- [ ] SCUML engine: AI matches the business description to the lawyer-approved category list (required / may be required / not required, with reason)
+- [x] 2026-12-05 — Setup · Name & SCUML check (`/start`): first choice + backup name, "suggest names" mode, CAC pre-check via a licensed lookup provider, domain + Instagram handle check
+  - Built with **mock** CAC and domain providers (test-data notice shown). To go live: add the Dojah or Prembly provider in `server/integrations/cac-lookup/`, set `CAC_LOOKUP_PROVIDER` + key; same for domains. Instagram handle is shown as "Not verified" until we have an official source.
+  - AI name ideas (`lib/ai/suggest-name-ideas`): meaning + 1–10 rating, filtered by our naming rules, CAC tag on each. Every result carries "Pre-check only — confirmed by CAC / our lawyer".
+  - Both actions rate-limited (10/hour per hashed IP, `RateLimitEvent`); every AI call logged as `AiDraft` with provider, model and cost.
+  - SCUML categories and restricted words are a **placeholder list pending lawyer approval** (`prisma/scuml-categories.ts`, `RESTRICTED_WORDS`). Seed never overwrites rows marked `APPROVED`.
+  - `/start/order` is not built yet; "Register it with us" opens WhatsApp (`wa.me`, `NEXT_PUBLIC_WHATSAPP_NUMBER`) with the chosen names and business type prefilled.
+  - 2026-12-05 — PR #2 follow-ups: Anthropic default is now `claude-haiku-5-5`; `NameCheckTool` split into `use-name-check` + `ModeTabs`, `NameCheckForm`, `NameIdeasPanel`, `NameCheckResults`, `RegisterCta` (no behaviour change); `allowedDevOrigins: ["127.0.0.1"]`; build migrates only on Vercel production.
+- [x] 2026-12-05 — SCUML engine: AI matches the business description to the lawyer-approved category list (required / may be required / not required, with reason)
+  - `lib/ai/classify-scuml` picks a slug from the `ScumlCategory` table only (schema enum + check), returns reason, quoted phrase and a follow-up question for "maybe"; keyword matcher is the fallback. Table seeded with 15 draft categories, all pending lawyer approval.
 - [ ] Setup · Order & pay (`/start/order`): add-ons, price breakdown, lawyer profile + CAC accredited agent link, name guarantee, Paystack
 - [ ] Setup · Registration tracker (`/start/orders/[id]`): steps, secure document upload, WhatsApp updates, final certificates download, "check on CAC" guide
 - [ ] Setup · Logo builder (`/start/logo`): brand form, vector logo ideas (business name set in real fonts), palettes, business card + Instagram previews, paid brand kit
@@ -116,6 +123,15 @@ Current phase: **Phase 1**
 ## Decisions
 
 - 2026-12-04 — Every task ships on a `feat/…` branch with its own PR and Vercel preview; `main` is the live site.
+- 2026-12-04 — SCUML check uses a word-boundary keyword matcher over the `ScumlCategory` table for now (never invents a category; incorporated trustees fall back to non-profit). The AI classifier item stays open.
+- 2026-12-05 — The AI SCUML classifier replaces the keyword matcher; the matcher stays as the fallback (no key, AI error, invalid output twice, or the daily cap), so the card always shows. An empty category table never returns "not required".
+- 2026-12-05 — `lib/ai` is provider-agnostic: `AiProvider.generateJson`, Gemini (`gemini-3.5-flash-lite`, default while testing) or Anthropic (`claude-haiku-5-5`, low effort; Haiku has no server-side refusal fallback, so a refusal gets the normal retry), picked by `AI_PROVIDER`. Output is always re-validated with Zod; retry once, then FAILED.
+- 2026-12-05 — `AiDraft.clientId` is optional so public `/start` calls can be logged; kinds `NAME_IDEAS` / `SCUML_CHECK` and status `FAILED` added; `SENT` means shown to the visitor. Public AI calls are capped at 1,000 per rolling 24 h as a cost guard.
+- 2026-12-05 — Rate limits are generic (`RateLimitEvent`, per bucket + hashed IP) rather than per-feature tables. The table isn't pruned yet; add a cleanup job when it grows.
+- 2026-12-05 — Tests use `.env.test` and a separate Neon test branch, guarded by `ALLOWED_TEST_DB_HOST` (`test/env.mts`). Playwright builds and starts its own server on port 3100 with `NODE_ENV=test` rather than reusing `pnpm dev`, so it can't hit the dev database (and avoids the dev-server 127.0.0.1 hydration block).
+- 2026-12-05 — Until `/start/order` exists, "Register it with us" opens WhatsApp with the first choice, backup and business type prefilled. Without `NEXT_PUBLIC_WHATSAPP_NUMBER` the link still opens WhatsApp and asks who to send to.
+- 2026-12-05 — `pnpm build` runs `prisma/build.mjs`: always `prisma generate`, `prisma migrate deploy` only when `VERCEL_ENV=production`. Preview databases are migrated by hand, so a preview build can never change a shared database.
+- 2026-12-05 — Name ideas don't fall back to rule-based suggestions; without AI the page says ideas are unavailable and own-name checks still work.
 - 2026-12-04 — `getSiteUrl()` resolves the site origin from `NEXT_PUBLIC_APP_URL` → `VERCEL_PROJECT_PRODUCTION_URL` → `VERCEL_URL` → localhost; used by metadataBase (and so canonical + OG image), sitemap and robots.
 
 - 2026-12-04 — Audit emails go through Inngest (retries) rather than `after()`, which Next.js documents as best-effort. Rate limiting uses the database (hashed IP + time window), so no Redis is needed yet.
@@ -128,6 +144,8 @@ Current phase: **Phase 1**
 
 ## Blockers / needs the human
 
+- Vercel (Preview + Production): set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` (and `IP_HASH_SECRET` if not set), and `NEXT_PUBLIC_WHATSAPP_NUMBER` (digits, country code first). `ANTHROPIC_API_KEY` only when switching to Anthropic. Production needs `DIRECT_URL` at build time for `prisma migrate deploy`.
+- Lawyer to review the 15 draft SCUML categories and the restricted-word list.
 - Set `AUDIT_TEAM_EMAIL` (and on Vercel: `RESEND_API_KEY`, `AUDIT_TEAM_EMAIL`, `IP_HASH_SECRET`, Inngest keys). Verify a sending domain in Resend, then set `AUDIT_FROM_EMAIL`.
 
 - Meta app review and business verification need Stereolinkz Global Services Ltd registered (CAC).

@@ -73,5 +73,6 @@
 
 ## Tooling
 - ESLint (next/core-web-vitals + typescript) and Prettier. `pnpm` as package manager.
-- Scripts: `dev`, `build`, `lint`, `typecheck`, `test`, `test:e2e`, `db:migrate`, `db:seed`.
+- Scripts: `dev`, `build`, `lint`, `typecheck`, `test`, `test:e2e`, `db:migrate`, `db:seed`, `test:db:migrate`, `test:db:seed`, `test:db:reset`.
+- Tests read `.env.test` only and run against the test database branch; see Environments in `architecture.md`.
 - `db:seed` creates the agency, 3 team roles and demo clients matching the mockups.
