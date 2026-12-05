@@ -20,15 +20,16 @@ export function ProjectCard({ project }: { project: Project }) {
           <Image
             src={project.screenshot}
             alt={`${project.name} website`}
-            width={1200}
-            height={630}
+            width={1600}
+            height={1000}
+            sizes="(min-width: 1248px) 380px, (min-width: 768px) 50vw, 100vw"
             unoptimized={project.screenshot.endsWith(".svg")}
             className="h-[210px] w-full object-cover object-top"
           />
         </div>
       </div>
       <div className="flex flex-1 flex-col gap-2.5 px-6 pt-[22px] pb-6">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
           <h3 className="text-[23px] font-bold">{project.name}</h3>
           <span className="text-[13px] whitespace-nowrap text-muted-foreground">
             {project.kind}

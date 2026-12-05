@@ -9,6 +9,7 @@ const FOOTER_LINKS = [
   { label: "Pricing", href: "#pricing" },
   { label: "Client login", href: LINKS.signIn },
   { label: "Privacy", href: LINKS.privacy },
+  // TODO(owner): swap the labels once the real profile links are in LINKS.
   { label: "[Instagram]", href: LINKS.instagram },
   { label: "[WhatsApp]", href: LINKS.whatsapp },
 ];
