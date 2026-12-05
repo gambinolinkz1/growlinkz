@@ -8,20 +8,11 @@ import { db } from "@/server/db";
 import { sendEmail } from "@/server/integrations/resend/send-email";
 import {
   createAuditRequest,
-  hashIp,
   sendAuditRequestEmail,
 } from "@/server/services/audit-request-logic";
+import { hashClientIp } from "@/server/services/ip-hash";
 
 export const AUDIT_REQUESTED_EVENT = "audit/requested";
-
-function ipHashSecret() {
-  const secret = process.env.IP_HASH_SECRET;
-  if (secret) return secret;
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("IP_HASH_SECRET is not set");
-  }
-  return "growlinkz-dev-only";
-}
 
 export async function submitAuditRequest(input: AuditRequestInput, ip: string) {
   return createAuditRequest(
@@ -45,7 +36,7 @@ export async function submitAuditRequest(input: AuditRequestInput, ip: string) {
       },
     },
     input,
-    hashIp(ip, ipHashSecret()),
+    hashClientIp(ip),
   );
 }
 

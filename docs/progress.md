@@ -35,11 +35,14 @@ Current phase: **Phase 1**
 
 ## Phase 1b — Business setup tools (name, CAC, SCUML, logo)
 
-- [x] Setup · Name & SCUML check (`/start`): first choice + backup name, "suggest names" mode, CAC pre-check via a licensed lookup provider, domain + Instagram handle check
-  - Built with **mock** CAC, domain and Instagram providers (test-data notice shown). To go live: add the Dojah or Prembly provider in `server/integrations/cac-lookup/`, set `CAC_LOOKUP_PROVIDER` + key; same for domains/handles.
+- [x] 2026-12-05 — Setup · Name & SCUML check (`/start`): first choice + backup name, "suggest names" mode, CAC pre-check via a licensed lookup provider, domain + Instagram handle check
+  - Built with **mock** CAC and domain providers (test-data notice shown). To go live: add the Dojah or Prembly provider in `server/integrations/cac-lookup/`, set `CAC_LOOKUP_PROVIDER` + key; same for domains. Instagram handle is shown as "Not verified" until we have an official source.
+  - AI name ideas (`lib/ai/suggest-name-ideas`): meaning + 1–10 rating, filtered by our naming rules, CAC tag on each. Every result carries "Pre-check only — confirmed by CAC / our lawyer".
+  - Both actions rate-limited (10/hour per hashed IP, `RateLimitEvent`); every AI call logged as `AiDraft` with provider, model and cost.
   - SCUML categories and restricted words are a **placeholder list pending lawyer approval** (`prisma/scuml-categories.ts`, `RESTRICTED_WORDS`). Seed never overwrites rows marked `APPROVED`.
   - `/start/order` ("Register it with us") is not built yet.
-- [ ] SCUML engine: AI matches the business description to the lawyer-approved category list (required / may be required / not required, with reason)
+- [x] 2026-12-05 — SCUML engine: AI matches the business description to the lawyer-approved category list (required / may be required / not required, with reason)
+  - `lib/ai/classify-scuml` picks a slug from the `ScumlCategory` table only (schema enum + check), returns reason, quoted phrase and a follow-up question for "maybe"; keyword matcher is the fallback. Table seeded with 15 draft categories, all pending lawyer approval.
 - [ ] Setup · Order & pay (`/start/order`): add-ons, price breakdown, lawyer profile + CAC accredited agent link, name guarantee, Paystack
 - [ ] Setup · Registration tracker (`/start/orders/[id]`): steps, secure document upload, WhatsApp updates, final certificates download, "check on CAC" guide
 - [ ] Setup · Logo builder (`/start/logo`): brand form, vector logo ideas (business name set in real fonts), palettes, business card + Instagram previews, paid brand kit
@@ -120,6 +123,11 @@ Current phase: **Phase 1**
 
 - 2026-12-04 — Every task ships on a `feat/…` branch with its own PR and Vercel preview; `main` is the live site.
 - 2026-12-04 — SCUML check uses a word-boundary keyword matcher over the `ScumlCategory` table for now (never invents a category; incorporated trustees fall back to non-profit). The AI classifier item stays open.
+- 2026-12-05 — The AI SCUML classifier replaces the keyword matcher; the matcher stays as the fallback (no key, AI error, invalid output twice, or the daily cap), so the card always shows. An empty category table never returns "not required".
+- 2026-12-05 — `lib/ai` is provider-agnostic: `AiProvider.generateJson`, Gemini (`gemini-3.5-flash-lite`, default while testing) or Anthropic (`claude-opus-5-5`, low effort, server-side refusal fallback on), picked by `AI_PROVIDER`. Output is always re-validated with Zod; retry once, then FAILED.
+- 2026-12-05 — `AiDraft.clientId` is optional so public `/start` calls can be logged; kinds `NAME_IDEAS` / `SCUML_CHECK` and status `FAILED` added; `SENT` means shown to the visitor. Public AI calls are capped at 1,000 per rolling 24 h as a cost guard.
+- 2026-12-05 — Rate limits are generic (`RateLimitEvent`, per bucket + hashed IP) rather than per-feature tables. The table isn't pruned yet; add a cleanup job when it grows.
+- 2026-12-05 — Name ideas don't fall back to rule-based suggestions; without AI the page says ideas are unavailable and own-name checks still work.
 - 2026-12-04 — `getSiteUrl()` resolves the site origin from `NEXT_PUBLIC_APP_URL` → `VERCEL_PROJECT_PRODUCTION_URL` → `VERCEL_URL` → localhost; used by metadataBase (and so canonical + OG image), sitemap and robots.
 
 - 2026-12-04 — Audit emails go through Inngest (retries) rather than `after()`, which Next.js documents as best-effort. Rate limiting uses the database (hashed IP + time window), so no Redis is needed yet.
@@ -132,6 +140,8 @@ Current phase: **Phase 1**
 
 ## Blockers / needs the human
 
+- Vercel (Preview + Production): set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` (and `IP_HASH_SECRET` if not set). `ANTHROPIC_API_KEY` only when switching to Anthropic.
+- Lawyer to review the 15 draft SCUML categories and the restricted-word list.
 - Set `AUDIT_TEAM_EMAIL` (and on Vercel: `RESEND_API_KEY`, `AUDIT_TEAM_EMAIL`, `IP_HASH_SECRET`, Inngest keys). Verify a sending domain in Resend, then set `AUDIT_FROM_EMAIL`.
 
 - Meta app review and business verification need Stereolinkz Global Services Ltd registered (CAC).

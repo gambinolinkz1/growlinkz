@@ -2,19 +2,23 @@ import { describe, expect, it } from "vitest";
 
 import { SCUML_CATEGORY_PLACEHOLDERS } from "../../../prisma/scuml-categories";
 
-import { classifyScuml } from "./scuml-logic";
+import {
+  matchScumlByKeywords,
+  NO_CATEGORIES_RESULT,
+  toScumlResult,
+} from "./scuml-logic";
 
-const categories = SCUML_CATEGORY_PLACEHOLDERS.map((c) => ({
+const rows = SCUML_CATEGORY_PLACEHOLDERS.map((c) => ({
   ...c,
   status: "PENDING_LAWYER_APPROVAL" as const,
 }));
 
-describe("classifyScuml", () => {
+describe("matchScumlByKeywords", () => {
   it("matches a required category and keeps the pending flag", () => {
-    const result = classifyScuml(
+    const result = matchScumlByKeywords(
       "We sell and rent apartments in Lekki and Ajah",
       "LTD",
-      categories,
+      rows,
     );
     expect(result).toMatchObject({
       status: "required",
@@ -22,35 +26,58 @@ describe("classifyScuml", () => {
     });
   });
 
-  it("returns not-required when nothing matches", () => {
-    expect(classifyScuml("We bake birthday cakes", "BUSINESS_NAME", categories))
-      .toEqual({ status: "not-required" });
+  it("returns not_required when nothing matches", () => {
+    const result = matchScumlByKeywords(
+      "We bake birthday cakes",
+      "BUSINESS_NAME",
+      rows,
+    );
+    expect(result.status).toBe("not_required");
+    expect(result.category).toBeNull();
   });
 
   it("matches whole words only", () => {
-    // "rental" alone must not match "rent", "landing" must not match "land".
-    expect(classifyScuml("We build landing pages", "LTD", categories)).toEqual({
-      status: "not-required",
-    });
+    // "landing" must not match "land".
+    expect(
+      matchScumlByKeywords("We build landing pages", "LTD", rows).status,
+    ).toBe("not_required");
   });
 
   it("treats an incorporated trustee as non-profit", () => {
-    const result = classifyScuml("We teach children music", "TRUSTEE", categories);
-    expect(result.status).toBe("required");
+    expect(
+      matchScumlByKeywords("We teach children music", "TRUSTEE", rows).status,
+    ).toBe("required");
   });
 
-  it("only returns categories from the list it was given", () => {
-    expect(classifyScuml("We sell apartments", "LTD", [])).toEqual({
-      status: "not-required",
-    });
+  it("never says not required when the list is empty", () => {
+    expect(matchScumlByKeywords("We sell apartments", "LTD", [])).toEqual(
+      NO_CATEGORIES_RESULT,
+    );
   });
 
   it("marks approved categories as not pending", () => {
-    const approved = categories.map((c) => ({ ...c, status: "APPROVED" as const }));
-    const result = classifyScuml("Car dealer in Ikeja", "LTD", approved);
-    expect(result.status).not.toBe("not-required");
-    if (result.status !== "not-required") {
-      expect(result.category.pendingApproval).toBe(false);
-    }
+    const approved = rows.map((c) => ({ ...c, status: "APPROVED" as const }));
+    const result = matchScumlByKeywords("Car dealer in Ikeja", "LTD", approved);
+    expect(result.category?.pendingApproval).toBe(false);
+  });
+});
+
+describe("toScumlResult", () => {
+  it("takes the category name and approval flag from the table", () => {
+    const realEstate = rows.find((r) => r.slug === "real-estate")!;
+    const result = toScumlResult(
+      {
+        status: "required",
+        category: { ...realEstate },
+        reason: "You sell property.",
+        basedOn: "sell apartments",
+        followUpQuestion: null,
+      },
+      rows,
+    );
+    expect(result.category).toEqual({
+      name: "Real estate agents",
+      pendingApproval: true,
+    });
   });
 });

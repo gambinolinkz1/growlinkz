@@ -17,10 +17,11 @@ import {
 } from "@/server/services/names-logic";
 import type { NameIdeaResult } from "@/server/services/names";
 
+import { GuidanceLabel } from "./GuidanceLabel";
+import { NameIdeasList } from "./NameIdeasList";
 import { NameResultCard } from "./NameResultCard";
 import { ScumlCard } from "./ScumlCard";
 import { TestDataNotice } from "./TestDataNotice";
-import { IDEA_TAG } from "./verdict";
 
 type Mode = "have" | "suggest";
 type Field = "description" | "type" | "first" | "backup";
@@ -64,14 +65,18 @@ export function NameCheckTool() {
 
   function onTabKey(event: KeyboardEvent, index: number) {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    const next = (index + (event.key === "ArrowRight" ? 1 : -1) + MODES.length) % MODES.length;
+    const next =
+      (index + (event.key === "ArrowRight" ? 1 : -1) + MODES.length) %
+      MODES.length;
     setMode(MODES[next].id);
     tabRefs.current[next]?.focus();
   }
 
   function toggleFeel(feel: Feel) {
     setFeels((current) =>
-      current.includes(feel) ? current.filter((f) => f !== feel) : [...current, feel],
+      current.includes(feel)
+        ? current.filter((f) => f !== feel)
+        : [...current, feel],
     );
   }
 
@@ -176,7 +181,10 @@ export function NameCheckTool() {
             aria-describedby={describedBy("description")}
             className={cn(fieldClass, "resize-y")}
           />
-          <FieldError id="name-check-description-error" errors={errors?.description} />
+          <FieldError
+            id="name-check-description-error"
+            errors={errors?.description}
+          />
 
           <label htmlFor="name-check-type" className={labelClass}>
             Business type
@@ -226,56 +234,21 @@ export function NameCheckTool() {
                 disabled={suggesting}
                 className="min-h-11 cursor-pointer self-start rounded-full border border-ink bg-white px-5 py-2.5 font-semibold text-ink hover:bg-bg disabled:cursor-wait disabled:opacity-70"
               >
-                {suggesting ? "Finding ideas…" : "Suggest names"}
+                {suggesting ? "Thinking of names…" : "Suggest names"}
               </button>
-              <p aria-live="polite" className="text-sm font-semibold text-red-text empty:hidden">
+              <p
+                aria-live="polite"
+                className="text-sm font-semibold text-red-text empty:hidden"
+              >
                 {ideasError ?? ""}
               </p>
               {ideas && (
-                <div className="flex flex-col gap-2">
-                  <p className={labelClass}>
-                    Name ideas{" "}
-                    <span className="font-normal text-muted-foreground">
-                      · tap to use as first choice, then backup
-                    </span>
-                  </p>
-                  {ideasTestData && (
-                    <p className="text-xs text-amber-text">
-                      Availability tags use test data for now.
-                    </p>
-                  )}
-                  <ul className="flex flex-col gap-2">
-                    {ideas.map((idea) => {
-                      const used = idea.name === first || idea.name === backup;
-                      const tag = IDEA_TAG[idea.verdict];
-                      return (
-                        <li key={idea.name}>
-                          <button
-                            type="button"
-                            aria-pressed={used}
-                            onClick={() => pickIdea(idea.name)}
-                            className={cn(
-                              "flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-left",
-                              used
-                                ? "border-lime bg-[#F1F7EC]"
-                                : "border-border bg-white hover:bg-bg",
-                            )}
-                          >
-                            <span className="min-w-0">
-                              <span className="block font-bold">{idea.name}</span>
-                              <span className="block text-[13px] text-muted-foreground">
-                                {idea.why}
-                              </span>
-                            </span>
-                            <span className={cn("text-xs font-bold", tag.className)}>
-                              {tag.label}
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
+                <NameIdeasList
+                  ideas={ideas}
+                  usesTestData={ideasTestData}
+                  chosen={[first, backup]}
+                  onPick={pickIdea}
+                />
               )}
             </>
           )}
@@ -322,7 +295,10 @@ export function NameCheckTool() {
           >
             {checking ? "Checking…" : "Check both names"}
           </button>
-          <p aria-live="polite" className="text-sm font-semibold text-red-text empty:hidden">
+          <p
+            aria-live="polite"
+            className="text-sm font-semibold text-red-text empty:hidden"
+          >
             {result.status === "error" ? result.message : ""}
           </p>
           <span className="text-xs text-muted-foreground">
@@ -344,16 +320,20 @@ export function NameCheckTool() {
           {result.status === "done" ? (
             <>
               {result.report.usesTestData && <TestDataNotice />}
-              <NameResultCard role="FIRST CHOICE" result={result.report.first} />
+              <NameResultCard
+                role="FIRST CHOICE"
+                result={result.report.first}
+              />
               <NameResultCard role="BACKUP" result={result.report.backup} />
-              <ScumlCard result={result.report.scuml} description={description.trim()} />
+              <ScumlCard result={result.report.scuml} />
               <article className="flex flex-wrap items-center justify-between gap-4 rounded-[18px] border border-border bg-white p-5">
                 <div className="min-w-0">
                   <h2 className="text-xl font-bold break-words">
                     Ready to register {result.report.first.name}?
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    CAC + SCUML, handled by our accredited lawyer. Track every step.
+                    CAC + SCUML, handled by our accredited lawyer. Track every
+                    step.
                   </p>
                 </div>
                 <Link
@@ -372,9 +352,7 @@ export function NameCheckTool() {
                 Instagram handle, and tell you if your business is likely to
                 need SCUML.
               </p>
-              <p className="text-xs text-muted-foreground">
-                Pre-check and guidance only. CAC and our lawyer have the final say.
-              </p>
+              <GuidanceLabel />
             </div>
           )}
         </div>

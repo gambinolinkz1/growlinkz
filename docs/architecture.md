@@ -10,7 +10,7 @@
 | Auth            | **Clerk** (sign-in only)                                           | Roles and client access live in our own DB (see Access)                 |
 | Background jobs | **Inngest**                                                        | Scheduled posts, webhook processing, daily syncs, retries, cron         |
 | Media storage   | **Cloudflare R2** (S3 API)                                         | Cheap storage for reels and images; Vercel Blob is fine for small files |
-| AI              | **Anthropic API** via `lib/ai`                                     | Captions, replies, plans, report summaries, ad notes                    |
+| AI              | **Gemini (testing) or Anthropic, switchable via `AI_PROVIDER`**, via `lib/ai` | Captions, replies, plans, report summaries, ad notes, name ideas, SCUML guidance |
 | Email           | **Resend**                                                         | Invites, approvals, reports                                             |
 | Payments        | **Paystack** (subscriptions + webhooks)                            | Naira billing, cards and transfer                                       |
 | Charts          | **Recharts**                                                       | Dashboard charts                                                        |
@@ -67,7 +67,7 @@ src/
     client.ts
     functions/              # one file per job (list below)
   lib/
-    ai/                     # model calls, prompts/, output schemas
+    ai/                     # providers/ (gemini, anthropic), prompts/, one file per task
     validation/             # zod schemas
     utils.ts
 prisma/schema.prisma
@@ -107,7 +107,9 @@ Lead(id, clientId, name, phone?, email?, interest, channel, sourceLabel, utm JSO
 TrackEvent(id, clientId, type, page, source JSON, occurredAt)   # cookieless clicks/views from client sites
 Conversation(id, clientId, channel[IG_COMMENT|IG_DM|FB_COMMENT|FB_DM|WHATSAPP], externalId, contactName, postRef?, leadId?)
 Message(id, conversationId, direction[IN|OUT], text, sentAt, aiDraftId?)
-AiDraft(id, clientId, kind[REPLY|POST|REPORT|AD_NOTE], input JSON, output JSON, status[PENDING|APPROVED|SENT|REJECTED], model, costMicros, createdAt)
+AiDraft(id, clientId?, kind[REPLY|POST|REPORT|AD_NOTE|NAME_IDEAS|SCUML_CHECK], input JSON, output JSON?, status[PENDING|APPROVED|SENT|REJECTED|FAILED], provider, model, costMicros, createdAt)
+                                                   # clientId empty for public /start calls; SENT = shown to the visitor
+RateLimitEvent(id, bucket, ipHash, createdAt)      # one hit on a rate-limited public endpoint (HMAC of the IP only)
 Post(id, clientId, platforms[], format, hook, caption, mediaKeys[], pillar, scheduledAt,
      status[DRAFT|NEEDS_APPROVAL|APPROVED|SCHEDULED|PUBLISHED|FAILED|CHANGES_REQUESTED], approvalDueAt, externalIds JSON)
 ContentPlan(id, clientId, month, status)
@@ -153,9 +155,10 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 - Routes: `/start` (name & SCUML check), `/start/order`, `/start/orders/[id]`, `/start/logo`; admin `/admin/orders`.
 - **Name pre-check:** a licensed CAC lookup provider (e.g. Dojah or Prembly) searches registered names; we score exact/similar matches and restricted words. Results are a pre-check only; CAC confirms at reservation. Never scrape CAC sites.
-- **Domain / handle check:** domain availability API + Instagram/TikTok handle lookup.
-- **Providers:** CAC lookup, domain and handle checks sit behind interfaces in `server/integrations/{cac-lookup,domains,social-handles}/`; mocks are used until keys exist and the UI shows a test-data notice whenever a mock answered.
-- **SCUML engine:** today a keyword matcher (`server/services/scuml-logic.ts`); later `lib/ai/classifySCUML`. Either way it picks from the lawyer-approved `ScumlCategory` table only; returns required / maybe / not required + reason + follow-up question. Shown as guidance; the lawyer confirms.
+- **Domain / handle check:** domain availability API. The Instagram handle is suggested from the name but shown as "Not verified" until we have an official source.
+- **Providers:** CAC lookup, domain and handle checks sit behind interfaces in `server/integrations/{cac-lookup,domains}/`; mocks are used until keys exist and the UI shows a test-data notice whenever a mock answered.
+- **Name ideas:** `lib/ai/suggest-name-ideas` returns ideas with a meaning and a 1–10 rating; each idea must pass our naming rules (ending, restricted words) and gets a CAC pre-check tag.
+- **SCUML engine:** `lib/ai/classify-scuml` (`classifyScuml`); the category slug is an enum of the table's rows, and the keyword matcher in `server/services/scuml-logic.ts` is the fallback when AI is unavailable. Either way it picks from the lawyer-approved `ScumlCategory` table only; returns required / maybe / not required + reason + follow-up question. Shown as guidance; the lawyer confirms.
 - **Logo builder:** a vector (SVG) image model draws the symbol; the business name is added in real fonts by our editor. Previews on a business card and profile image; brand kit is a paid download. Check the model's commercial-use licence.
 - **No document replicas:** never generate sample or lookalike CAC/SCUML certificates. Real certificates are uploaded by the lawyer and downloaded from the order page.
 - Tables: `ServiceOrder(id, customerId, type[CAC_BN|CAC_LTD|SCUML|LOGO|CARDS|TRADEMARK], names JSON, status, steps JSON, assigneeUserId, amountKobo, paystackRef)`, `OrderDocument(id, orderId, kind, fileKey, uploadedBy)`, `ScumlCategory(id, slug, name, requirement[REQUIRED|MAY_BE_REQUIRED], keywords[], reason, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `LogoProject(id, customerId, brief JSON, options JSON, chosen, paid)`.
@@ -180,10 +183,11 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 ## AI layer (`lib/ai`)
 
-- One function per task: `draftReply`, `draftPostPlan`, `draftReportSummary`, `draftAdNote`, `scoreLead`.
-- Prompts live in `lib/ai/prompts/*.md` with the client's brand brief, prices and FAQ as context.
-- Every output is parsed with a Zod schema; invalid output is retried once, then marked failed.
-- Every call is saved as an `AiDraft` with model and cost.
+- **Provider-agnostic.** Task code calls one interface, `AiProvider.generateJson({ system, user, schema, maxTokens })`. Providers live in `lib/ai/providers/` (`gemini.ts`, `anthropic.ts`); `AI_PROVIDER` picks one (default `gemini`). Model names and prices are constants in `lib/ai/config.ts` (Gemini: `gemini-3.5-flash-lite`; Anthropic: `claude-opus-5-5`).
+- One function per task: `suggestNameIdeas`, `classifyScuml`, later `draftReply`, `draftPostPlan`, `draftReportSummary`, `draftAdNote`, `scoreLead`.
+- Prompts live in `lib/ai/prompts/*.md`, provider-neutral, with the client's brand brief, prices and FAQ as context where relevant. Each change gets a line in `prompts/CHANGELOG.md`.
+- The provider is asked for JSON with a schema, and every output is still parsed with Zod plus task rules; invalid output is retried once, then marked FAILED.
+- Every call is saved as an `AiDraft` with provider, model and cost (micro-dollars, summed over the retry). Public `/start` AI calls are capped at 1,000 per rolling 24 h; past the cap, SCUML falls back to keywords and name ideas are switched off.
 - **Never** generate comments or engagement on posts. Replies only answer real incoming messages.
 - Auto-send only for rules the agency enabled (prices, thank-you, FAQ), per client.
 
@@ -191,7 +195,7 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 - OAuth tokens and ingest secrets are encrypted at rest (AES-256-GCM, key in `ENCRYPTION_KEY`).
 - Webhooks: verify Meta `X-Hub-Signature-256`, Paystack signature, HMAC for client sites.
-- Rate-limit public endpoints (audit form, ingest).
+- Rate-limit public endpoints (audit form, ingest, `/start` checks: 10 per hour per IP each, stored in `RateLimitEvent`).
 - `AuditLog` for sign-ins to client accounts, sends, budget changes, role changes.
 - Personal data: store only what's needed; client agreement covers us as data processor (NDPA).
 
@@ -206,7 +210,9 @@ DATABASE_URL, DIRECT_URL
 CLERK_SECRET_KEY, NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 OWNER_EMAILS                # comma-separated; these users get agencyRole OWNER on sign-in
 INNGEST_EVENT_KEY, INNGEST_SIGNING_KEY
-ANTHROPIC_API_KEY
+AI_PROVIDER                 # gemini (default) | anthropic
+GEMINI_API_KEY              # needed when AI_PROVIDER=gemini
+ANTHROPIC_API_KEY           # needed when AI_PROVIDER=anthropic
 ENCRYPTION_KEY
 META_APP_ID, META_APP_SECRET, META_WEBHOOK_VERIFY_TOKEN
 WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID

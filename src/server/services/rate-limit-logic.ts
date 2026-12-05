@@ -1,0 +1,36 @@
+import type { PrismaClient } from "@/generated/prisma/client";
+import { RateLimitedError } from "@/server/errors";
+
+const HOUR = 60 * 60 * 1000;
+
+/** Hits allowed per hashed IP in each window, per public endpoint. */
+export const RATE_LIMITS = {
+  "start.name-check": { max: 10, windowMs: HOUR },
+  "start.name-ideas": { max: 10, windowMs: HOUR },
+} as const;
+export type RateLimitBucket = keyof typeof RATE_LIMITS;
+
+export type RateLimitDb = {
+  rateLimitEvent: Pick<PrismaClient["rateLimitEvent"], "count" | "create">;
+};
+
+/** Records one hit, or throws RateLimitedError if the IP is over the limit. */
+export async function consumeRateLimit(
+  db: RateLimitDb,
+  bucket: RateLimitBucket,
+  ipHash: string,
+  now: Date,
+) {
+  const limit = RATE_LIMITS[bucket];
+  const recent = await db.rateLimitEvent.count({
+    where: {
+      bucket,
+      ipHash,
+      createdAt: { gte: new Date(now.getTime() - limit.windowMs) },
+    },
+  });
+  if (recent >= limit.max) {
+    throw new RateLimitedError();
+  }
+  await db.rateLimitEvent.create({ data: { bucket, ipHash, createdAt: now } });
+}

@@ -56,6 +56,7 @@ model Client {
   ingestSecret String?
   memberships  ClientMembership[]
   assignments  ClientAssignment[]
+  aiDrafts     AiDraft[]
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
 }
@@ -126,4 +127,53 @@ model ScumlCategory {
   status      ScumlCategoryStatus @default(PENDING_LAWYER_APPROVAL)
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
+}
+
+enum AiDraftKind {
+  REPLY
+  POST
+  REPORT
+  AD_NOTE
+  NAME_IDEAS
+  SCUML_CHECK
+}
+
+enum AiDraftStatus {
+  PENDING
+  APPROVED
+  SENT
+  REJECTED
+  /// Output was still invalid after one retry, or the model call failed.
+  FAILED
+}
+
+/// Every AI call, with its model and cost. clientId is empty for public
+/// business setup tools (/start), where SENT means shown to the visitor.
+model AiDraft {
+  id         String        @id @default(cuid())
+  clientId   String?
+  client     Client?       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  kind       AiDraftKind
+  input      Json
+  output     Json?
+  status     AiDraftStatus @default(PENDING)
+  /// "gemini" or "anthropic" (AI_PROVIDER at the time of the call).
+  provider   String
+  model      String
+  /// Cost in millionths of a US dollar, summed over every attempt.
+  costMicros Int           @default(0)
+  createdAt  DateTime      @default(now())
+
+  @@index([clientId, createdAt])
+  @@index([kind, createdAt])
+}
+
+/// One hit on a rate-limited public endpoint. Holds an HMAC of the IP only.
+model RateLimitEvent {
+  id        String   @id @default(cuid())
+  bucket    String
+  ipHash    String
+  createdAt DateTime @default(now())
+
+  @@index([bucket, ipHash, createdAt])
 }

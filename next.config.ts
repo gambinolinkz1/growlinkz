@@ -2,8 +2,11 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
+  // lib/ai reads its Markdown prompts at runtime; ship them with /start.
+  outputFileTracingIncludes: {
+    "/start": ["./src/lib/ai/prompts/**/*.md"],
+  },
   partialPrefetching: true,
   turbopack: {
     rules: {

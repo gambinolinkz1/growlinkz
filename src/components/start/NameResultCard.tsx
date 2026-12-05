@@ -1,6 +1,7 @@
 import type { NameCheckResult } from "@/server/services/names-logic";
 import { cn } from "@/lib/utils";
 
+import { GuidanceLabel } from "./GuidanceLabel";
 import { TONE_TEXT, VERDICT_PILL } from "./verdict";
 
 export function NameResultCard({
@@ -18,7 +19,12 @@ export function NameResultCard({
           <div className="text-xs font-bold text-muted-foreground">{role}</div>
           <h2 className="text-2xl font-bold break-words">{result.name}</h2>
         </div>
-        <span className={cn("rounded-full px-3.5 py-1.5 text-sm font-bold", pill.className)}>
+        <span
+          className={cn(
+            "rounded-full px-3.5 py-1.5 text-sm font-bold",
+            pill.className,
+          )}
+        >
           {pill.label}
         </span>
       </div>
@@ -34,9 +40,7 @@ export function NameResultCard({
         ))}
       </dl>
       <p className="text-[13px] text-ink-3">{result.detail}</p>
-      <p className="text-xs text-muted-foreground">
-        Pre-check only. CAC confirms the name when it’s reserved.
-      </p>
+      <GuidanceLabel />
     </article>
   );
 }

@@ -1,6 +1,5 @@
 import type { CacLookupProvider } from "@/server/integrations/cac-lookup/types";
 import type { DomainCheckProvider } from "@/server/integrations/domains";
-import type { HandleCheckProvider } from "@/server/integrations/social-handles";
 
 export const BUSINESS_TYPES = {
   BUSINESS_NAME: "Business name (sole proprietor)",
@@ -28,7 +27,7 @@ export const RESTRICTED_WORDS = [
 ];
 
 export type Verdict = "clear" | "risky" | "taken";
-export type Tone = "good" | "warn" | "bad";
+export type Tone = "good" | "warn" | "bad" | "neutral";
 
 export type NameCheck = {
   label: string;
@@ -47,7 +46,6 @@ export type NameCheckResult = {
 export type NameCheckDeps = {
   cac: CacLookupProvider;
   domains: DomainCheckProvider;
-  handles: HandleCheckProvider;
 };
 
 const SUFFIXES = /\b(limited|ltd|plc|enterprises?|ventures?|foundation)\b/gi;
@@ -87,10 +85,9 @@ export async function checkName(
   type: BusinessType,
 ): Promise<NameCheckResult> {
   const stem = nameStem(name);
-  const [cac, comNg, handle] = await Promise.all([
+  const [cac, comNg] = await Promise.all([
     deps.cac.searchName(name),
     deps.domains.check(`${stem}.com.ng`),
-    deps.handles.checkInstagram(stem),
   ]);
   const com = comNg.available ? null : await deps.domains.check(`${stem}.com`);
 
@@ -130,19 +127,13 @@ export async function checkName(
         }
       : { label: "Domain", value: comNg.domain, note: "Taken", tone: "warn" };
 
-  const handleCheck: NameCheck = handle.available
-    ? {
-        label: "Instagram",
-        value: `@${handle.handle}`,
-        note: "Available",
-        tone: "good",
-      }
-    : {
-        label: "Instagram",
-        value: `@${handle.handle}`,
-        note: "Taken",
-        tone: "warn",
-      };
+  // No official source for Instagram handles yet, so we only suggest one.
+  const handleCheck: NameCheck = {
+    label: "Instagram",
+    value: `@${stem}`,
+    note: "Not verified",
+    tone: "neutral",
+  };
 
   const notes: string[] = [];
   let verdict: Verdict = "clear";
@@ -180,7 +171,7 @@ export async function checkName(
   };
 }
 
-// --- Name ideas -----------------------------------------------------------
+// --- Name ideas (drafted by lib/ai/suggest-name-ideas) ---------------------
 
 export const FEELS = [
   "Premium",
@@ -191,120 +182,24 @@ export const FEELS = [
 ] as const;
 export type Feel = (typeof FEELS)[number];
 
-const FEEL_WORDS: Record<Feel, { words: string[]; why: string }> = {
-  Premium: {
-    words: ["Crestgate", "Regalia", "Summitview", "Sterling"],
-    why: "strong and premium",
-  },
-  Trustworthy: {
-    words: ["Keystone", "Anchorpoint", "Truecore", "Bedrock"],
-    why: "solid and trustworthy",
-  },
-  Modern: {
-    words: ["Novaline", "Vertex", "Lumen", "Axisworks"],
-    why: "clean and modern",
-  },
-  Local: { words: [], why: "local and memorable" },
-  Friendly: {
-    words: ["Nestwell", "Havenly", "Kindred", "Brightway"],
-    why: "warm and friendly",
-  },
-};
+/** The word an idea must end with for this business type, if any. */
+export function requiredEnding(type: BusinessType) {
+  return type === "LTD" ? "Limited" : null;
+}
 
-const PLACES = [
-  "lekki",
-  "ajah",
-  "yaba",
-  "ikeja",
-  "ikoyi",
-  "surulere",
-  "lagos",
-  "abuja",
-  "ibadan",
-  "festac",
-  "magodo",
-  "gbagada",
-];
+const NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} &'’.,()-]*$/u;
 
-const INDUSTRIES: { match: RegExp; nouns: string[] }[] = [
-  {
-    match:
-      /\b(home|homes|house|apartment|apartments|property|properties|real estate|rent|land)\b/,
-    nouns: ["Homes", "Properties", "Realty"],
-  },
-  {
-    match:
-      /\b(food|foods|restaurant|catering|kitchen|bakery|cake|cakes|drinks)\b/,
-    nouns: ["Foods", "Kitchen", "Eats"],
-  },
-  {
-    match: /\b(fashion|clothing|clothes|wear|tailor|fabric|shoes|bags)\b/,
-    nouns: ["Styles", "Wears", "Couture"],
-  },
-  {
-    match: /\b(software|tech|app|apps|website|digital|it)\b/,
-    nouns: ["Technologies", "Labs", "Digital"],
-  },
-  {
-    match: /\b(salon|hair|beauty|skin|spa|makeup|nails)\b/,
-    nouns: ["Beauty", "Studio", "Glow"],
-  },
-  {
-    match: /\b(logistics|delivery|dispatch|haulage|shipping|courier)\b/,
-    nouns: ["Logistics", "Express", "Movers"],
-  },
-  {
-    match: /\b(school|tutor|tutoring|education|training|lessons)\b/,
-    nouns: ["Academy", "Learning", "Scholars"],
-  },
-];
-
-const capitalize = (word: string) =>
-  word.charAt(0).toUpperCase() + word.slice(1);
-
-export type NameIdea = { name: string; why: string };
-
-/** Rule-based ideas from the description and chosen feels (no AI yet). */
-export function suggestNames(
-  description: string,
-  feels: Feel[],
+/** Why an AI name idea breaks our naming rules, or null if it's fine. */
+export function ideaNameProblem(
+  name: string,
   type: BusinessType,
-  limit = 5,
-): NameIdea[] {
-  const lower = description.toLowerCase();
-  const nouns = INDUSTRIES.find((industry) => industry.match.test(lower))
-    ?.nouns ?? ["Ventures", "Solutions", "Hub"];
-  const suffix =
-    type === "LTD" ? " Limited" : type === "TRUSTEE" ? " Foundation" : "";
-  const chosen =
-    feels.length > 0 ? feels : (["Premium", "Trustworthy", "Modern"] as Feel[]);
-
-  const place = PLACES.find((p) => new RegExp(`\\b${p}\\b`).test(lower));
-  const pool: { stem: string; why: string }[] = [];
-  for (let i = 0; i < 4; i++) {
-    for (const feel of chosen) {
-      if (feel === "Local") {
-        if (place && i < 2) {
-          pool.push({
-            stem: capitalize(place) + (i === 0 ? "vue" : "gate"),
-            why: `${capitalize(place)} in the name; ${FEEL_WORDS.Local.why}`,
-          });
-        }
-        continue;
-      }
-      const word = FEEL_WORDS[feel].words[i];
-      if (word) pool.push({ stem: word, why: FEEL_WORDS[feel].why });
-    }
+): string | null {
+  if (name.length < 3 || name.length > 120 || !NAME_PATTERN.test(name)) {
+    return "Use 3–120 letters, numbers and simple punctuation.";
   }
-
-  const ideas: NameIdea[] = [];
-  const seen = new Set<string>();
-  pool.forEach((entry, index) => {
-    const name = `${entry.stem} ${nouns[index % nouns.length]}${suffix}`;
-    if (!seen.has(name) && ideas.length < limit) {
-      seen.add(name);
-      ideas.push({ name, why: capitalize(entry.why) });
-    }
-  });
-  return ideas;
+  const restricted = findRestrictedWords(name);
+  if (restricted.length > 0) {
+    return `“${restricted[0]}” is a restricted word.`;
+  }
+  return suffixIssue(name, type);
 }

@@ -1,8 +1,10 @@
 "use server";
 
 import * as Sentry from "@sentry/nextjs";
+import { headers } from "next/headers";
 import { z } from "zod";
 
+import { clientIp } from "@/lib/client-ip";
 import { nameCheckSchema, nameIdeasSchema } from "@/lib/validation/name-check";
 import {
   getNameIdeas,
@@ -10,6 +12,10 @@ import {
   type NameCheckReport,
   type NameIdeaResult,
 } from "@/server/services/names";
+import { RateLimitedError, ServiceUnavailableError } from "@/server/errors";
+
+const RATE_LIMITED =
+  "You’ve run a lot of checks in the last hour. Please try again later, or message us on WhatsApp.";
 
 type FieldErrors = Partial<
   Record<"description" | "type" | "first" | "backup", string[]>
@@ -30,8 +36,12 @@ export async function checkNames(input: unknown): Promise<NameCheckState> {
     };
   }
   try {
-    return { status: "done", report: await runNameCheck(parsed.data) };
+    const report = await runNameCheck(parsed.data, clientIp(await headers()));
+    return { status: "done", report };
   } catch (error) {
+    if (error instanceof RateLimitedError) {
+      return { status: "error", message: RATE_LIMITED };
+    }
     Sentry.captureException(error, { tags: { action: "start.name-check" } });
     return {
       status: "error",
@@ -57,8 +67,22 @@ export async function suggestNameIdeas(
     };
   }
   try {
-    return { status: "done", ...(await getNameIdeas(parsed.data)) };
+    return {
+      status: "done",
+      ...(await getNameIdeas(parsed.data, clientIp(await headers()))),
+    };
   } catch (error) {
+    if (error instanceof RateLimitedError) {
+      return { status: "error", message: RATE_LIMITED };
+    }
+    if (error instanceof ServiceUnavailableError) {
+      Sentry.captureException(error, { tags: { action: "start.name-ideas" } });
+      return {
+        status: "error",
+        message:
+          "Name ideas aren’t available right now. You can still check your own names below.",
+      };
+    }
     Sentry.captureException(error, { tags: { action: "start.name-ideas" } });
     return {
       status: "error",

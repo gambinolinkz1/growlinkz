@@ -156,4 +156,52 @@ export const SCUML_CATEGORY_PLACEHOLDERS: ScumlCategorySeed[] = [
     reason:
       "Some consulting firms must register with SCUML, depending on the services they offer. Our lawyer will confirm.",
   },
+  {
+    slug: "construction",
+    name: "Construction companies",
+    requirement: "REQUIRED",
+    keywords: [
+      "construction",
+      "building contractor",
+      "civil engineering",
+      "contractors",
+    ],
+    reason:
+      "Construction companies are on SCUML’s list of businesses that must register.",
+  },
+  {
+    slug: "mechanised-farming",
+    name: "Mechanised farming and farm equipment dealers",
+    requirement: "REQUIRED",
+    keywords: [
+      "tractor",
+      "tractors",
+      "farm equipment",
+      "farm machinery",
+      "mechanised farming",
+      "mechanized farming",
+    ],
+    reason:
+      "Dealers in mechanised farming equipment and mechanised farming businesses must register with SCUML.",
+  },
+  {
+    slug: "mortgage-brokers",
+    name: "Mortgage brokers",
+    requirement: "REQUIRED",
+    keywords: ["mortgage", "mortgages", "mortgage broker"],
+    reason: "Mortgage brokers must register with SCUML.",
+  },
+  {
+    slug: "company-services",
+    name: "Trust and company service providers",
+    requirement: "REQUIRED",
+    keywords: [
+      "company registration",
+      "company secretarial",
+      "trust services",
+      "business registration",
+    ],
+    reason:
+      "Businesses that set up or manage companies and trusts for others must register with SCUML.",
+  },
 ];
