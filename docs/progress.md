@@ -127,6 +127,7 @@ Current phase: **Phase 1**
 - 2026-12-05 — `lib/ai` is provider-agnostic: `AiProvider.generateJson`, Gemini (`gemini-3.5-flash-lite`, default while testing) or Anthropic (`claude-opus-5-5`, low effort, server-side refusal fallback on), picked by `AI_PROVIDER`. Output is always re-validated with Zod; retry once, then FAILED.
 - 2026-12-05 — `AiDraft.clientId` is optional so public `/start` calls can be logged; kinds `NAME_IDEAS` / `SCUML_CHECK` and status `FAILED` added; `SENT` means shown to the visitor. Public AI calls are capped at 1,000 per rolling 24 h as a cost guard.
 - 2026-12-05 — Rate limits are generic (`RateLimitEvent`, per bucket + hashed IP) rather than per-feature tables. The table isn't pruned yet; add a cleanup job when it grows.
+- 2026-12-05 — Tests use `.env.test` and a separate Neon test branch, guarded by `ALLOWED_TEST_DB_HOST` (`test/env.ts`). Playwright builds and starts its own server on port 3100 with `NODE_ENV=test` rather than reusing `pnpm dev`, so it can't hit the dev database (and avoids the dev-server 127.0.0.1 hydration block).
 - 2026-12-05 — Name ideas don't fall back to rule-based suggestions; without AI the page says ideas are unavailable and own-name checks still work.
 - 2026-12-04 — `getSiteUrl()` resolves the site origin from `NEXT_PUBLIC_APP_URL` → `VERCEL_PROJECT_PRODUCTION_URL` → `VERCEL_URL` → localhost; used by metadataBase (and so canonical + OG image), sitemap and robots.
 

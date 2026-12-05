@@ -12,6 +12,9 @@
     "test:e2e": "playwright test",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
+    "test:db:migrate": "tsx test/db-command.ts migrate",
+    "test:db:seed": "tsx test/db-command.ts seed",
+    "test:db:reset": "tsx test/db-command.ts reset",
     "postinstall": "prisma generate"
   },
   "dependencies": {

@@ -5,7 +5,8 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { parseOwnerEmails } from "../src/server/services/user-sync";
 import { SCUML_CATEGORY_PLACEHOLDERS } from "./scuml-categories";
 
-config({ path: ".env.local" });
+// test/db-command.ts sets ENV_FILE=.env.test; otherwise this is the dev DB.
+config({ path: process.env.ENV_FILE ?? ".env.local" });
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL,

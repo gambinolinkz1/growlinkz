@@ -203,6 +203,17 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 `local` (Neon branch, Inngest dev server), `preview` (Vercel preview + Neon branch per PR), `production`.
 
+Four databases, one Neon branch each. Never point one environment at another's database.
+
+| Database   | Used by                                     | Env file / where it's set        | Migrations                          | Seed / reset                                         |
+| ---------- | ------------------------------------------- | -------------------------------- | ----------------------------------- | ---------------------------------------------------- |
+| dev        | `pnpm dev`, `pnpm build` locally            | `.env.local`                     | `pnpm db:migrate` (`migrate dev`)   | `pnpm db:seed`                                        |
+| test       | Vitest, Playwright, `test:db:*` scripts     | `.env.test` (never `.env.local`) | `pnpm test:db:migrate`              | `pnpm test:db:seed`; `pnpm test:db:reset` wipes and re-seeds the test branch only |
+| preview    | Vercel preview deployments                  | Vercel env (Preview)             | `prisma migrate deploy`             | Never reset                                           |
+| production | the live site                               | Vercel env (Production)          | `prisma migrate deploy`             | Never reset or seed with demo data                    |
+
+**Test safety guard** (`test/env.ts`): Vitest, Playwright and the `test:db:*` scripts load `.env.test` only and refuse to start unless `DATABASE_URL` (and `DIRECT_URL`, if set) point at `ALLOWED_TEST_DB_HOST`, and that host is not the dev database (read from `.env.local`) or any host in `PROTECTED_DB_HOSTS`. Neon's `-pooler` suffix is ignored when comparing. Playwright runs its own production build on port 3100 with `NODE_ENV=test`, so Next.js also loads `.env.test` and skips `.env.local`; it never reuses a running dev server. Prisma config and the seed read `ENV_FILE` (set to `.env.test` by `test/db-command.ts`), defaulting to `.env.local`.
+
 ## Environment variables
 
 ```
@@ -230,4 +241,8 @@ R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
 SENTRY_DSN
 NEXT_PUBLIC_GA4_ID, NEXT_PUBLIC_META_PIXEL_ID   # optional; load only after cookie consent
 NEXT_PUBLIC_APP_URL
+
+# .env.test only (see Environments)
+ALLOWED_TEST_DB_HOST        # host of the test Neon branch; tests refuse any other database
+PROTECTED_DB_HOSTS          # optional, comma-separated preview/production hosts to refuse too
 ```
