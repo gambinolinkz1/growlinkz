@@ -6,7 +6,7 @@
  */
 import { spawnSync } from "node:child_process";
 
-import { loadTestEnv, TEST_ENV_FILE } from "./env";
+import { announceTestDatabase, loadTestEnv, TEST_ENV_FILE } from "./env.mts";
 
 const COMMANDS: Record<string, string[][]> = {
   migrate: [["prisma", "migrate", "deploy"]],
@@ -28,6 +28,7 @@ if (!steps) {
 
 // Throws before anything runs if .env.test is missing or unsafe.
 const testEnv = loadTestEnv();
+announceTestDatabase(testEnv);
 // ENV_FILE tells prisma.config.ts and prisma/seed.ts which file to read.
 const env = { ...process.env, ...testEnv, ENV_FILE: TEST_ENV_FILE };
 

@@ -2,11 +2,12 @@ import { randomInt } from "node:crypto";
 
 import { defineConfig, devices } from "@playwright/test";
 
-import { loadTestEnv } from "./test/env";
+import { announceTestDatabase, loadTestEnv } from "./test/env.mts";
 
 // .env.test only (never .env.local); throws unless it points at the test DB.
 const testEnv = loadTestEnv();
 Object.assign(process.env, testEnv);
+announceTestDatabase(testEnv);
 
 const PORT = 3100;
 

@@ -2,7 +2,11 @@ import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vitest/config";
 
-import { loadTestEnv } from "./test/env";
+import { announceTestDatabase, loadTestEnv } from "./test/env.mts";
+
+// .env.test only (never .env.local); throws unless it points at the test DB.
+const testEnv = loadTestEnv();
+announceTestDatabase(testEnv);
 
 export default defineConfig({
   resolve: {
@@ -10,7 +14,6 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.{ts,tsx}", "test/**/*.test.ts"],
-    // .env.test only (never .env.local); throws unless it points at the test DB.
-    env: loadTestEnv(),
+    env: testEnv,
   },
 });

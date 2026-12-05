@@ -212,7 +212,7 @@ Four databases, one Neon branch each. Never point one environment at another's d
 | preview    | Vercel preview deployments                  | Vercel env (Preview)             | `prisma migrate deploy`             | Never reset                                           |
 | production | the live site                               | Vercel env (Production)          | `prisma migrate deploy`             | Never reset or seed with demo data                    |
 
-**Test safety guard** (`test/env.ts`): Vitest, Playwright and the `test:db:*` scripts load `.env.test` only and refuse to start unless `DATABASE_URL` (and `DIRECT_URL`, if set) point at `ALLOWED_TEST_DB_HOST`, and that host is not the dev database (read from `.env.local`) or any host in `PROTECTED_DB_HOSTS`. Neon's `-pooler` suffix is ignored when comparing. Playwright runs its own production build on port 3100 with `NODE_ENV=test`, so Next.js also loads `.env.test` and skips `.env.local`; it never reuses a running dev server. Prisma config and the seed read `ENV_FILE` (set to `.env.test` by `test/db-command.ts`), defaulting to `.env.local`.
+**Test safety guard** (`test/env.mts`): Vitest, Playwright and the `test:db:*` scripts load `.env.test` only, print the Neon endpoint they will use (`Test database: Neon endpoint ep-…`), and fail hard unless `DATABASE_URL` (and `DIRECT_URL`, if set) are on the endpoint of `ALLOWED_TEST_DB_HOST`, and that endpoint is not the dev one (read from `.env.local`) or listed in `PROTECTED_DB_HOSTS`. Databases are compared by Neon endpoint ID (`ep-…`), so pooled and direct hosts of one branch match. `prisma.config.ts` and `prisma/seed.ts` load env through `prisma/load-env.ts`: with `ENV_FILE=.env.test` (set by `test/db-command.ts`) or `NODE_ENV=test` they read `.env.test` behind the same guard and never `.env.local`; otherwise they use `.env.local` (dev). Playwright runs its own production build on port 3100 with `NODE_ENV=test` and never reuses a running dev server.
 
 ## Environment variables
 
@@ -243,6 +243,6 @@ NEXT_PUBLIC_GA4_ID, NEXT_PUBLIC_META_PIXEL_ID   # optional; load only after cook
 NEXT_PUBLIC_APP_URL
 
 # .env.test only (see Environments)
-ALLOWED_TEST_DB_HOST        # host of the test Neon branch; tests refuse any other database
-PROTECTED_DB_HOSTS          # optional, comma-separated preview/production hosts to refuse too
+ALLOWED_TEST_DB_HOST        # endpoint (ep-…) or host of the test Neon branch; tests refuse any other database
+PROTECTED_DB_HOSTS          # optional, comma-separated preview/production endpoints or hosts to refuse too
 ```

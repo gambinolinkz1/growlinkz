@@ -1,8 +1,7 @@
-import { config } from "dotenv";
 import { defineConfig } from "prisma/config";
+import { loadPrismaEnv } from "./prisma/load-env";
 
-// test/db-command.ts sets ENV_FILE=.env.test; otherwise this is the dev DB.
-config({ path: process.env.ENV_FILE ?? ".env.local" });
+loadPrismaEnv();
 
 export default defineConfig({
   schema: "prisma/schema.prisma",

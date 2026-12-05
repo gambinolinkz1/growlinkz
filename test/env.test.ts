@@ -4,22 +4,33 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { dbHost, loadTestEnv, testDatabaseProblem } from "./env";
+import { dbEndpoint, loadTestEnv, testDatabaseProblem } from "./env.mts";
 
 const TEST = "ep-test-1.eu-central-1.aws.neon.tech";
 const DEV = "ep-dev-1.eu-central-1.aws.neon.tech";
 const url = (host: string) => `postgresql://u:p@${host}/neondb?sslmode=require`;
 const pooled = (host: string) => url(host.replace(/^([^.]+)\./, "$1-pooler."));
 
-describe("dbHost", () => {
-  it("treats a branch's pooled and direct hosts as one", () => {
-    expect(dbHost(pooled(TEST))).toBe(TEST);
-    expect(dbHost(url(TEST))).toBe(TEST);
+describe("dbEndpoint", () => {
+  it("gives one Neon endpoint ID for a branch's pooled and direct hosts", () => {
+    expect(dbEndpoint(pooled(TEST))).toBe("ep-test-1");
+    expect(dbEndpoint(url(TEST))).toBe("ep-test-1");
+    expect(dbEndpoint(TEST)).toBe("ep-test-1");
+    expect(dbEndpoint("ep-test-1-pooler.c-10.eu-central-1.aws.neon.tech")).toBe(
+      "ep-test-1",
+    );
   });
 
-  it("returns null for missing or broken URLs", () => {
-    expect(dbHost(undefined)).toBeNull();
-    expect(dbHost("not a url")).toBeNull();
+  it("falls back to the host for other providers", () => {
+    expect(dbEndpoint("postgresql://u:p@db.example.com:5432/app")).toBe(
+      "db.example.com",
+    );
+  });
+
+  it("returns null for missing or broken values", () => {
+    expect(dbEndpoint(undefined)).toBeNull();
+    expect(dbEndpoint("  ")).toBeNull();
+    expect(dbEndpoint("postgresql://")).toBeNull();
   });
 });
 
@@ -55,7 +66,7 @@ describe("testDatabaseProblem", () => {
         },
         [DEV],
       ),
-    ).toMatch(/ALLOWED_TEST_DB_HOST is a dev/);
+    ).toMatch(/ALLOWED_TEST_DB_HOST \(ep-dev-1\) is a dev/);
   });
 
   it("refuses a URL on any other host, including DIRECT_URL", () => {
@@ -64,12 +75,25 @@ describe("testDatabaseProblem", () => {
         { ...safe, DIRECT_URL: url("other.example.com") },
         [],
       ),
-    ).toMatch(/DIRECT_URL does not point/);
+    ).toMatch(
+      /DIRECT_URL points at other\.example\.com, not ALLOWED_TEST_DB_HOST/,
+    );
   });
 
-  it("never puts the URL in the message", () => {
+  it("refuses the same endpoint under a different host name", () => {
+    const sameEndpoint = "ep-dev-1-pooler.c-10.eu-central-1.aws.neon.tech";
+    expect(
+      testDatabaseProblem(
+        { DATABASE_URL: url(sameEndpoint), ALLOWED_TEST_DB_HOST: sameEndpoint },
+        [DEV],
+      ),
+    ).toMatch(/ep-dev-1\) is a dev/);
+  });
+
+  it("names the endpoint but never the URL in the message", () => {
     const message =
       testDatabaseProblem({ ...safe, DATABASE_URL: pooled(DEV) }, [DEV]) ?? "";
+    expect(message).toContain("ep-dev-1");
     expect(message).not.toContain("u:p@");
     expect(message).not.toContain(DEV);
   });
