@@ -56,9 +56,15 @@ test("checks two names against the rules and shows a matched SCUML card", async 
   ).toBeVisible();
   await expect(results.getByText(/We haven’t checked CAC yet/)).toHaveCount(2);
   await expect(results.getByText(/available/i)).toHaveCount(0);
-  await expect(results.getByText("SCUML required")).toBeVisible();
   await expect(
-    results.getByText("Real estate agents", { exact: true }),
+    results.getByRole("heading", {
+      name: "Your business is likely to need a SCUML certificate (category: Real estate dealers, developers, agents and brokers).",
+    }),
+  ).toBeVisible();
+  await expect(
+    results.getByText(
+      "Banks ask for it to open a business account. SCUML is free; we handle the filing.",
+    ),
   ).toBeVisible();
   await expect(
     results.getByRole("link", { name: /^@crestgate/ }),
@@ -82,7 +88,7 @@ test("shows no SCUML card when no category matches", async ({ page }) => {
   await page.goto("/start");
   await page
     .getByLabel("What does your business do?")
-    .fill("We bake birthday cakes");
+    .fill("We sell sneakers online");
   await page.getByLabel("Business type").selectOption("BUSINESS_NAME");
   await page.getByLabel("First choice", { exact: true }).fill("Sweetcrumb");
   await page.getByLabel(/Backup name/).fill("Sweetcrumb Bakes");

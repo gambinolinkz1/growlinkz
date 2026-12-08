@@ -52,6 +52,8 @@ Current phase: **Phase 1**
   - Replaces the mock providers, test-data notice and AI SCUML classifier described above. `CAC_PROVIDER=rules` is the default; Dojah/Prembly is a stub.
   - `RestrictedWord` (13 placeholder words, pending lawyer approval, inserted by the migration), `NameCheck` with lawyer override fields (no screen yet), `NameIdeasCache`.
   - Domains use free RDAP. On 2026-12-08 the `.ng` registry's RDAP server returned 502 for every name, so `.com.ng` shows "couldn't check" and each check takes about 5 s until it recovers.
+- [x] 2026-12-08 — SCUML categories replaced: 19 from the SCUML Regulations 2013 and 2 from Kuda, all pending lawyer review, with `source` and `active`
+  - Inserted by migration `replace_scuml_categories`; old placeholder rows are switched off, lawyer-approved rows are untouched. `requirement` and `reason` are unused: drop them in a later migration.
 - [ ] Setup · Order & pay (`/start/order`): add-ons, price breakdown, lawyer profile + CAC accredited agent link, name guarantee, Paystack
 - [ ] Setup · Registration tracker (`/start/orders/[id]`): steps, secure document upload, WhatsApp updates, final certificates download, "check on CAC" guide
 - [ ] Setup · Logo builder (`/start/logo`): brand form, vector logo ideas (business name set in real fonts), palettes, business card + Instagram previews, paid brand kit
@@ -159,9 +161,8 @@ Current phase: **Phase 1**
 
 - `.env.test`: Neon rejects the password on both URLs (2026-12-08). Paste fresh URLs for the test branch, then `pnpm test:db:migrate && pnpm test:db:seed`.
 - Preview database: run `prisma migrate deploy` by hand, or name checks on previews fail. Dev: `pnpm db:migrate`.
-- Check that production has `ScumlCategory` rows; without them no SCUML card can show.
 - Vercel (Preview + Production): set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` (and `IP_HASH_SECRET` if not set), and `NEXT_PUBLIC_WHATSAPP_NUMBER` (digits, country code first). `ANTHROPIC_API_KEY` only when switching to Anthropic. Production needs `DIRECT_URL` at build time for `prisma migrate deploy`.
-- Lawyer to review the 15 draft SCUML categories and the restricted-word list.
+- Lawyer to review the 21 SCUML categories and the restricted-word list. Broad keywords to look at: "designer" (matches graphic designers), "building" ("building an app"), "trust", "auto".
 - Set `AUDIT_TEAM_EMAIL` (and on Vercel: `RESEND_API_KEY`, `AUDIT_TEAM_EMAIL`, `IP_HASH_SECRET`, Inngest keys). Verify a sending domain in Resend, then set `AUDIT_FROM_EMAIL`.
 
 - Meta app review and business verification need Stereolinkz Global Services Ltd registered (CAC).
