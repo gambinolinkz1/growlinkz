@@ -94,7 +94,8 @@ Note: in Tailwind, `text-muted` resolves to shadcn's `--muted` (`#EEF0EA`); use 
 ## Business setup screens
 - Light marketing header with logo, "Business setup" label, a 5-step bar (Name & checks → Order & pay → Track → Logo → Business card) and a WhatsApp link.
 - Result verdict pills: "Looks clear" (green-soft), "Risky" (amber), "Taken" (red-soft).
-- SCUML card: dark `ink` panel, lime label "SCUML CHECK", amber "SCUML required" pill, one-line reason, "Guidance only. Our lawyer confirms."
+- SCUML card: shown only when a `ScumlCategory` matches; otherwise no card and no "not required" message. Dark `ink` panel, lime label "SCUML CHECK", amber "SCUML required" (or "May be required") pill, one-line reason, guidance label.
+- Name result cards: pill is "Follows naming rules" or "Needs attention" ("Similar names exist" / "Taken" only with a real CAC lookup). Never "Available" or "Looks clear". Each has "Copy name" and "Search CAC yourself" (new tab).
 - Price breakdown: dark panel, one line per fee, lime total, Paystack button. Trust list with green ticks beside it.
 - Tracker: vertical step line (done = green dot with tick, now = lime dot, next = outline).
 - Logo and card previews use the customer's palette, not Growlinkz colours. Extra fonts for logos only: Montserrat, DM Serif Display, Sora.

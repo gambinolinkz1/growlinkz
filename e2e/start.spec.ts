@@ -13,7 +13,17 @@ async function expectNoAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
-test("checks two names and shows guidance labels", async ({ page }) => {
+/** Domain lookups may use their full 5 s timeout before results show. */
+async function checkBothNames(page: Page) {
+  await page.getByRole("button", { name: "Check both names" }).click();
+  await expect(
+    page.getByRole("heading", { name: /^Ready to register/ }),
+  ).toBeVisible({ timeout: 15_000 });
+}
+
+test("checks two names against the rules and shows a matched SCUML card", async ({
+  page,
+}) => {
   await page.goto("/start");
   await expect(
     page.getByRole("heading", {
@@ -29,8 +39,8 @@ test("checks two names and shows guidance labels", async ({ page }) => {
   await page
     .getByLabel("First choice", { exact: true })
     .fill("Crestgate Homes Limited");
-  await page.getByLabel(/Backup name/).fill("Nestwell Homes Limited");
-  await page.getByRole("button", { name: "Check both names" }).click();
+  await page.getByLabel(/Backup name/).fill("Federal Homes Limited");
+  await checkBothNames(page);
 
   const results = page.getByRole("region", { name: "Check results" });
   await expect(
@@ -39,16 +49,20 @@ test("checks two names and shows guidance labels", async ({ page }) => {
       exact: true,
     }),
   ).toBeVisible();
-  await expect(results.getByText("Looks clear")).toBeVisible();
+  await expect(results.getByText("Follows naming rules")).toBeVisible();
+  await expect(results.getByText("Needs attention")).toBeVisible();
   await expect(
-    results.getByText("Taken", { exact: true }).first(),
+    results.getByText(/“federal” is a restricted word/),
   ).toBeVisible();
-  await expect(results.getByText("Test data.")).toBeVisible();
+  await expect(results.getByText(/We haven’t checked CAC yet/)).toHaveCount(2);
+  await expect(results.getByText(/available/i)).toHaveCount(0);
   await expect(results.getByText("SCUML required")).toBeVisible();
   await expect(
     results.getByText("Real estate agents", { exact: true }),
   ).toBeVisible();
-  await expect(results.getByText("Not verified").first()).toBeVisible();
+  await expect(
+    results.getByRole("link", { name: /^@crestgate/ }),
+  ).toHaveAttribute("href", "https://www.instagram.com/crestgate/");
   // Both name cards and the SCUML card carry the guidance label.
   await expect(
     results.getByText("Pre-check only — confirmed by CAC / our lawyer."),
@@ -60,8 +74,51 @@ test("checks two names and shows guidance labels", async ({ page }) => {
     (await register.getAttribute("href")) ?? "",
   ).searchParams.get("text");
   expect(text).toContain("First choice: Crestgate Homes Limited");
-  expect(text).toContain("Backup name: Nestwell Homes Limited");
+  expect(text).toContain("Backup name: Federal Homes Limited");
   expect(text).toContain("Business type: Private limited company (Ltd)");
+});
+
+test("shows no SCUML card when no category matches", async ({ page }) => {
+  await page.goto("/start");
+  await page
+    .getByLabel("What does your business do?")
+    .fill("We bake birthday cakes");
+  await page.getByLabel("Business type").selectOption("BUSINESS_NAME");
+  await page.getByLabel("First choice", { exact: true }).fill("Sweetcrumb");
+  await page.getByLabel(/Backup name/).fill("Sweetcrumb Bakes");
+  await checkBothNames(page);
+
+  const results = page.getByRole("region", { name: "Check results" });
+  await expect(results.getByText(/needs more than one word/)).toBeVisible();
+  await expect(results.getByText("Follows naming rules")).toBeVisible();
+  await expect(results.getByText(/SCUML/)).toHaveCount(0);
+});
+
+test("copies the name and links to CAC's own search", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/start");
+  await page
+    .getByLabel("What does your business do?")
+    .fill("We bake birthday cakes");
+  await page
+    .getByLabel("First choice", { exact: true })
+    .fill("Sweetcrumb Bakes Ltd");
+  await page.getByLabel(/Backup name/).fill("Crumbly Bakes Ltd");
+  await checkBothNames(page);
+
+  await page
+    .getByRole("button", { name: /^Copy name\s+Sweetcrumb Bakes Ltd$/ })
+    .click();
+  await expect(page.getByText("Copied", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "Sweetcrumb Bakes Ltd",
+  );
+  const link = page.getByRole("link", { name: /Search CAC yourself/ }).first();
+  await expect(link).toHaveAttribute("href", "https://search.cac.gov.ng");
+  await expect(link).toHaveAttribute("target", "_blank");
 });
 
 test("shows field errors for missing input", async ({ page }) => {
@@ -127,7 +184,7 @@ for (const width of [1440, 390]) {
       .getByLabel("First choice", { exact: true })
       .fill("Keystone Motors Limited");
     await page.getByLabel(/Backup name/).fill("Crestgate Motors Limited");
-    await page.getByRole("button", { name: "Check both names" }).click();
+    await checkBothNames(page);
     await expect(page.getByText("SCUML CHECK")).toBeVisible();
     await expectNoAxeViolations(page);
 

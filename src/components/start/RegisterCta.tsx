@@ -1,7 +1,10 @@
 import { whatsappRegisterUrl, type RegisterRequest } from "./whatsapp";
 
 /** "Ready to register?" card; opens WhatsApp until /start/order exists. */
-export function RegisterCta(request: RegisterRequest) {
+export function RegisterCta({
+  withScuml,
+  ...request
+}: RegisterRequest & { withScuml: boolean }) {
   const href = whatsappRegisterUrl(
     process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
     request,
@@ -13,7 +16,8 @@ export function RegisterCta(request: RegisterRequest) {
           Ready to register {request.first}?
         </h2>
         <p className="text-sm text-muted-foreground">
-          CAC + SCUML, handled by our accredited lawyer. Track every step.
+          {withScuml ? "CAC + SCUML" : "CAC registration"}, handled by our
+          accredited lawyer. Track every step.
         </p>
       </div>
       <a

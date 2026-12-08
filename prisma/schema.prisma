@@ -32,15 +32,16 @@ enum ClientStatus {
 }
 
 model User {
-  id          String             @id @default(cuid())
-  clerkId     String             @unique
-  email       String             @unique
-  name        String
-  agencyRole  AgencyRole?
-  memberships ClientMembership[]
-  assignments ClientAssignment[]
-  createdAt   DateTime           @default(now())
-  updatedAt   DateTime           @updatedAt
+  id                 String             @id @default(cuid())
+  clerkId            String             @unique
+  email              String             @unique
+  name               String
+  agencyRole         AgencyRole?
+  memberships        ClientMembership[]
+  assignments        ClientAssignment[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  nameCheckOverrides NameCheck[]
 }
 
 model Client {
@@ -127,6 +128,73 @@ model ScumlCategory {
   status      ScumlCategoryStatus @default(PENDING_LAWYER_APPROVAL)
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
+  matches     NameCheck[]         @relation("ScumlMatch")
+  overrides   NameCheck[]         @relation("ScumlOverride")
+}
+
+enum RestrictedWordStatus {
+  PENDING_LAWYER_APPROVAL
+  APPROVED
+}
+
+/// Words CAC restricts or that need consent. The placeholder list is inserted
+/// by the migration that created this table, so every environment has it.
+model RestrictedWord {
+  id        String               @id @default(cuid())
+  /// Lowercase, one word.
+  word      String               @unique
+  status    RestrictedWordStatus @default(PENDING_LAWYER_APPROVAL)
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+}
+
+enum BusinessType {
+  BUSINESS_NAME
+  LTD
+  TRUSTEE
+}
+
+enum ScumlDecision {
+  REQUIRED
+  MAY_BE_REQUIRED
+  NOT_REQUIRED
+}
+
+/// One "Check both names" on /start, kept so the lawyer can review it.
+model NameCheck {
+  id              String         @id @default(cuid())
+  /// What the business does, as typed: the lawyer needs it to judge SCUML.
+  description     String
+  businessType    BusinessType
+  firstName       String
+  backupName      String
+  /// { first: RulesResult, backup: RulesResult } from names-logic.
+  rulesResult     Json
+  /// Category the rules matched; null when nothing matched.
+  scumlCategoryId String?
+  scumlCategory   ScumlCategory? @relation("ScumlMatch", fields: [scumlCategoryId], references: [id], onDelete: SetNull)
+  /// The phrase in the description that matched, if any.
+  scumlBasedOn    String?
+
+  /// The lawyer's decision. All null until they override the rules.
+  lawyerOverrideDecision   ScumlDecision?
+  lawyerOverrideCategoryId String?
+  lawyerOverrideCategory   ScumlCategory? @relation("ScumlOverride", fields: [lawyerOverrideCategoryId], references: [id], onDelete: SetNull)
+  lawyerOverrideNote       String?
+  lawyerOverrideByUserId   String?
+  lawyerOverrideBy         User?          @relation(fields: [lawyerOverrideByUserId], references: [id], onDelete: SetNull)
+  lawyerOverrideAt         DateTime?
+
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+/// AI name ideas reused for 30 days. The key is a hash of the request.
+model NameIdeasCache {
+  key       String   @id
+  ideas     Json
+  createdAt DateTime @default(now())
 }
 
 enum AiDraftKind {
