@@ -1,4 +1,3 @@
-import { cn } from "@/lib/utils";
 import type { ScumlCardData } from "@/server/services/scuml-logic";
 
 import { GuidanceLabel } from "./GuidanceLabel";
@@ -10,28 +9,14 @@ export function ScumlCard({ result }: { result: ScumlCardData }) {
       data-surface="dark"
       className="flex flex-col gap-2.5 rounded-[18px] bg-ink p-[22px] text-on-dark"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-bold text-lime">SCUML CHECK</span>
-        <span
-          className={cn(
-            "rounded-full px-3 py-1 text-[13px] font-bold",
-            result.required
-              ? "bg-amber text-ink"
-              : "bg-amber-soft text-amber-text",
-          )}
-        >
-          {result.required ? "SCUML required" : "May be required"}
-        </span>
-      </div>
-      <h2 className="text-[22px] font-bold text-white">
-        {result.categoryName} {result.required ? "must" : "may need to"}{" "}
-        register with SCUML.
+      <span className="text-xs font-bold text-lime">SCUML CHECK</span>
+      <h2 className="text-[22px] leading-snug font-bold text-white">
+        Your business is likely to need a SCUML certificate (category:{" "}
+        {result.categoryName}).
       </h2>
-      <p className="text-sm">{result.reason}</p>
-      <p className="text-[13px]">
-        Matched category:{" "}
-        <strong className="text-white">{result.categoryName}</strong>
-        {result.basedOn && <> · Based on: “{result.basedOn}”</>}
+      <p className="text-sm">
+        Banks ask for it to open a business account. SCUML is free; we handle
+        the filing.
       </p>
       {result.pendingApproval && (
         <p className="text-xs text-on-dark-muted">

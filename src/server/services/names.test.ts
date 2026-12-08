@@ -36,9 +36,7 @@ beforeEach(() => {
       id: "cat_1",
       slug: "real-estate",
       name: "Real estate agents",
-      requirement: "REQUIRED",
       keywords: ["apartments"],
-      reason: "Because.",
       status: "PENDING_LAWYER_APPROVAL",
     },
   ]);

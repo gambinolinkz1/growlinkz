@@ -15,7 +15,7 @@ import {
 import { hashClientIp } from "@/server/services/ip-hash";
 import { consumeRateLimit } from "@/server/services/rate-limit-logic";
 import { listRestrictedWords } from "@/server/services/restricted-words";
-import { listScumlCategories } from "@/server/services/scuml";
+import { listActiveScumlCategories } from "@/server/services/scuml";
 import {
   matchScumlCategory,
   toScumlCard,
@@ -41,10 +41,10 @@ export async function runNameCheck(
   await consumeRateLimit(db, "start.name-check", hashClientIp(ip), new Date());
   const [restrictedWords, categories] = await Promise.all([
     listRestrictedWords(),
-    listScumlCategories(),
+    listActiveScumlCategories(),
   ]);
   if (categories.length === 0) {
-    Sentry.captureMessage("ScumlCategory is empty: no SCUML card can show");
+    Sentry.captureMessage("No active ScumlCategory: no SCUML card can show");
   }
 
   const deps: NameCheckDeps = {

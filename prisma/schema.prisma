@@ -120,11 +120,16 @@ model ScumlCategory {
   id          String              @id @default(cuid())
   slug        String              @unique
   name        String
-  requirement ScumlRequirement
-  /// Lowercase words or phrases matched against the business description.
+  /// Unused since 2026-12-08; drop in a later migration.
+  requirement ScumlRequirement?
+  /// Words or phrases matched, with their endings, against the description.
   keywords    String[]
-  /// Plain-language reason shown to the customer.
-  reason      String
+  /// Unused since 2026-12-08; drop in a later migration.
+  reason      String?
+  /// Where the category comes from: "SCUML Regs 2013" or "Kuda".
+  source      String
+  /// Only active categories are matched.
+  active      Boolean             @default(true)
   status      ScumlCategoryStatus @default(PENDING_LAWYER_APPROVAL)
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
