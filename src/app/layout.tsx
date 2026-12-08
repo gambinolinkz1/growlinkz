@@ -3,7 +3,7 @@ import { Inter, Space_Grotesk } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import "./globals.css";
 
-import { siteUrl } from "@/lib/site-url";
+import { getSiteUrl } from "@/lib/site-url";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -19,7 +19,7 @@ const description =
   "Growlinkz builds your website, grows your social pages, runs your ads and shows you exactly where every customer came from. Lagos, Nigeria.";
 
 export const metadata: Metadata = {
-  metadataBase: siteUrl(),
+  metadataBase: getSiteUrl(),
   title: {
     default: "Growlinkz — Websites, social growth and ads for Lagos businesses",
     template: "%s · Growlinkz",

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { siteUrl } from "@/lib/site-url";
+import { absoluteUrl } from "@/lib/site-url";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -9,6 +9,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/admin", "/portal", "/api", "/sign-in", "/sign-up"],
     },
-    sitemap: new URL("/sitemap.xml", siteUrl()).toString(),
+    sitemap: absoluteUrl("/sitemap.xml"),
   };
 }
