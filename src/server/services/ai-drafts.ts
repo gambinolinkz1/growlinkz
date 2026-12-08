@@ -4,23 +4,20 @@ import type { AiDraftKind, Prisma } from "@/generated/prisma/client";
 import type { AiResult } from "@/lib/ai/run-structured";
 import { db } from "@/server/db";
 
-/** Most public (/start) AI calls per rolling 24 h, across all visitors. */
-export const PUBLIC_AI_DAILY_CAP = 1000;
-
-/** True once public AI calls hit the daily cap; callers fall back or refuse. */
-export async function publicAiCapReached(now = new Date()) {
+/** True once public (/start) AI calls in the last 24 h reach `limit`. */
+export async function publicAiLimitReached(limit: number, now = new Date()) {
   const count = await db.aiDraft.count({
     where: {
       clientId: null,
       createdAt: { gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
     },
   });
-  return count >= PUBLIC_AI_DAILY_CAP;
+  return count >= limit;
 }
 
 /**
  * Saves a public tool's AI call with its cost. SENT = shown to the visitor;
- * FAILED = still invalid after the retry.
+ * FAILED = still invalid after the retry, or the call itself failed.
  */
 export async function logPublicAiCall<T>(
   kind: AiDraftKind,

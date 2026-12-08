@@ -7,8 +7,8 @@ import {
   suggestNameIdeas,
   type NameCheckState,
 } from "@/app/_actions/start-name-check";
+import type { NameIdea } from "@/lib/ai/suggest-name-ideas";
 import type { BusinessType, Feel } from "@/server/services/names-logic";
-import type { NameIdeaResult } from "@/server/services/names";
 
 export type Mode = "have" | "suggest";
 export type Field = "description" | "type" | "first" | "backup";
@@ -21,9 +21,8 @@ export function useNameCheck() {
   const [first, setFirst] = useState("");
   const [backup, setBackup] = useState("");
   const [feels, setFeels] = useState<Feel[]>(["Trustworthy"]);
-  const [ideas, setIdeas] = useState<NameIdeaResult[] | null>(null);
+  const [ideas, setIdeas] = useState<NameIdea[] | null>(null);
   const [ideasError, setIdeasError] = useState<string | null>(null);
-  const [ideasTestData, setIdeasTestData] = useState(false);
   const [result, setResult] = useState<NameCheckState>({ status: "idle" });
   // The type the shown results were checked with, for the register message.
   const [checkedType, setCheckedType] = useState<BusinessType>("LTD");
@@ -52,7 +51,6 @@ export function useNameCheck() {
       }
       setIdeasError(null);
       setIdeas(state.ideas);
-      setIdeasTestData(state.usesTestData);
     });
   }
 
@@ -78,7 +76,7 @@ export function useNameCheck() {
   return {
     values: { mode, description, type, first, backup, feels },
     set: { setMode, setDescription, setType, setFirst, setBackup },
-    ideas: { ideas, ideasError, ideasTestData, suggesting },
+    ideas: { ideas, ideasError, suggesting },
     result,
     checkedType,
     errors,

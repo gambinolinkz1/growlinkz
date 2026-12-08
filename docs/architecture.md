@@ -10,7 +10,7 @@
 | Auth            | **Clerk** (sign-in only)                                                      | Roles and client access live in our own DB (see Access)                          |
 | Background jobs | **Inngest**                                                                   | Scheduled posts, webhook processing, daily syncs, retries, cron                  |
 | Media storage   | **Cloudflare R2** (S3 API)                                                    | Cheap storage for reels and images; Vercel Blob is fine for small files          |
-| AI              | **Gemini (testing) or Anthropic, switchable via `AI_PROVIDER`**, via `lib/ai` | Captions, replies, plans, report summaries, ad notes, name ideas, SCUML guidance |
+| AI              | **Gemini (testing) or Anthropic, switchable via `AI_PROVIDER`**, via `lib/ai` | Captions, replies, plans, report summaries, ad notes, name ideas                 |
 | Email           | **Resend**                                                                    | Invites, approvals, reports                                                      |
 | Payments        | **Paystack** (subscriptions + webhooks)                                       | Naira billing, cards and transfer                                                |
 | Charts          | **Recharts**                                                                  | Dashboard charts                                                                 |
@@ -44,8 +44,6 @@ src/
       webhooks/meta/        # comments, DMs, page events
       webhooks/whatsapp/
       webhooks/paystack/
-      start/name-check/     # CAC pre-check + domain + handle
-      start/scuml-check/
       start/logo/           # generate logo options
       oauth/meta/callback/
       oauth/google/callback/
@@ -61,7 +59,7 @@ src/
       orders.ts names.ts scuml.ts logos.ts cards.ts
     integrations/
       meta/ whatsapp/ google/ tiktok/ paystack/ resend/
-      cac-lookup/ domains/ logo-model/ print/
+      cac/ domains/ logo-model/ print/
     crypto.ts               # encrypt/decrypt tokens
   inngest/
     client.ts
@@ -154,14 +152,15 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 ## Business setup tools
 
 - Routes: `/start` (name & SCUML check), `/start/order`, `/start/orders/[id]`, `/start/logo`; admin `/admin/orders`.
-- **Name pre-check:** a licensed CAC lookup provider (e.g. Dojah or Prembly) searches registered names; we score exact/similar matches and restricted words. Results are a pre-check only; CAC confirms at reservation. Never scrape CAC sites.
-- **Domain / handle check:** domain availability API. The Instagram handle is suggested from the name but shown as "Not verified" until we have an official source.
-- **Providers:** CAC lookup, domain and handle checks sit behind interfaces in `server/integrations/{cac-lookup,domains}/`; mocks are used until keys exist and the UI shows a test-data notice whenever a mock answered.
-- **Name ideas:** `lib/ai/suggest-name-ideas` returns ideas with a meaning and a 1–10 rating; each idea must pass our naming rules (ending, restricted words) and gets a CAC pre-check tag.
-- **SCUML engine:** `lib/ai/classify-scuml` (`classifyScuml`); the category slug is an enum of the table's rows, and the keyword matcher in `server/services/scuml-logic.ts` is the fallback when AI is unavailable. Either way it picks from the lawyer-approved `ScumlCategory` table only; returns required / maybe / not required + reason + follow-up question. Shown as guidance; the lawyer confirms.
+- **Name pre-check:** our own rules run first (`names-logic.ts`): Ltd names end in Limited/Ltd, a business name has more than one word, no `RestrictedWord`. CAC is only asked about names that pass, and only when `CAC_PROVIDER` is a licensed provider. With `rules` (default) the card says CAC hasn't been checked, with a copy-name button and a link to CAC's public search. Never show a name as "available". Never query or scrape CAC sites from the server (search.cac.gov.ng is behind a Cloudflare challenge).
+- **Domain / handle check:** free registry RDAP for `.com.ng` and `.com` in parallel, 5 s timeout, "Couldn't check" on any failure. Instagram is a link to the suggested handle only; we never request it.
+- **Providers:** `server/integrations/cac/` holds the `CacProvider` interface, a mock used by tests only, and a Dojah/Prembly stub (not built; add a timeout, 30-day cache and daily limit with it). `server/integrations/domains/` is the RDAP lookup.
+- **Name ideas:** the only AI on `/start`. `lib/ai/suggest-name-ideas` returns ideas with a meaning and a 1–10 rating; each must pass our naming rules. Cached 30 days in `NameIdeasCache`; 3 AI requests per hour per IP hash (cached ideas are free); `AI_DAILY_LIMIT` across all visitors. If AI fails or a limit is reached, the page says so and own-name checks still work.
+- **SCUML check:** rules only, no AI. `matchScumlCategory` in `server/services/scuml-logic.ts` matches keywords from the `ScumlCategory` table. A match shows the SCUML card as guidance; no match shows no card and no "not required" message. Either way the result is saved.
+- **NameCheck record:** every "Check both names" is saved with the description, names, type, rules result and SCUML category (or null). The `lawyerOverride*` fields are for the lawyer's decision; the screen comes with `/admin/orders`.
 - **Logo builder:** a vector (SVG) image model draws the symbol; the business name is added in real fonts by our editor. Previews on a business card and profile image; brand kit is a paid download. Check the model's commercial-use licence.
 - **No document replicas:** never generate sample or lookalike CAC/SCUML certificates. Real certificates are uploaded by the lawyer and downloaded from the order page.
-- Tables: `ServiceOrder(id, customerId, type[CAC_BN|CAC_LTD|SCUML|LOGO|CARDS|TRADEMARK], names JSON, status, steps JSON, assigneeUserId, amountKobo, paystackRef)`, `OrderDocument(id, orderId, kind, fileKey, uploadedBy)`, `ScumlCategory(id, slug, name, requirement[REQUIRED|MAY_BE_REQUIRED], keywords[], reason, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `LogoProject(id, customerId, brief JSON, options JSON, chosen, paid)`.
+- Tables: `ServiceOrder(id, customerId, type[CAC_BN|CAC_LTD|SCUML|LOGO|CARDS|TRADEMARK], names JSON, status, steps JSON, assigneeUserId, amountKobo, paystackRef)`, `OrderDocument(id, orderId, kind, fileKey, uploadedBy)`, `ScumlCategory(id, slug, name, requirement[REQUIRED|MAY_BE_REQUIRED], keywords[], reason, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `RestrictedWord(id, word, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `NameCheck(id, description, businessType[BUSINESS_NAME|LTD|TRUSTEE], firstName, backupName, rulesResult JSON, scumlCategoryId?, scumlBasedOn?, lawyerOverrideDecision[REQUIRED|MAY_BE_REQUIRED|NOT_REQUIRED]?, lawyerOverrideCategoryId?, lawyerOverrideNote?, lawyerOverrideByUserId?, lawyerOverrideAt?, createdAt)`, `NameIdeasCache(key, ideas JSON, createdAt)`, `LogoProject(id, customerId, brief JSON, options JSON, chosen, paid)`.
 
 ## Background jobs (Inngest)
 
@@ -184,10 +183,10 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 ## AI layer (`lib/ai`)
 
 - **Provider-agnostic.** Task code calls one interface, `AiProvider.generateJson({ system, user, schema, maxTokens })`. Providers live in `lib/ai/providers/` (`gemini.ts`, `anthropic.ts`); `AI_PROVIDER` picks one (default `gemini`). Model names and prices are constants in `lib/ai/config.ts` (Gemini: `gemini-3.5-flash-lite`; Anthropic: `claude-haiku-5-5`, low effort).
-- One function per task: `suggestNameIdeas`, `classifyScuml`, later `draftReply`, `draftPostPlan`, `draftReportSummary`, `draftAdNote`, `scoreLead`.
+- One function per task: `suggestNameIdeas`, later `draftReply`, `draftPostPlan`, `draftReportSummary`, `draftAdNote`, `scoreLead`.
 - Prompts live in `lib/ai/prompts/*.md`, provider-neutral, with the client's brand brief, prices and FAQ as context where relevant. Each change gets a line in `prompts/CHANGELOG.md`.
 - The provider is asked for JSON with a schema, and every output is still parsed with Zod plus task rules; invalid output is retried once, then marked FAILED.
-- Every call is saved as an `AiDraft` with provider, model and cost (micro-dollars, summed over the retry). Public `/start` AI calls are capped at 1,000 per rolling 24 h; past the cap, SCUML falls back to keywords and name ideas are switched off.
+- Every call is saved as an `AiDraft` with provider, model and cost (micro-dollars, summed over the retry). Public `/start` AI calls are capped at `AI_DAILY_LIMIT` per rolling 24 h; past the cap, only cached name ideas are served.
 - **Never** generate comments or engagement on posts. Replies only answer real incoming messages.
 - Auto-send only for rules the agency enabled (prices, thank-you, FAQ), per client.
 
@@ -195,7 +194,7 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 - OAuth tokens and ingest secrets are encrypted at rest (AES-256-GCM, key in `ENCRYPTION_KEY`).
 - Webhooks: verify Meta `X-Hub-Signature-256`, Paystack signature, HMAC for client sites.
-- Rate-limit public endpoints (audit form, ingest, `/start` checks: 10 per hour per IP each, stored in `RateLimitEvent`).
+- Rate-limit public endpoints (audit form, ingest, `/start` name checks 10 per hour per IP, AI name ideas 3 per hour per IP, stored in `RateLimitEvent`).
 - `AuditLog` for sign-ins to client accounts, sends, budget changes, role changes.
 - Personal data: store only what's needed; client agreement covers us as data processor (NDPA).
 
@@ -231,9 +230,8 @@ META_APP_ID, META_APP_SECRET, META_WEBHOOK_VERIFY_TOKEN
 WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID
 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_ADS_DEVELOPER_TOKEN
 PAYSTACK_SECRET_KEY
-CAC_LOOKUP_PROVIDER         # mock (default, shows a test-data notice) | dojah | prembly once added
-CAC_LOOKUP_API_KEY, CAC_LOOKUP_APP_ID
-DOMAIN_CHECK_API_KEY
+CAC_PROVIDER                # rules (default: no CAC lookup) | dojah | prembly (stubs, not built)
+AI_DAILY_LIMIT              # AI name-idea requests per 24 h, all visitors; default 200, 0 = off
 LOGO_MODEL_API_KEY
 RESEND_API_KEY
 AUDIT_TEAM_EMAIL            # comma-separated inboxes for new audit requests

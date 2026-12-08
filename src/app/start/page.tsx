@@ -5,7 +5,7 @@ import { NameCheckTool } from "@/components/start/NameCheckTool";
 export const metadata: Metadata = {
   title: "Check your business name and SCUML",
   description:
-    "Free pre-check for your CAC business name, matching domain and Instagram handle, plus guidance on whether you need SCUML.",
+    "Free pre-check of your business name against naming rules, a matching domain lookup, and guidance on whether you need SCUML.",
   alternates: { canonical: "/start" },
 };
 

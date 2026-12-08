@@ -1,7 +1,8 @@
-import type { NameCheckResult } from "@/server/services/names-logic";
 import { cn } from "@/lib/utils";
+import type { NameCheckResult } from "@/server/services/check-name";
 
 import { GuidanceLabel } from "./GuidanceLabel";
+import { SearchCac } from "./SearchCac";
 import { TONE_TEXT, VERDICT_PILL } from "./verdict";
 
 export function NameResultCard({
@@ -33,13 +34,26 @@ export function NameResultCard({
           <div key={check.label} className="min-w-0 rounded-xl bg-bg p-3">
             <dt className="text-xs text-muted-foreground">{check.label}</dt>
             <dd className={cn("font-bold break-words", TONE_TEXT[check.tone])}>
-              {check.value}
+              {check.href ? (
+                <a
+                  href={check.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline underline-offset-2"
+                >
+                  {check.value}
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              ) : (
+                check.value
+              )}
             </dd>
             <dd className="text-xs text-muted-foreground">{check.note}</dd>
           </div>
         ))}
       </dl>
       <p className="text-[13px] text-ink-3">{result.detail}</p>
+      <SearchCac name={result.name} />
       <GuidanceLabel />
     </article>
   );

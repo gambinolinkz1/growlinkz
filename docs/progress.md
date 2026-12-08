@@ -48,6 +48,10 @@ Current phase: **Phase 1**
   - 2026-12-05 — PR #2 follow-ups: Anthropic default is now `claude-haiku-5-5`; `NameCheckTool` split into `use-name-check` + `ModeTabs`, `NameCheckForm`, `NameIdeasPanel`, `NameCheckResults`, `RegisterCta` (no behaviour change); `allowedDevOrigins: ["127.0.0.1"]`; build migrates only on Vercel production.
 - [x] 2026-12-05 — SCUML engine: AI matches the business description to the lawyer-approved category list (required / may be required / not required, with reason)
   - `lib/ai/classify-scuml` picks a slug from the `ScumlCategory` table only (schema enum + check), returns reason, quoted phrase and a follow-up question for "maybe"; keyword matcher is the fallback. Table seeded with 15 draft categories, all pending lawyer approval.
+- [x] 2026-12-08 — `/start` is rules-only: no sample CAC results, SCUML by keyword rules, AI only for "Suggest names"
+  - Replaces the mock providers, test-data notice and AI SCUML classifier described above. `CAC_PROVIDER=rules` is the default; Dojah/Prembly is a stub.
+  - `RestrictedWord` (13 placeholder words, pending lawyer approval, inserted by the migration), `NameCheck` with lawyer override fields (no screen yet), `NameIdeasCache`.
+  - Domains use free RDAP. On 2026-12-08 the `.ng` registry's RDAP server returned 502 for every name, so `.com.ng` shows "couldn't check" and each check takes about 5 s until it recovers.
 - [ ] Setup · Order & pay (`/start/order`): add-ons, price breakdown, lawyer profile + CAC accredited agent link, name guarantee, Paystack
 - [ ] Setup · Registration tracker (`/start/orders/[id]`): steps, secure document upload, WhatsApp updates, final certificates download, "check on CAC" guide
 - [ ] Setup · Logo builder (`/start/logo`): brand form, vector logo ideas (business name set in real fonts), palettes, business card + Instagram previews, paid brand kit
@@ -126,6 +130,11 @@ Current phase: **Phase 1**
 
 ## Decisions
 
+- 2026-12-08 — No server-side search of search.cac.gov.ng: it sits behind a Cloudflare challenge and we don't work around it. Names get our rules check, then the lawyer confirms with CAC. Visitors can search CAC themselves.
+- 2026-12-08 — SCUML is rules-only again (supersedes the 2026-12-05 AI classifier decision). No match = no card; the null result is still saved on `NameCheck`. An empty category table is reported to Sentry.
+- 2026-12-08 — AI on `/start` is limited to name ideas: 3 requests/hour per IP hash, 30-day cache, `AI_DAILY_LIMIT` (200). The fallback is a message, not rule-based ideas (as decided 2026-12-05).
+- 2026-12-08 — Restricted words are inserted by a migration, not `db:seed`, because production is migrated but never seeded.
+- 2026-12-08 — `NameCheck` stores the business description, so the lawyer can judge SCUML when nothing matched. No IP or contact details.
 - 2026-12-04 — Every task ships on a `feat/…` branch with its own PR and Vercel preview; `main` is the live site.
 - 2026-12-04 — SCUML check uses a word-boundary keyword matcher over the `ScumlCategory` table for now (never invents a category; incorporated trustees fall back to non-profit). The AI classifier item stays open.
 - 2026-12-05 — The AI SCUML classifier replaces the keyword matcher; the matcher stays as the fallback (no key, AI error, invalid output twice, or the daily cap), so the card always shows. An empty category table never returns "not required".
@@ -148,6 +157,9 @@ Current phase: **Phase 1**
 
 ## Blockers / needs the human
 
+- `.env.test`: Neon rejects the password on both URLs (2026-12-08). Paste fresh URLs for the test branch, then `pnpm test:db:migrate && pnpm test:db:seed`.
+- Preview database: run `prisma migrate deploy` by hand, or name checks on previews fail. Dev: `pnpm db:migrate`.
+- Check that production has `ScumlCategory` rows; without them no SCUML card can show.
 - Vercel (Preview + Production): set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` (and `IP_HASH_SECRET` if not set), and `NEXT_PUBLIC_WHATSAPP_NUMBER` (digits, country code first). `ANTHROPIC_API_KEY` only when switching to Anthropic. Production needs `DIRECT_URL` at build time for `prisma migrate deploy`.
 - Lawyer to review the 15 draft SCUML categories and the restricted-word list.
 - Set `AUDIT_TEAM_EMAIL` (and on Vercel: `RESEND_API_KEY`, `AUDIT_TEAM_EMAIL`, `IP_HASH_SECRET`, Inngest keys). Verify a sending domain in Resend, then set `AUDIT_FROM_EMAIL`.

@@ -1,17 +1,14 @@
+import type { NameIdea } from "@/lib/ai/suggest-name-ideas";
 import { cn } from "@/lib/utils";
-import type { NameIdeaResult } from "@/server/services/names";
 
 import { GuidanceLabel } from "./GuidanceLabel";
-import { IDEA_TAG } from "./verdict";
 
 export function NameIdeasList({
   ideas,
-  usesTestData,
   chosen,
   onPick,
 }: {
-  ideas: NameIdeaResult[];
-  usesTestData: boolean;
+  ideas: NameIdea[];
   chosen: string[];
   onPick: (name: string) => void;
 }) {
@@ -23,15 +20,12 @@ export function NameIdeasList({
           · tap to use as first choice, then backup
         </span>
       </p>
-      {usesTestData && (
-        <p className="text-xs text-amber-text">
-          CAC tags use test data for now.
-        </p>
-      )}
+      <p className="text-xs text-muted-foreground">
+        These follow our naming rules. They haven’t been checked with CAC.
+      </p>
       <ul className="flex flex-col gap-2">
         {ideas.map((idea) => {
           const used = chosen.includes(idea.name);
-          const tag = IDEA_TAG[idea.verdict];
           return (
             <li key={idea.name}>
               <button
@@ -57,13 +51,8 @@ export function NameIdeasList({
                 <span className="block text-[13px] text-ink-3">
                   {idea.meaning}
                 </span>
-                <span className="flex flex-wrap justify-between gap-x-3 text-xs">
-                  <span className="text-muted-foreground">
-                    {idea.ratingReason}
-                  </span>
-                  <span className={cn("font-bold", tag.className)}>
-                    CAC: {tag.label}
-                  </span>
+                <span className="text-xs text-muted-foreground">
+                  {idea.ratingReason}
                 </span>
               </button>
             </li>

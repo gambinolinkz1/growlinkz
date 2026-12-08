@@ -1,6 +1,3 @@
-import type { CacLookupProvider } from "@/server/integrations/cac-lookup/types";
-import type { DomainCheckProvider } from "@/server/integrations/domains";
-
 export const BUSINESS_TYPES = {
   BUSINESS_NAME: "Business name (sole proprietor)",
   LTD: "Private limited company (Ltd)",
@@ -8,52 +5,13 @@ export const BUSINESS_TYPES = {
 } as const;
 export type BusinessType = keyof typeof BUSINESS_TYPES;
 
-// PLACEHOLDER pending lawyer approval: words CAC restricts or that need
-// consent. Replace with the lawyer's list (docs/progress.md, Phase 1b).
-export const RESTRICTED_WORDS = [
-  "federal",
-  "national",
-  "government",
-  "nigeria",
-  "nigerian",
-  "state",
-  "bank",
-  "insurance",
-  "assurance",
-  "cooperative",
-  "university",
-  "chamber",
-  "trust",
-];
-
-export type Verdict = "clear" | "risky" | "taken";
-export type Tone = "good" | "warn" | "bad" | "neutral";
-
-export type NameCheck = {
-  label: string;
-  value: string;
-  note: string;
-  tone: Tone;
-};
-
-export type NameCheckResult = {
-  name: string;
-  verdict: Verdict;
-  checks: NameCheck[];
-  detail: string;
-};
-
-export type NameCheckDeps = {
-  cac: CacLookupProvider;
-  domains: DomainCheckProvider;
-};
-
 const SUFFIXES = /\b(limited|ltd|plc|enterprises?|ventures?|foundation)\b/gi;
 
 /** "Crestgate Homes Limited" → "crestgate" (used for domain and handle). */
 export function nameStem(name: string) {
   const words = name
     .replace(SUFFIXES, "")
+    .normalize("NFKD")
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, "")
     .split(/\s+/)
@@ -61,114 +19,62 @@ export function nameStem(name: string) {
   return words[0] ?? "";
 }
 
-export function findRestrictedWords(name: string) {
-  const words = name.toLowerCase().split(/[^a-z]+/);
-  return RESTRICTED_WORDS.filter((word) => words.includes(word));
+// --- Naming rules ----------------------------------------------------------
+
+export type RuleIssue = {
+  rule: "ending" | "one-word" | "restricted-word";
+  message: string;
+};
+
+/** Saved on NameCheck.rulesResult for each name. */
+export type RulesResult = { passed: boolean; issues: RuleIssue[] };
+
+export function findRestrictedWords(name: string, restricted: string[]) {
+  const words = name.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+  return restricted.filter((word) => words.includes(word.toLowerCase()));
 }
 
 /** Problems with the name's ending for the chosen business type. */
 export function suffixIssue(name: string, type: BusinessType): string | null {
-  const lower = name.toLowerCase();
-  const hasLimited = /\b(limited|ltd)\.?$/.test(lower.trim());
-  if (type === "LTD" && !hasLimited) {
-    return "A private company name must end with “Limited” or “Ltd”.";
+  const trimmed = name.trim();
+  if (type === "LTD") {
+    return /[\p{L}\p{N}].*\s(limited|ltd)\.?$/iu.test(trimmed)
+      ? null
+      : "A private company name must end with “Limited” or “Ltd”.";
   }
-  if (type !== "LTD" && /\b(limited|ltd)\b/.test(lower)) {
-    return "Only a limited company can use “Limited” or “Ltd” in its name.";
-  }
-  return null;
+  return /\b(limited|ltd)\b/i.test(trimmed)
+    ? "Only a limited company can use “Limited” or “Ltd” in its name."
+    : null;
 }
 
-export async function checkName(
-  deps: NameCheckDeps,
+function isOneWord(name: string) {
+  return name.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length < 2;
+}
+
+/** Our own naming rules. Passing them says nothing about CAC's register. */
+export function checkRules(
   name: string,
   type: BusinessType,
-): Promise<NameCheckResult> {
-  const stem = nameStem(name);
-  const [cac, comNg] = await Promise.all([
-    deps.cac.searchName(name),
-    deps.domains.check(`${stem}.com.ng`),
-  ]);
-  const com = comNg.available ? null : await deps.domains.check(`${stem}.com`);
-
-  const restricted = findRestrictedWords(name);
-  const suffix = suffixIssue(name, type);
-  const similarCount = cac.similar.length;
-
-  const cacCheck: NameCheck = cac.exactMatch
-    ? {
-        label: "CAC pre-check",
-        value: "Registered",
-        note: "Exact match",
-        tone: "bad",
-      }
-    : similarCount > 0
-      ? {
-          label: "CAC pre-check",
-          value: `${similarCount} similar`,
-          note: "Possible conflict",
-          tone: "warn",
-        }
-      : {
-          label: "CAC pre-check",
-          value: "No match",
-          note: "0 similar names",
-          tone: "good",
-        };
-
-  const domainCheck: NameCheck = comNg.available
-    ? { label: "Domain", value: comNg.domain, note: "Available", tone: "good" }
-    : com?.available
-      ? {
-          label: "Domain",
-          value: com.domain,
-          note: ".com.ng taken · .com free",
-          tone: "warn",
-        }
-      : { label: "Domain", value: comNg.domain, note: "Taken", tone: "warn" };
-
-  // No official source for Instagram handles yet, so we only suggest one.
-  const handleCheck: NameCheck = {
-    label: "Instagram",
-    value: `@${stem}`,
-    note: "Not verified",
-    tone: "neutral",
-  };
-
-  const notes: string[] = [];
-  let verdict: Verdict = "clear";
-  if (cac.exactMatch) {
-    verdict = "taken";
-    notes.push("A business with this exact name is already registered.");
-  } else if (similarCount > 0) {
-    verdict = "risky";
-    notes.push(
-      `${similarCount} registered ${similarCount === 1 ? "business has" : "businesses have"} similar names. CAC may reject it, so keep a strong backup.`,
-    );
-  } else {
-    notes.push(
-      "No registered business with this exact or a very similar name.",
-    );
+  restrictedWords: string[],
+): RulesResult {
+  const issues: RuleIssue[] = [];
+  const ending = suffixIssue(name, type);
+  if (ending) issues.push({ rule: "ending", message: ending });
+  if (type === "BUSINESS_NAME" && isOneWord(name)) {
+    issues.push({
+      rule: "one-word",
+      message:
+        "A business name needs more than one word, e.g. add what you do.",
+    });
   }
-  if (restricted.length > 0) {
-    if (verdict === "clear") verdict = "risky";
-    notes.push(
-      `“${restricted.join("”, “")}” ${restricted.length === 1 ? "is a restricted word" : "are restricted words"} and may need approval.`,
-    );
-  } else {
-    notes.push("No restricted words.");
+  const found = findRestrictedWords(name, restrictedWords);
+  if (found.length > 0) {
+    issues.push({
+      rule: "restricted-word",
+      message: `“${found.join("”, “")}” ${found.length === 1 ? "is a restricted word" : "are restricted words"} and may need approval.`,
+    });
   }
-  if (suffix) {
-    if (verdict === "clear") verdict = "risky";
-    notes.push(suffix);
-  }
-
-  return {
-    name,
-    verdict,
-    checks: [cacCheck, domainCheck, handleCheck],
-    detail: notes.join(" "),
-  };
+  return { passed: issues.length === 0, issues };
 }
 
 // --- Name ideas (drafted by lib/ai/suggest-name-ideas) ---------------------
@@ -193,13 +99,10 @@ const NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} &'’.,()-]*$/u;
 export function ideaNameProblem(
   name: string,
   type: BusinessType,
+  restrictedWords: string[],
 ): string | null {
   if (name.length < 3 || name.length > 120 || !NAME_PATTERN.test(name)) {
     return "Use 3–120 letters, numbers and simple punctuation.";
   }
-  const restricted = findRestrictedWords(name);
-  if (restricted.length > 0) {
-    return `“${restricted[0]}” is a restricted word.`;
-  }
-  return suffixIssue(name, type);
+  return checkRules(name, type, restrictedWords).issues[0]?.message ?? null;
 }

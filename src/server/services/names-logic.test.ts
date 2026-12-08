@@ -1,41 +1,48 @@
 import { describe, expect, it } from "vitest";
 
-import { getCacLookupProvider } from "@/server/integrations/cac-lookup";
-import { mockDomainCheckProvider } from "@/server/integrations/domains";
-
 import {
-  checkName,
+  checkRules,
   findRestrictedWords,
   ideaNameProblem,
   nameStem,
   requiredEnding,
   suffixIssue,
-  type NameCheckDeps,
 } from "./names-logic";
 
-const deps: NameCheckDeps = {
-  cac: getCacLookupProvider("mock"),
-  domains: mockDomainCheckProvider,
-};
+const restricted = ["federal", "national", "bank"];
 
 describe("nameStem", () => {
   it("drops the suffix and keeps the first word", () => {
     expect(nameStem("Crestgate Homes Limited")).toBe("crestgate");
     expect(nameStem("O’Neil & Sons Ltd")).toBe("oneil");
   });
+
+  it("drops accents, not the letters under them", () => {
+    expect(nameStem("Ọlá Foods")).toBe("ola");
+  });
+
+  it("is empty when only a suffix is left", () => {
+    expect(nameStem("Ventures Limited")).toBe("");
+  });
 });
 
 describe("findRestrictedWords", () => {
-  it("finds whole words only", () => {
-    expect(findRestrictedWords("Federal Homes Limited")).toEqual(["federal"]);
-    expect(findRestrictedWords("Bankside Homes Limited")).toEqual([]);
+  it("finds whole words from the given list only", () => {
+    expect(findRestrictedWords("Federal Homes Limited", restricted)).toEqual([
+      "federal",
+    ]);
+    expect(findRestrictedWords("Bankside Homes", restricted)).toEqual([]);
+    expect(findRestrictedWords("Federal Homes", [])).toEqual([]);
   });
 });
 
 describe("suffixIssue", () => {
   it("requires Limited or Ltd for a limited company", () => {
     expect(suffixIssue("Crestgate Homes", "LTD")).toMatch(/must end/);
+    expect(suffixIssue("Limited Homes", "LTD")).toMatch(/must end/);
+    expect(suffixIssue("Limited", "LTD")).toMatch(/must end/);
     expect(suffixIssue("Crestgate Homes Ltd", "LTD")).toBeNull();
+    expect(suffixIssue("Crestgate LIMITED", "LTD")).toBeNull();
   });
 
   it("stops other types from using Limited", () => {
@@ -46,80 +53,56 @@ describe("suffixIssue", () => {
   });
 });
 
-describe("checkName", () => {
-  it("marks a clean name as clear", async () => {
-    const result = await checkName(deps, "Crestgate Homes Limited", "LTD");
-    expect(result.verdict).toBe("clear");
-    expect(result.checks.map((c) => c.tone)).toEqual([
-      "good",
-      "good",
-      "neutral",
+describe("checkRules", () => {
+  it("passes a name with no issues", () => {
+    expect(checkRules("Crestgate Homes Limited", "LTD", restricted)).toEqual({
+      passed: true,
+      issues: [],
+    });
+  });
+
+  it("rejects a one-word business name, but only for that type", () => {
+    const rules = (name: string, type: "BUSINESS_NAME" | "TRUSTEE") =>
+      checkRules(name, type, restricted).issues.map((i) => i.rule);
+    expect(rules("Crestgate", "BUSINESS_NAME")).toEqual(["one-word"]);
+    expect(rules("Crestgate &", "BUSINESS_NAME")).toEqual(["one-word"]);
+    expect(rules("Crestgate Homes", "BUSINESS_NAME")).toEqual([]);
+    expect(rules("Crestgate", "TRUSTEE")).toEqual([]);
+  });
+
+  it("reports every issue at once", () => {
+    const result = checkRules("Federal Bank Homes", "LTD", restricted);
+    expect(result.passed).toBe(false);
+    expect(result.issues.map((i) => i.rule)).toEqual([
+      "ending",
+      "restricted-word",
     ]);
-  });
-
-  it("marks an exact CAC match as taken", async () => {
-    const result = await checkName(deps, "Nestwell Homes Limited", "LTD");
-    expect(result.verdict).toBe("taken");
-    expect(result.checks[0]).toMatchObject({
-      value: "Registered",
-      tone: "bad",
-    });
-  });
-
-  it("marks similar names as risky", async () => {
-    const result = await checkName(deps, "Keystone Homes Limited", "LTD");
-    expect(result.verdict).toBe("risky");
-    expect(result.checks[0].value).toBe("2 similar");
-    expect(result.checks[1]).toMatchObject({
-      value: "keystone.com.ng",
-      note: "Taken",
-    });
-  });
-
-  it("offers .com when .com.ng is taken", async () => {
-    const result = await checkName(deps, "Nestwell Foods Limited", "LTD");
-    expect(result.checks[1]).toMatchObject({
-      value: "nestwell.com",
-      tone: "warn",
-    });
-    expect(result.verdict).toBe("clear");
-  });
-
-  it("flags restricted words and a wrong suffix", async () => {
-    const result = await checkName(deps, "Federal Homes", "LTD");
-    expect(result.verdict).toBe("risky");
-    expect(result.detail).toMatch(/restricted word/);
-    expect(result.detail).toMatch(/must end/);
-  });
-});
-
-describe("Instagram handle", () => {
-  it("is suggested but marked not verified", async () => {
-    const result = await checkName(deps, "Crestgate Homes Limited", "LTD");
-    expect(result.checks[2]).toEqual({
-      label: "Instagram",
-      value: "@crestgate",
-      note: "Not verified",
-      tone: "neutral",
-    });
+    expect(result.issues[1].message).toBe(
+      "“federal”, “bank” are restricted words and may need approval.",
+    );
   });
 });
 
 describe("ideaNameProblem", () => {
   it("accepts a name that follows the rules for its type", () => {
-    expect(ideaNameProblem("Crestgate Homes Limited", "LTD")).toBeNull();
-    expect(ideaNameProblem("Crestgate Homes", "BUSINESS_NAME")).toBeNull();
+    expect(
+      ideaNameProblem("Crestgate Homes Limited", "LTD", restricted),
+    ).toBeNull();
   });
 
-  it("rejects a wrong ending, restricted words and odd characters", () => {
-    expect(ideaNameProblem("Crestgate Homes", "LTD")).toMatch(/must end/);
-    expect(ideaNameProblem("Crestgate Limited", "TRUSTEE")).toMatch(
-      /Only a limited/,
+  it("rejects rule breaks and odd characters", () => {
+    expect(ideaNameProblem("Crestgate Homes", "LTD", restricted)).toMatch(
+      /must end/,
     );
-    expect(ideaNameProblem("National Homes Limited", "LTD")).toMatch(
-      /restricted/,
+    expect(ideaNameProblem("Crestgate", "BUSINESS_NAME", restricted)).toMatch(
+      /more than one word/,
     );
-    expect(ideaNameProblem("Crest$gate Ltd", "LTD")).toMatch(/letters/);
+    expect(
+      ideaNameProblem("National Homes Limited", "LTD", restricted),
+    ).toMatch(/restricted/);
+    expect(ideaNameProblem("Crest$gate Ltd", "LTD", restricted)).toMatch(
+      /letters/,
+    );
   });
 
   it("asks for Limited only for a company", () => {

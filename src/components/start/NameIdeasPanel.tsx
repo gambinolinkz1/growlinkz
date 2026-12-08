@@ -10,7 +10,7 @@ import type { NameCheck } from "./use-name-check";
 /** "Suggest names for me": feel chips, the suggest button and the ideas. */
 export function NameIdeasPanel({ tool }: { tool: NameCheck }) {
   const { feels, first, backup } = tool.values;
-  const { ideas, ideasError, ideasTestData, suggesting } = tool.ideas;
+  const { ideas, ideasError, suggesting } = tool.ideas;
 
   return (
     <>
@@ -55,7 +55,6 @@ export function NameIdeasPanel({ tool }: { tool: NameCheck }) {
       {ideas && (
         <NameIdeasList
           ideas={ideas}
-          usesTestData={ideasTestData}
           chosen={[first, backup]}
           onPick={tool.pickIdea}
         />

@@ -4,7 +4,6 @@ import { GuidanceLabel } from "./GuidanceLabel";
 import { NameResultCard } from "./NameResultCard";
 import { RegisterCta } from "./RegisterCta";
 import { ScumlCard } from "./ScumlCard";
-import { TestDataNotice } from "./TestDataNotice";
 import type { NameCheck } from "./use-name-check";
 
 export function NameCheckResults({
@@ -25,23 +24,22 @@ export function NameCheckResults({
       >
         {result.status === "done" ? (
           <>
-            {result.report.usesTestData && <TestDataNotice />}
             <NameResultCard role="FIRST CHOICE" result={result.report.first} />
             <NameResultCard role="BACKUP" result={result.report.backup} />
-            <ScumlCard result={result.report.scuml} />
+            {result.report.scuml && <ScumlCard result={result.report.scuml} />}
             <RegisterCta
               first={result.report.first.name}
               backup={result.report.backup.name}
               type={checkedType}
+              withScuml={result.report.scuml !== null}
             />
           </>
         ) : (
           <div className="flex flex-col gap-2 rounded-[18px] border border-dashed border-border-strong bg-white/60 p-6">
             <h2 className="text-xl font-bold">Your results show here</h2>
             <p className="text-sm text-muted-foreground">
-              We check each name against CAC, look for a matching domain and
-              Instagram handle, and tell you if your business is likely to need
-              SCUML.
+              We check each name against our naming rules, look up a matching
+              domain, and tell you if your business is likely to need SCUML.
             </p>
             <GuidanceLabel />
           </div>

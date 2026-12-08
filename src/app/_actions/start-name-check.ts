@@ -6,16 +6,15 @@ import { z } from "zod";
 
 import { clientIp } from "@/lib/client-ip";
 import { nameCheckSchema, nameIdeasSchema } from "@/lib/validation/name-check";
-import {
-  getNameIdeas,
-  runNameCheck,
-  type NameCheckReport,
-  type NameIdeaResult,
-} from "@/server/services/names";
+import type { NameIdea } from "@/lib/ai/suggest-name-ideas";
 import { RateLimitedError, ServiceUnavailableError } from "@/server/errors";
+import { getNameIdeas } from "@/server/services/name-ideas";
+import { runNameCheck, type NameCheckReport } from "@/server/services/names";
 
 const RATE_LIMITED =
   "You’ve run a lot of checks in the last hour. Please try again later, or message us on WhatsApp.";
+const IDEAS_RATE_LIMITED =
+  "You’ve had 3 sets of name ideas this hour. Try again later, or check your own names below.";
 
 type FieldErrors = Partial<
   Record<"description" | "type" | "first" | "backup", string[]>
@@ -51,8 +50,7 @@ export async function checkNames(input: unknown): Promise<NameCheckState> {
 }
 
 export type NameIdeasState =
-  | { status: "done"; ideas: NameIdeaResult[]; usesTestData: boolean }
-  | { status: "error"; message: string };
+  { status: "done"; ideas: NameIdea[] } | { status: "error"; message: string };
 
 export async function suggestNameIdeas(
   input: unknown,
@@ -69,11 +67,11 @@ export async function suggestNameIdeas(
   try {
     return {
       status: "done",
-      ...(await getNameIdeas(parsed.data, clientIp(await headers()))),
+      ideas: await getNameIdeas(parsed.data, clientIp(await headers())),
     };
   } catch (error) {
     if (error instanceof RateLimitedError) {
-      return { status: "error", message: RATE_LIMITED };
+      return { status: "error", message: IDEAS_RATE_LIMITED };
     }
     if (error instanceof ServiceUnavailableError) {
       Sentry.captureException(error, { tags: { action: "start.name-ideas" } });

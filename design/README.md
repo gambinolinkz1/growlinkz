@@ -39,7 +39,7 @@ Static HTML copies of every screen on the Growlinkz design canvas, for building 
 | `admin/reports.html` | `/admin/reports` | Click a client to see its draft; Draft all with AI; Approve and send. |
 | `admin/settings.html` | `/admin/settings` | AI control toggles. |
 | **Business setup** | | |
-| `start/name-check.html` | `/start` | Tabs: I have names / Suggest names; tapping a name idea sets first choice, then backup; result cards update. |
+| `start/name-check.html` | `/start` | Tabs: I have names / Suggest names; tapping a name idea sets first choice, then backup; result cards update. **Differs from the mockup:** the SCUML card shows only when a category matches (no "not required" state); pills say "Follows naming rules" / "Needs attention" because CAC isn't searched; each card has Copy name + Search CAC yourself; Instagram is a link only. |
 | `start/order.html` | `/start/order` | Logo and business card add-ons can be ticked; price breakdown updates. |
 | `start/tracker.html` | `/start/orders/[orderId]` | Upload buttons mark documents as uploaded. |
 | `start/logo.html` | `/start/logo` | Pick a logo idea and a colour palette; card and Instagram previews update. |
