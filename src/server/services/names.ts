@@ -27,6 +27,8 @@ export type NameCheckReport = {
   backup: NameCheckResult;
   /** null = no category matched; the page then shows no SCUML card. */
   scuml: ScumlCardData | null;
+  /** Opens /start/order for these names; null if saving failed. */
+  checkId: string | null;
 };
 
 const capture = (error: unknown) => {
@@ -60,7 +62,7 @@ export async function runNameCheck(
   const match = matchScumlCategory(input.description, input.type, categories);
 
   // The visitor still gets their results if saving fails.
-  await db.nameCheck
+  const saved = await db.nameCheck
     .create({
       data: {
         description: input.description,
@@ -71,8 +73,17 @@ export async function runNameCheck(
         scumlCategoryId: match?.category.id ?? null,
         scumlBasedOn: match?.basedOn ?? null,
       },
+      select: { id: true },
     })
-    .catch(capture);
+    .catch((error: unknown) => {
+      capture(error);
+      return null;
+    });
 
-  return { first, backup, scuml: toScumlCard(match) };
+  return {
+    first,
+    backup,
+    scuml: toScumlCard(match),
+    checkId: saved?.id ?? null,
+  };
 }

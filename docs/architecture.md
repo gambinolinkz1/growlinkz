@@ -43,7 +43,7 @@ src/
       ingest/events/        # client-website click/view events (HMAC)
       webhooks/meta/        # comments, DMs, page events
       webhooks/whatsapp/
-      webhooks/paystack/
+      paystack/webhook/
       start/logo/           # generate logo options
       oauth/meta/callback/
       oauth/google/callback/
@@ -147,7 +147,7 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 **Google** — one OAuth with scopes for GA4 Data API, Search Console, Google Ads (needs a developer token) and Business Profile.
 
-**Paystack** — plans + subscriptions; webhook `/api/webhooks/paystack` updates `Subscription` and `Invoice`.
+**Paystack** — plans + subscriptions; webhook `/api/paystack/webhook`. Today it handles one-off setup orders (below); `Subscription` and `Invoice` come with billing.
 
 ## Business setup tools
 
@@ -160,7 +160,10 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 - **NameCheck record:** every "Check both names" is saved with the description, names, type, rules result and SCUML category (or null). The `lawyerOverride*` fields are for the lawyer's decision; the screen comes with `/admin/orders`.
 - **Logo builder:** a vector (SVG) image model draws the symbol; the business name is added in real fonts by our editor. Previews on a business card and profile image; brand kit is a paid download. Check the model's commercial-use licence.
 - **No document replicas:** never generate sample or lookalike CAC/SCUML certificates. Real certificates are uploaded by the lawyer and downloaded from the order page.
-- Tables: `ServiceOrder(id, customerId, type[CAC_BN|CAC_LTD|SCUML|LOGO|CARDS|TRADEMARK], names JSON, status, steps JSON, assigneeUserId, amountKobo, paystackRef)`, `OrderDocument(id, orderId, kind, fileKey, uploadedBy)`, `ScumlCategory(id, slug, name, keywords[], source, active, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `RestrictedWord(id, word, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `NameCheck(id, description, businessType[BUSINESS_NAME|LTD|TRUSTEE], firstName, backupName, rulesResult JSON, scumlCategoryId?, scumlBasedOn?, lawyerOverrideDecision[REQUIRED|MAY_BE_REQUIRED|NOT_REQUIRED]?, lawyerOverrideCategoryId?, lawyerOverrideNote?, lawyerOverrideByUserId?, lawyerOverrideAt?, createdAt)`, `NameIdeasCache(key, ideas JSON, createdAt)`, `LogoProject(id, customerId, brief JSON, options JSON, chosen, paid)`.
+- **Order & pay:** `/start/order?check=<NameCheck id>` takes names and business details from the saved check, and prices from `ServicePrice`. The browser's total is only compared, never charged. Each attempt creates an `Order` and a `Payment`, then redirects to Paystack. No account is needed.
+- **Payment webhook:** `/api/paystack/webhook` checks the signature, then records each reference once. The order becomes `PAID` only if the amount equals its total in NGN; otherwise the payment is `MISMATCH` and Sentry is alerted. Then Inngest `order/paid` sends the receipt and the notice to `OWNER_EMAILS`. Returning to the success page never marks an order paid.
+- **Prices:** the OWNER edits them at `/admin/settings/prices`; every save writes `AuditLog` (`service-price.updated`, before and after). With a live key, prices the OWNER never saved are not sold.
+- Tables: `ServicePrice(id, key, label, description, priceKobo, active, depositPercent?, sortOrder, updatedByUserId?, createdAt, updatedAt)`, `Order(id, number, customerName, customerEmail, customerPhone, firstName, backupName, businessType, description, scumlCategoryId?, items JSON, totalKobo, status[PENDING_PAYMENT|PAID|IN_PROGRESS|NAME_APPROVED|NAME_REJECTED|FILED|COMPLETED|REFUNDED|CANCELLED], nameCheckId?, termsVersion, termsAcceptedAt, receiptSentAt?, ownerNotifiedAt?)`, `Payment(id, orderId, provider, reference, amountKobo, status[PENDING|PAID|FAILED|MISMATCH], paidAt?, raw JSON?)`, `OrderDocument(id, orderId, kind, fileKey, uploadedBy)`, `ScumlCategory(id, slug, name, keywords[], source, active, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `RestrictedWord(id, word, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `NameCheck(id, description, businessType[BUSINESS_NAME|LTD|TRUSTEE], firstName, backupName, rulesResult JSON, scumlCategoryId?, scumlBasedOn?, lawyerOverrideDecision[REQUIRED|MAY_BE_REQUIRED|NOT_REQUIRED]?, lawyerOverrideCategoryId?, lawyerOverrideNote?, lawyerOverrideByUserId?, lawyerOverrideAt?, createdAt)`, `NameIdeasCache(key, ideas JSON, createdAt)`, `LogoProject(id, customerId, brief JSON, options JSON, chosen, paid)`.
 
 ## Background jobs (Inngest)
 
@@ -229,7 +232,7 @@ ENCRYPTION_KEY
 META_APP_ID, META_APP_SECRET, META_WEBHOOK_VERIFY_TOKEN
 WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID
 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_ADS_DEVELOPER_TOKEN
-PAYSTACK_SECRET_KEY
+PAYSTACK_SECRET_KEY         # sk_test_… or sk_live_…; also signs webhooks. Empty = order on WhatsApp
 CAC_PROVIDER                # rules (default: no CAC lookup) | dojah | prembly (stubs, not built)
 AI_DAILY_LIMIT              # AI name-idea requests per 24 h, all visitors; default 200, 0 = off
 LOGO_MODEL_API_KEY
