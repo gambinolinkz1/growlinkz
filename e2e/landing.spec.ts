@@ -8,7 +8,7 @@ test.describe("landing page", () => {
   test("filters projects", async ({ page }) => {
     const work = page.locator("#work");
     const cards = work.getByRole("article");
-    await expect(cards).toHaveCount(5);
+    await expect(cards).toHaveCount(6);
 
     await work.getByRole("button", { name: "Websites" }).click();
     await expect(cards).toHaveCount(3);
@@ -20,7 +20,8 @@ test.describe("landing page", () => {
     ).toHaveCount(0);
 
     await work.getByRole("button", { name: "Apps & backends" }).click();
-    await expect(cards).toHaveCount(4);
+    await expect(cards).toHaveCount(5);
+    await expect(work.getByRole("heading", { name: "BopStore" })).toBeVisible();
     await expect(work.getByRole("heading", { name: "OrthoRoyal" })).toHaveCount(
       0,
     );
@@ -64,6 +65,9 @@ test.describe("landing page", () => {
     ).toHaveAttribute("href", "/sign-in");
     await expect(
       page.locator('a[href="https://www.verityhomes.ng"]'),
+    ).toBeVisible();
+    await expect(
+      page.locator('a[href="https://www.orthoroyal.com.ng"]'),
     ).toBeVisible();
   });
 });

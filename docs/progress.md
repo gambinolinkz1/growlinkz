@@ -32,6 +32,10 @@ Current phase: **Phase 1**
 - [x] 2026-12-04 — Audit form: Server Action + zod (WhatsApp normalised to E.164) saves `AuditRequest`; rate limit 3/hour per HMAC-hashed IP, same-number repeats within 24h ignored, honeypot. Team email via Inngest `send-audit-request-email` → Resend (idempotent, retried). Live send test pending `AUDIT_TEAM_EMAIL`.
 - [x] 2026-12-04 — SEO: site metadata (`metadataBase` from `NEXT_PUBLIC_APP_URL`), generated OG image, `sitemap.xml`, `robots.txt` (blocks /admin, /portal, /api). GA4 + Meta Pixel load from `NEXT_PUBLIC_GA4_ID` / `NEXT_PUBLIC_META_PIXEL_ID` only after cookie consent; no IDs = no banner, no scripts. Verified with a test-ID build (`E2E_ANALYTICS=1`).
 - [ ] Real screenshots and links for Verity, Greater Place, Donquixote, Stereolinkz, OrthoRoyal
+  - 2026-12-04 — Done for Verity, Donquixote, Stereolinkz, OrthoRoyal (copy + link) and new BopStore card (1600×1000 WebP via next/image). Still waiting on the owner for:
+    - Hero stat number (`[NUMBER]+` TODO in `content.ts`)
+    - Footer Instagram and WhatsApp links (TODO in `content.ts` / `Footer.tsx`)
+  - 2026-12-05 — Greater Place: real screenshot (WebP), nonprofit copy and tags; placeholder SVG removed.
 
 ## Phase 1b — Business setup tools (name, CAC, SCUML, logo)
 
