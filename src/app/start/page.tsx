@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { NameCheckTool } from "@/components/start/NameCheckTool";
+import { SetupHeader } from "@/components/start/SetupHeader";
 
 export const metadata: Metadata = {
   title: "Check your business name and SCUML",
@@ -11,11 +12,14 @@ export const metadata: Metadata = {
 
 export default function StartPage() {
   return (
-    <main
-      id="main"
-      className="mx-auto flex max-w-[1248px] flex-wrap items-start gap-6 px-6 py-8"
-    >
-      <NameCheckTool />
-    </main>
+    <>
+      <SetupHeader current={1} />
+      <main
+        id="main"
+        className="mx-auto flex max-w-[1248px] flex-wrap items-start gap-6 px-6 py-8"
+      >
+        <NameCheckTool />
+      </main>
+    </>
   );
 }

@@ -42,6 +42,8 @@ model User {
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
   nameCheckOverrides NameCheck[]
+  updatedPrices      ServicePrice[]
+  auditLogs          AuditLog[]
 }
 
 model Client {
@@ -60,6 +62,7 @@ model Client {
   aiDrafts     AiDraft[]
   createdAt    DateTime           @default(now())
   updatedAt    DateTime           @updatedAt
+  auditLogs    AuditLog[]
 }
 
 model ClientMembership {
@@ -135,6 +138,7 @@ model ScumlCategory {
   updatedAt   DateTime            @updatedAt
   matches     NameCheck[]         @relation("ScumlMatch")
   overrides   NameCheck[]         @relation("ScumlOverride")
+  orders      Order[]
 }
 
 enum RestrictedWordStatus {
@@ -167,7 +171,7 @@ enum ScumlDecision {
 
 /// One "Check both names" on /start, kept so the lawyer can review it.
 model NameCheck {
-  id              String         @id @default(cuid())
+  id              String         @id @default(uuid(4))
   /// What the business does, as typed: the lawyer needs it to judge SCUML.
   description     String
   businessType    BusinessType
@@ -191,6 +195,7 @@ model NameCheck {
   lawyerOverrideAt         DateTime?
 
   createdAt DateTime @default(now())
+  orders    Order[]
 
   @@index([createdAt])
 }
@@ -249,4 +254,109 @@ model RateLimitEvent {
   createdAt DateTime @default(now())
 
   @@index([bucket, ipHash, createdAt])
+}
+
+/// What we sell on /start/order. OWNER edits these in /admin/settings/prices.
+model ServicePrice {
+  id              String   @id @default(cuid())
+  /// One of SERVICE_KEYS in lib/service-catalog.
+  key             String   @unique
+  label           String
+  description     String
+  /// All-in: includes CAC's own fees.
+  priceKobo       Int
+  active          Boolean  @default(true)
+  /// For part payments later. Unused.
+  depositPercent  Int?
+  sortOrder       Int
+  /// Null = still our placeholder; live payments refuse those.
+  updatedByUserId String?
+  updatedBy       User?    @relation(fields: [updatedByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  IN_PROGRESS
+  NAME_APPROVED
+  NAME_REJECTED
+  FILED
+  COMPLETED
+  REFUNDED
+  CANCELLED
+}
+
+/// A business setup order. No account: the customer is known by email.
+model Order {
+  /// Random, because it is the only key to the public order page.
+  id              String         @id @default(uuid(4))
+  /// Shown as GL-0001 (formatOrderNumber).
+  number          Int            @unique @default(autoincrement())
+  customerName    String
+  customerEmail   String
+  /// E.164.
+  customerPhone   String
+  firstName       String
+  backupName      String
+  businessType    BusinessType
+  description     String
+  scumlCategoryId String?
+  scumlCategory   ScumlCategory? @relation(fields: [scumlCategoryId], references: [id], onDelete: SetNull)
+  /// [{ key, label, priceKobo }] as sold; later price edits don't change it.
+  items           Json
+  totalKobo       Int
+  status          OrderStatus    @default(PENDING_PAYMENT)
+  nameCheckId     String?
+  nameCheck       NameCheck?     @relation(fields: [nameCheckId], references: [id], onDelete: SetNull)
+  termsVersion    String
+  termsAcceptedAt DateTime
+  receiptSentAt   DateTime?
+  ownerNotifiedAt DateTime?
+  payments        Payment[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([customerEmail])
+  @@index([status, createdAt])
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  /// Paid, but not the order total or not in naira: needs a person.
+  MISMATCH
+}
+
+model Payment {
+  id         String        @id @default(cuid())
+  orderId    String
+  order      Order         @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  provider   String        @default("paystack")
+  reference  String        @unique
+  amountKobo Int
+  status     PaymentStatus @default(PENDING)
+  paidAt     DateTime?
+  /// The webhook event, without the reusable card authorization.
+  raw        Json?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([orderId])
+}
+
+/// Who changed what.
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  actor       User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  clientId    String?
+  client      Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  action      String
+  detail      Json
+  createdAt   DateTime @default(now())
+
+  @@index([action, createdAt])
 }

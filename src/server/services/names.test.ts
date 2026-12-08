@@ -40,7 +40,7 @@ beforeEach(() => {
       status: "PENDING_LAWYER_APPROVAL",
     },
   ]);
-  db.nameCheck.create.mockResolvedValue({});
+  db.nameCheck.create.mockResolvedValue({ id: "check_1" });
 });
 
 describe("runNameCheck", () => {
@@ -66,7 +66,9 @@ describe("runNameCheck", () => {
         scumlCategoryId: "cat_1",
         scumlBasedOn: "apartments",
       },
+      select: { id: true },
     });
+    expect(report.checkId).toBe("check_1");
   });
 
   it("saves a null match, with no card, when no category fits", async () => {
@@ -85,5 +87,6 @@ describe("runNameCheck", () => {
     db.nameCheck.create.mockRejectedValue(new Error("db down"));
     const report = await runNameCheck(input, "10.0.0.1");
     expect(report.first.verdict).toBe("rules-passed");
+    expect(report.checkId).toBeNull();
   });
 });

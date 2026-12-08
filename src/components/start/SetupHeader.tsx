@@ -15,7 +15,10 @@ export function SetupHeader({ current }: { current: number }) {
   return (
     <header className="border-b border-border bg-white">
       <div className="mx-auto flex max-w-[1248px] flex-wrap items-center justify-between gap-3.5 px-6 py-3.5">
-        <Link href="/" className="flex items-center gap-2.5 text-ink no-underline">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 text-ink no-underline"
+        >
           <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
             <rect width="32" height="32" rx="9" fill="#0F1B14" />
             <path
@@ -36,11 +39,14 @@ export function SetupHeader({ current }: { current: number }) {
           <ol className="flex flex-wrap gap-1.5">
             {STEPS.map((step) => {
               const active = step.n === current;
+              const done = step.n < current;
               const className = cn(
                 "flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold no-underline",
                 active
                   ? "border-ink bg-ink text-white"
-                  : "border-border bg-white text-muted-foreground",
+                  : done
+                    ? "border-border bg-green-soft text-green-dark"
+                    : "border-border bg-white text-muted-foreground",
               );
               const badge = (
                 <span
@@ -49,7 +55,14 @@ export function SetupHeader({ current }: { current: number }) {
                     active ? "bg-lime text-ink" : "text-ink",
                   )}
                 >
-                  {step.n}
+                  {done ? (
+                    <>
+                      <span aria-hidden="true">✓</span>
+                      <span className="sr-only">Done:</span>
+                    </>
+                  ) : (
+                    step.n
+                  )}
                 </span>
               );
               return (
@@ -65,7 +78,10 @@ export function SetupHeader({ current }: { current: number }) {
                     </Link>
                   ) : (
                     // Later steps unlock as their pages ship.
-                    <span className={className}>
+                    <span
+                      aria-current={active ? "step" : undefined}
+                      className={className}
+                    >
                       {badge}
                       {step.label}
                     </span>

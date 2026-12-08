@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 
 import type { AuditRequest, PrismaClient } from "@/generated/prisma/client";
+import { escapeHtml } from "@/lib/escape-html";
 import type { AuditRequestInput } from "@/lib/validation/audit-request";
 import { RateLimitedError } from "@/server/errors";
 
@@ -61,15 +62,6 @@ export async function createAuditRequest(
   });
   await deps.enqueueEmail(created.id);
   return { status: "created", id: created.id };
-}
-
-function escapeHtml(value: string) {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 const lagosTime = new Intl.DateTimeFormat("en-GB", {

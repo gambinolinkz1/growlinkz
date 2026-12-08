@@ -73,11 +73,14 @@ test("checks two names against the rules and shows a matched SCUML card", async 
   await expect(
     results.getByText("Pre-check only — confirmed by CAC / our lawyer."),
   ).toHaveCount(3);
-  // Until /start/order exists, registering opens WhatsApp with the names.
-  const register = results.getByRole("link", { name: "Register it with us →" });
-  await expect(register).toHaveAttribute("href", /^https:\/\/wa\.me\//);
+  await expect(
+    results.getByRole("link", { name: "Register it with us →" }),
+  ).toHaveAttribute("href", /^\/start\/order\?check=[\w-]+$/);
+  // WhatsApp stays as the second way to order, with the names filled in.
+  const whatsapp = results.getByRole("link", { name: /Or order on WhatsApp/ });
+  await expect(whatsapp).toHaveAttribute("href", /^https:\/\/wa\.me\//);
   const text = new URL(
-    (await register.getAttribute("href")) ?? "",
+    (await whatsapp.getAttribute("href")) ?? "",
   ).searchParams.get("text");
   expect(text).toContain("First choice: Crestgate Homes Limited");
   expect(text).toContain("Backup name: Federal Homes Limited");

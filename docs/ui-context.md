@@ -84,6 +84,7 @@ Note: in Tailwind, `text-muted` resolves to shadcn's `--muted` (`#EEF0EA`); use 
 | Admin · Leads | `/admin/leads` |
 | Admin · Reports | `/admin/reports` |
 | Admin · Team & settings | `/admin/settings` |
+| Admin · Prices (OWNER only, not in the canvas) | `/admin/settings/prices` |
 | Admin · Service orders (lawyer's only screen) | `/admin/orders` (not yet designed) |
 | Setup · Name & SCUML check | `/start` |
 | Setup · Order & pay | `/start/order` |
@@ -96,7 +97,7 @@ Note: in Tailwind, `text-muted` resolves to shadcn's `--muted` (`#EEF0EA`); use 
 - Result verdict pills: "Looks clear" (green-soft), "Risky" (amber), "Taken" (red-soft).
 - SCUML card: shown only when a `ScumlCategory` matches; otherwise no card and no "not required" message. Dark `ink` panel, lime label "SCUML CHECK", no pill. Copy: "Your business is likely to need a SCUML certificate (category: <name>). Banks ask for it to open a business account. SCUML is free; we handle the filing." Then the guidance label.
 - Name result cards: pill is "Follows naming rules" or "Needs attention" ("Similar names exist" / "Taken" only with a real CAC lookup). Never "Available" or "Looks clear". Each has "Copy name" and "Search CAC yourself" (new tab).
-- Price breakdown: dark panel, one line per fee, lime total, Paystack button. Trust list with green ticks beside it.
+- Price breakdown: dark panel, one line per service (CAC’s fees are inside the price, no separate line), lime total, Paystack button. Trust list with green ticks beside it.
 - Tracker: vertical step line (done = green dot with tick, now = lime dot, next = outline).
 - Logo and card previews use the customer's palette, not Growlinkz colours. Extra fonts for logos only: Montserrat, DM Serif Display, Sora.
 

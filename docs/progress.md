@@ -54,7 +54,9 @@ Current phase: **Phase 1**
   - Domains use free RDAP. On 2026-12-08 the `.ng` registry's RDAP server returned 502 for every name, so `.com.ng` shows "couldn't check" and each check takes about 5 s until it recovers.
 - [x] 2026-12-08 — SCUML categories replaced: 19 from the SCUML Regulations 2013 and 2 from Kuda, all pending lawyer review, with `source` and `active`
   - Inserted by migration `replace_scuml_categories`; old placeholder rows are switched off, lawyer-approved rows are untouched. `requirement` and `reason` are unused: drop them in a later migration.
-- [ ] Setup · Order & pay (`/start/order`): add-ons, price breakdown, lawyer profile + CAC accredited agent link, name guarantee, Paystack
+- [x] 2026-12-08 — Setup · Order & pay (`/start/order`): services, price breakdown, terms, Paystack, webhook, receipt and owner emails, success page, placeholder order page
+  - OWNER edits prices at `/admin/settings/prices`, with a change log. Tested against a stand-in for Paystack; **not yet with real Paystack test keys**.
+- [ ] Order & pay: lawyer profile + CAC accredited agent link, and a real customer review (the design has placeholders; needs the owner)
 - [ ] Setup · Registration tracker (`/start/orders/[id]`): steps, secure document upload, WhatsApp updates, final certificates download, "check on CAC" guide
 - [ ] Setup · Logo builder (`/start/logo`): brand form, vector logo ideas (business name set in real fonts), palettes, business card + Instagram previews, paid brand kit
 - [ ] Setup · Business card creator (`/start/cards`): details form, 4 suggested layouts from the chosen logo + palette, front/back preview, optional QR code (WhatsApp chat, save contact as vCard, website or Instagram; front or back; generated with a QR library and test-scanned before print), finish + quantity, print-ready PDF with 3 mm bleed, print order
@@ -132,6 +134,10 @@ Current phase: **Phase 1**
 
 ## Decisions
 
+- 2026-12-08 — Paystack uses redirect checkout, so only `PAYSTACK_SECRET_KEY` is needed (no public key). Only the signed webhook marks an order paid.
+- 2026-12-08 — `Order` + `Payment` replace the planned `ServiceOrder`. Every order has exactly one CAC registration; incorporated trustees have no listed price and order on WhatsApp (supersedes the 2026-12-05 WhatsApp-only decision).
+- 2026-12-08 — Placeholder prices ship in the migration. Live keys only sell prices the OWNER has saved. The refund policy text is in `src/config/order-terms.ts`; each order stores the version accepted.
+- 2026-12-08 — In Codespaces development only, Server Actions accept the origin `localhost:3000`, because the Codespaces proxy rewrites it.
 - 2026-12-08 — No server-side search of search.cac.gov.ng: it sits behind a Cloudflare challenge and we don't work around it. Names get our rules check, then the lawyer confirms with CAC. Visitors can search CAC themselves.
 - 2026-12-08 — SCUML is rules-only again (supersedes the 2026-12-05 AI classifier decision). No match = no card; the null result is still saved on `NameCheck`. An empty category table is reported to Sentry.
 - 2026-12-08 — AI on `/start` is limited to name ideas: 3 requests/hour per IP hash, 30-day cache, `AI_DAILY_LIMIT` (200). The fallback is a message, not rule-based ideas (as decided 2026-12-05).
@@ -159,6 +165,7 @@ Current phase: **Phase 1**
 
 ## Blockers / needs the human
 
+- Order & pay: set `PAYSTACK_SECRET_KEY` (test key) on Vercel and in `.env.local`; set the webhook URL `https://<site>/api/paystack/webhook` in Paystack; save real prices at `/admin/settings/prices`. Customer receipts need a verified Resend domain and `AUDIT_FROM_EMAIL`. Lawyer to confirm the refund wording.
 - `.env.test`: Neon rejects the password on both URLs (2026-12-08). Paste fresh URLs for the test branch, then `pnpm test:db:migrate && pnpm test:db:seed`.
 - Preview database: run `prisma migrate deploy` by hand, or name checks on previews fail. Dev: `pnpm db:migrate`.
 - Vercel (Preview + Production): set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` (and `IP_HASH_SECRET` if not set), and `NEXT_PUBLIC_WHATSAPP_NUMBER` (digits, country code first). `ANTHROPIC_API_KEY` only when switching to Anthropic. Production needs `DIRECT_URL` at build time for `prisma migrate deploy`.

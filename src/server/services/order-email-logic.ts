@@ -1,0 +1,117 @@
+import { z } from "zod";
+
+import { ORDER_TERMS } from "@/config/order-terms";
+import type { Order, PrismaClient } from "@/generated/prisma/client";
+import { escapeHtml } from "@/lib/escape-html";
+import { formatNaira } from "@/lib/money";
+import { formatOrderNumber } from "@/lib/service-catalog";
+import type { Email } from "@/server/integrations/resend/send-email";
+
+import { BUSINESS_TYPES } from "./names-logic";
+
+/** Order.items as saved. */
+export const orderItemsSchema = z.array(
+  z.object({ key: z.string(), label: z.string(), priceKobo: z.number().int() }),
+);
+
+type Content = Pick<Email, "subject" | "text" | "html">;
+type Row = [label: string, value: string];
+
+function render(subject: string, intro: string, rows: Row[], outro: string[]) {
+  const text = [
+    intro,
+    "",
+    ...rows.map(([label, value]) => `${label}: ${value}`),
+    "",
+    ...outro,
+  ].join("\n");
+  const html = [
+    `<p>${escapeHtml(intro)}</p>`,
+    `<table cellpadding="4">`,
+    ...rows.map(
+      ([label, value]) =>
+        `<tr><td><strong>${escapeHtml(label)}</strong></td><td>${escapeHtml(value)}</td></tr>`,
+    ),
+    "</table>",
+    ...outro.map((line) => `<p>${escapeHtml(line)}</p>`),
+  ].join("\n");
+  return { subject, text, html };
+}
+
+function orderRows(order: Order): Row[] {
+  return [
+    ["First choice", order.firstName],
+    ["Backup name", order.backupName],
+    ["Business type", BUSINESS_TYPES[order.businessType]],
+    ...orderItemsSchema
+      .parse(order.items)
+      .map((item): Row => [item.label, formatNaira(item.priceKobo)]),
+    ["Total paid", formatNaira(order.totalKobo)],
+  ];
+}
+
+export function buildReceipt(order: Order, orderUrl: string): Content {
+  const number = formatOrderNumber(order.number);
+  return render(
+    `Receipt for order ${number}`,
+    `Hi ${order.customerName}, thanks for your payment. Your order number is ${number}.`,
+    orderRows(order),
+    [
+      `Your order page: ${orderUrl}`,
+      "We’ll contact you about the documents we need.",
+      `Refund policy: ${ORDER_TERMS.refundPolicy}`,
+    ],
+  );
+}
+
+export function buildOwnerNotice(order: Order): Content {
+  const number = formatOrderNumber(order.number);
+  return render(
+    `New paid order ${number}: ${formatNaira(order.totalKobo)}`,
+    `${order.customerName} just paid for order ${number}.`,
+    [
+      ["Email", order.customerEmail],
+      ["Phone", order.customerPhone],
+      ["What they do", order.description],
+      ...orderRows(order),
+    ],
+    [],
+  );
+}
+
+export type OrderEmailDeps = {
+  db: { order: Pick<PrismaClient["order"], "findUnique" | "update"> };
+  now: () => Date;
+  from: string;
+  ownerEmails: string[];
+  orderUrl: (orderId: string) => string;
+  send: (email: Email) => Promise<unknown>;
+};
+
+/** Sends one of the two emails once; a repeat after success does nothing. */
+export async function sendOrderEmail(
+  deps: OrderEmailDeps,
+  orderId: string,
+  kind: "receipt" | "owner",
+): Promise<"sent" | "already-sent" | "missing"> {
+  const order = await deps.db.order.findUnique({ where: { id: orderId } });
+  if (!order) return "missing";
+  const sentField = kind === "receipt" ? "receiptSentAt" : "ownerNotifiedAt";
+  if (order[sentField]) return "already-sent";
+
+  const to = kind === "receipt" ? [order.customerEmail] : deps.ownerEmails;
+  if (to.length === 0) throw new Error("OWNER_EMAILS is not set");
+  await deps.send({
+    from: deps.from,
+    to,
+    ...(kind === "receipt"
+      ? buildReceipt(order, deps.orderUrl(order.id))
+      : buildOwnerNotice(order)),
+    idempotencyKey: `order-${kind}/${order.id}`,
+  });
+  await deps.db.order.update({
+    where: { id: order.id },
+    data: { [sentField]: deps.now() },
+  });
+  return "sent";
+}

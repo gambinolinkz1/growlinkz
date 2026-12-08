@@ -1,0 +1,80 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { ORDER_TERMS } from "@/config/order-terms";
+import type { Order } from "@/generated/prisma/client";
+
+import {
+  buildReceipt,
+  sendOrderEmail,
+  type OrderEmailDeps,
+} from "./order-email-logic";
+
+const order = {
+  id: "order_1",
+  number: 7,
+  customerName: "Ada <b>Obi</b>",
+  customerEmail: "ada@example.com",
+  customerPhone: "08031234567",
+  firstName: "Sweetcrumb Bakes",
+  backupName: "Crumbly Bakes",
+  businessType: "BUSINESS_NAME",
+  description: "We bake cakes",
+  items: [{ key: "SCUML", label: "SCUML filing", priceKobo: 2_500_000 }],
+  totalKobo: 2_500_000,
+  receiptSentAt: null,
+  ownerNotifiedAt: null,
+} as unknown as Order;
+
+const send = vi.fn();
+const update = vi.fn();
+const deps = (found: Order | null, ownerEmails = ["owner@example.com"]) =>
+  ({
+    db: { order: { findUnique: async () => found, update } },
+    now: () => new Date(0),
+    from: "Growlinkz <hi@example.com>",
+    ownerEmails,
+    orderUrl: (id: string) => `https://growlinkz.test/start/orders/${id}`,
+    send,
+  }) as unknown as OrderEmailDeps;
+
+beforeEach(() => vi.resetAllMocks());
+
+it("builds a receipt with the number, total, link and refund policy", () => {
+  const email = buildReceipt(order, "https://growlinkz.test/o/1");
+  expect(email.subject).toBe("Receipt for order GL-0007");
+  expect(email.text).toContain("Total paid: ₦25,000");
+  expect(email.text).toContain("https://growlinkz.test/o/1");
+  expect(email.text).toContain(ORDER_TERMS.refundPolicy);
+  expect(email.html).toContain("Ada &lt;b&gt;Obi&lt;/b&gt;");
+});
+
+describe("sendOrderEmail", () => {
+  it("sends the receipt to the customer and the notice to the owners", async () => {
+    await sendOrderEmail(deps(order), "order_1", "receipt");
+    await sendOrderEmail(deps(order), "order_1", "owner");
+    expect(send.mock.calls.map(([email]) => email.to)).toEqual([
+      ["ada@example.com"],
+      ["owner@example.com"],
+    ]);
+    expect(update).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't send twice", async () => {
+    const sent = { ...order, receiptSentAt: new Date() };
+    await expect(
+      sendOrderEmail(deps(sent), "order_1", "receipt"),
+    ).resolves.toBe("already-sent");
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("fails, so it is retried, if sending fails or no owner is set", async () => {
+    await expect(
+      sendOrderEmail(deps(order, []), "order_1", "owner"),
+    ).rejects.toThrow("OWNER_EMAILS");
+    send.mockRejectedValue(new Error("down"));
+    await expect(
+      sendOrderEmail(deps(order), "order_1", "receipt"),
+    ).rejects.toThrow("down");
+    expect(update).not.toHaveBeenCalled();
+  });
+});

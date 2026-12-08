@@ -31,6 +31,7 @@ export function NameCheckResults({
               first={result.report.first.name}
               backup={result.report.backup.name}
               type={checkedType}
+              checkId={result.report.checkId}
               withScuml={result.report.scuml !== null}
             />
           </>
