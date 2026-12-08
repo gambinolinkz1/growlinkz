@@ -36,3 +36,11 @@ export class IntegrationError extends Error {
     this.name = "IntegrationError";
   }
 }
+
+/** A dependency we rely on (AI, a provider) can't serve this request now. */
+export class ServiceUnavailableError extends Error {
+  constructor(message = "Service unavailable") {
+    super(message);
+    this.name = "ServiceUnavailableError";
+  }
+}

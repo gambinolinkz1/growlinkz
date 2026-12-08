@@ -4,6 +4,7 @@ import * as Sentry from "@sentry/nextjs";
 import { headers } from "next/headers";
 import { z } from "zod";
 
+import { clientIp } from "@/lib/client-ip";
 import { auditRequestSchema } from "@/lib/validation/audit-request";
 import { RateLimitedError } from "@/server/errors";
 import { submitAuditRequest } from "@/server/services/audit-requests";
@@ -17,11 +18,6 @@ export type AuditFormState =
       fieldErrors?: { business?: string[]; whatsapp?: string[] };
       values?: { business: string; whatsapp: string };
     };
-
-function clientIp(headerList: Headers) {
-  const forwarded = headerList.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || headerList.get("x-real-ip") || "unknown";
-}
 
 export async function requestAudit(
   _previous: AuditFormState,
