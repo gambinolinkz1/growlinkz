@@ -56,6 +56,7 @@ Current phase: **Phase 1**
   - Inserted by migration `replace_scuml_categories`; old placeholder rows are switched off, lawyer-approved rows are untouched. `requirement` and `reason` are unused: drop them in a later migration.
 - [x] 2026-12-08 — Setup · Order & pay (`/start/order`): services, price breakdown, terms, Paystack, webhook, receipt and owner emails, success page, placeholder order page
   - OWNER edits prices at `/admin/settings/prices`, with a change log. Tested against a stand-in for Paystack; **not yet with real Paystack test keys**.
+- [x] 2026-12-08 — Animated payment confirmation (`/start/order/success`): confirming, paid, still confirming after 60s, failed or cancelled with “Try payment again”. CSS animations plus `canvas-confetti`, loaded only when used.
 - [ ] Order & pay: lawyer profile + CAC accredited agent link, and a real customer review (the design has placeholders; needs the owner)
 - [ ] Setup · Registration tracker (`/start/orders/[id]`): steps, secure document upload, WhatsApp updates, final certificates download, "check on CAC" guide
 - [ ] Setup · Logo builder (`/start/logo`): brand form, vector logo ideas (business name set in real fonts), palettes, business card + Instagram previews, paid brand kit
@@ -134,6 +135,7 @@ Current phase: **Phase 1**
 
 ## Decisions
 
+- 2026-12-08 — The payment page stays at `/start/order/success?reference=…`, not `/start/order/[number]`: order numbers are guessable, references aren't. Only Paystack's `failed` and `abandoned` count as failed; any other answer keeps confirming, so nobody who may have paid is told to pay again.
 - 2026-12-08 — Paystack uses redirect checkout, so only `PAYSTACK_SECRET_KEY` is needed (no public key). Only the signed webhook marks an order paid.
 - 2026-12-08 — `Order` + `Payment` replace the planned `ServiceOrder`. Every order has exactly one CAC registration; incorporated trustees have no listed price and order on WhatsApp (supersedes the 2026-12-05 WhatsApp-only decision).
 - 2026-12-08 — Placeholder prices ship in the migration. Live keys only sell prices the OWNER has saved. The refund policy text is in `src/config/order-terms.ts`; each order stores the version accepted.

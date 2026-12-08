@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { ORDER_TERMS } from "@/config/order-terms";
 import { inngest } from "@/inngest/client";
+import { paymentState } from "@/lib/payment-state";
 import { formatOrderNumber, priceOrder } from "@/lib/service-catalog";
 import type { OrderInput } from "@/lib/validation/order";
 import { db } from "@/server/db";
@@ -14,6 +15,7 @@ import { ValidationError } from "@/server/errors";
 import { paystackMode } from "@/server/integrations/paystack/config";
 import { initializeTransaction } from "@/server/integrations/paystack/initialize-transaction";
 import { isPaystackSignatureValid } from "@/server/integrations/paystack/signature";
+import { isPaymentUnsuccessful } from "@/server/integrations/paystack/verify-transaction";
 import { hashClientIp } from "@/server/services/ip-hash";
 import {
   handlePaystackWebhook,
@@ -114,12 +116,17 @@ export async function placeOrder(
     select: { number: true },
   });
 
+  const returnUrl = new URL("/start/order/success", context.origin);
+  const cancelUrl = new URL(returnUrl);
+  cancelUrl.searchParams.set("reference", reference);
   try {
     return await initializeTransaction({
       email: input.email,
       amountKobo: priced.totalKobo,
       reference,
-      callbackUrl: new URL("/start/order/success", context.origin).href,
+      // Paystack adds the reference to this one itself.
+      callbackUrl: returnUrl.href,
+      cancelUrl: cancelUrl.href,
       orderNumber: formatOrderNumber(order.number),
     });
   } catch (error) {
@@ -133,16 +140,43 @@ export async function placeOrder(
   }
 }
 
-/** For the page Paystack returns to. The reference is unguessable. */
-export async function getOrderByReference(reference: string) {
-  const payment = await db.payment.findUnique({
+async function findPayment(reference: string) {
+  return db.payment.findUnique({
     where: { reference },
     select: {
       status: true,
-      order: { select: { id: true, number: true, nameCheckId: true } },
+      order: {
+        select: {
+          id: true,
+          number: true,
+          status: true,
+          totalKobo: true,
+          nameCheckId: true,
+        },
+      },
     },
   });
-  return payment && { ...payment.order, paymentStatus: payment.status };
+}
+
+/** For polling: our database only, which the signed webhook updates. */
+export async function getPaymentState(reference: string) {
+  const payment = await findPayment(reference);
+  return payment && paymentState(payment.status, payment.order.status);
+}
+
+/** For the page Paystack returns to. The reference is unguessable. */
+export async function getOrderConfirmation(reference: string) {
+  const payment = await findPayment(reference);
+  if (!payment) return null;
+  const state = paymentState(payment.status, payment.order.status);
+  return {
+    ...payment.order,
+    // Paystack sends no webhook for a cancelled checkout, so ask once.
+    state:
+      state === "confirming" && (await isPaymentUnsuccessful(reference))
+        ? ("failed" as const)
+        : state,
+  };
 }
 
 /** Public order page: no contact details. The id is unguessable. */
