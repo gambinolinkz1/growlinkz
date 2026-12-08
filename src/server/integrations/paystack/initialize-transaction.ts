@@ -20,6 +20,8 @@ export async function initializeTransaction(
     amountKobo: number;
     reference: string;
     callbackUrl: string;
+    /** Where Paystack's own Cancel button goes. */
+    cancelUrl: string;
     orderNumber: string;
   },
   secretKey = process.env.PAYSTACK_SECRET_KEY,
@@ -42,7 +44,10 @@ export async function initializeTransaction(
         currency: "NGN",
         reference: payment.reference,
         callback_url: payment.callbackUrl,
-        metadata: { orderNumber: payment.orderNumber },
+        metadata: {
+          orderNumber: payment.orderNumber,
+          cancel_action: payment.cancelUrl,
+        },
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

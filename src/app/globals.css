@@ -51,6 +51,10 @@
   --animate-marquee: gl-marquee 28s linear infinite;
   --animate-fade-up: gl-in 0.5s ease both;
   --animate-ping-ring: gl-pulse 1.6s infinite;
+  --animate-soft-ring: gl-soft-ring 2s ease-out infinite;
+  --animate-spring-in: gl-spring-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-expand: gl-expand 0.5s ease-out both;
+  --animate-draw: gl-draw 0.5s ease-out both;
 
   @keyframes gl-float {
     0%,
@@ -85,6 +89,43 @@
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+  @keyframes gl-soft-ring {
+    from {
+      opacity: 0.8;
+      transform: scale(0.75);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.25);
+    }
+  }
+  @keyframes gl-spring-in {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes gl-expand {
+    from {
+      grid-template-rows: 0fr;
+    }
+    to {
+      grid-template-rows: 1fr;
+    }
+  }
+  /* For a path with pathLength="1" and stroke-dasharray="1.1". */
+  @keyframes gl-draw {
+    from {
+      stroke-dashoffset: 1.1;
+    }
+    to {
+      stroke-dashoffset: 0;
     }
   }
   @keyframes gl-pulse {
@@ -238,6 +279,7 @@
   *,
   ::before,
   ::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

@@ -1,0 +1,103 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, type ReactNode } from "react";
+
+import { formatNaira } from "@/lib/money";
+
+import { celebrate } from "./celebrate";
+import { ConfirmationCard, confirmationTitle } from "./ConfirmationCard";
+import { CopyOrderNumber } from "./CopyOrderNumber";
+import { NextSteps } from "./NextSteps";
+import { primaryLink } from "./OrderMessage";
+
+/** Circle 0–500ms, tick 350–850ms, then the text. CSS only: plays on mount. */
+export function PaidCard({
+  orderId,
+  number,
+  totalKobo,
+  whatsapp,
+}: {
+  orderId: string;
+  number: string;
+  totalKobo: number;
+  whatsapp: ReactNode;
+}) {
+  const circle = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (circle.current) void celebrate(circle.current, orderId);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [orderId]);
+
+  return (
+    <ConfirmationCard
+      icon={
+        <span
+          ref={circle}
+          className="grid size-20 animate-spring-in place-items-center rounded-full bg-green"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            className="size-11 fill-none stroke-white"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path
+              d="M5.5 12.5l4.2 4.2L18.5 8"
+              pathLength="1"
+              strokeDasharray="1.1"
+              className="animate-draw"
+              style={{ animationDelay: "350ms" }}
+            />
+          </svg>
+        </span>
+      }
+    >
+      <h1
+        className={`${confirmationTitle} animate-fade-up`}
+        style={{ animationDelay: "600ms" }}
+      >
+        Payment received
+      </h1>
+      <p
+        className="animate-fade-up font-heading text-[30px] leading-none font-bold text-green"
+        style={{ animationDelay: "700ms" }}
+      >
+        {formatNaira(totalKobo)}
+      </p>
+      <div className="animate-fade-up" style={{ animationDelay: "800ms" }}>
+        <CopyOrderNumber number={number} />
+      </div>
+      {/* Opens smoothly from the shorter "Confirming" card. */}
+      <div className="-mx-1 grid animate-expand self-stretch">
+        <div className="flex min-h-0 flex-col items-center gap-3 overflow-hidden p-1">
+          <p
+            className="mb-3 animate-fade-up text-sm text-ink-3"
+            style={{ animationDelay: "900ms" }}
+          >
+            We’re emailing your receipt, and we’ll contact you about the
+            documents we need.
+          </p>
+          <NextSteps startMs={1000} />
+          <div
+            className="mt-4 flex w-full animate-fade-up flex-col items-center gap-2"
+            style={{ animationDelay: "1000ms" }}
+          >
+            <Link
+              href={`/start/orders/${orderId}`}
+              className={`${primaryLink} w-full justify-center`}
+            >
+              Track your order
+            </Link>
+            {whatsapp}
+          </div>
+        </div>
+      </div>
+    </ConfirmationCard>
+  );
+}

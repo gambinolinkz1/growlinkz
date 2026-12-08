@@ -98,6 +98,7 @@ Note: in Tailwind, `text-muted` resolves to shadcn's `--muted` (`#EEF0EA`); use 
 - SCUML card: shown only when a `ScumlCategory` matches; otherwise no card and no "not required" message. Dark `ink` panel, lime label "SCUML CHECK", no pill. Copy: "Your business is likely to need a SCUML certificate (category: <name>). Banks ask for it to open a business account. SCUML is free; we handle the filing." Then the guidance label.
 - Name result cards: pill is "Follows naming rules" or "Needs attention" ("Similar names exist" / "Taken" only with a real CAC lookup). Never "Available" or "Looks clear". Each has "Copy name" and "Search CAC yourself" (new tab).
 - Price breakdown: dark panel, one line per service (CAC’s fees are inside the price, no separate line), lime total, Paystack button. Trust list with green ticks beside it.
+- Payment confirmation (`/start/order/success`): one centred card with the icon and heading in the same place in every state. Confirming = pulsing lime ring; paid = green circle, drawn tick, one small green confetti burst, then the details in turn; failed = still amber icon, no shake. Reduced motion shows the end state at once.
 - Tracker: vertical step line (done = green dot with tick, now = lime dot, next = outline).
 - Logo and card previews use the customer's palette, not Growlinkz colours. Extra fonts for logos only: Montserrat, DM Serif Display, Sora.
 

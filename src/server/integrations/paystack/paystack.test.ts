@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { paystackMode } from "./config";
 import { initializeTransaction } from "./initialize-transaction";
 import { isPaystackSignatureValid } from "./signature";
+import { isPaymentUnsuccessful } from "./verify-transaction";
 
 const KEY = "sk_test_unit";
 const sign = (body: string, key = KEY) =>
@@ -46,6 +47,7 @@ describe("initializeTransaction", () => {
     amountKobo: 3_500_000,
     reference: "gl-1",
     callbackUrl: "https://growlinkz.test/start/order/success",
+    cancelUrl: "https://growlinkz.test/start/order/success?reference=gl-1",
     orderNumber: "GL-0001",
   };
 
@@ -64,6 +66,7 @@ describe("initializeTransaction", () => {
       amount: 3_500_000,
       currency: "NGN",
       reference: "gl-1",
+      metadata: { cancel_action: payment.cancelUrl },
     });
   });
 
@@ -79,5 +82,32 @@ describe("initializeTransaction", () => {
     ).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(Error);
     expect(String(error)).not.toContain(KEY);
+  });
+});
+
+describe("isPaymentUnsuccessful", () => {
+  const ask = (response: () => Response) =>
+    isPaymentUnsuccessful("gl-1", KEY, async () => response());
+  const withStatus = (status: string) =>
+    ask(() => Response.json({ status: true, data: { status } }));
+
+  it("is true only when Paystack says failed or abandoned", async () => {
+    await expect(withStatus("failed")).resolves.toBe(true);
+    await expect(withStatus("abandoned")).resolves.toBe(true);
+    await expect(withStatus("success")).resolves.toBe(false);
+    await expect(withStatus("pending")).resolves.toBe(false);
+  });
+
+  it("is false when Paystack can't tell us", async () => {
+    await expect(
+      ask(() => Response.json({ status: false }, { status: 404 })),
+    ).resolves.toBe(false);
+    await expect(ask(() => new Response("<html>"))).resolves.toBe(false);
+    await expect(
+      ask(() => {
+        throw new Error("offline");
+      }),
+    ).resolves.toBe(false);
+    await expect(isPaymentUnsuccessful("gl-1", "")).resolves.toBe(false);
   });
 });
