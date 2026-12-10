@@ -1,0 +1,144 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { db, send } = vi.hoisted(() => ({
+  db: {
+    order: { findUnique: vi.fn() },
+    rateLimitEvent: { count: vi.fn(), create: vi.fn() },
+  },
+  send: vi.fn(),
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("@/server/db", () => ({ db }));
+vi.mock("@/inngest/client", () => ({ inngest: { send } }));
+
+import {
+  getTrackedOrder,
+  requestTrackerLink,
+  TRACKER_LINK_EVENT,
+} from "./order-tracker";
+
+const token = "f".repeat(64);
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubEnv("IP_HASH_SECRET", "test-secret");
+  db.rateLimitEvent.count.mockResolvedValue(0);
+  return () => vi.unstubAllEnvs();
+});
+
+describe("getTrackedOrder", () => {
+  it("doesn't query for something that isn't a token (e.g. an order number)", async () => {
+    for (const guess of [
+      "12",
+      "GL-0012",
+      "8b0c6a64-0a51",
+      "",
+      "x".repeat(200),
+    ]) {
+      await expect(getTrackedOrder(guess)).resolves.toBeNull();
+    }
+    expect(db.order.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("is null for an unknown token", async () => {
+    db.order.findUnique.mockResolvedValue(null);
+    await expect(getTrackedOrder(token)).resolves.toBeNull();
+    expect(db.order.findUnique.mock.calls[0][0].where).toEqual({
+      trackingToken: token,
+    });
+  });
+
+  it("loads public updates only and no contact details", async () => {
+    db.order.findUnique.mockResolvedValue({
+      trackingToken: token,
+      number: 12,
+      status: "DOCUMENTS_NEEDED",
+      firstName: "Crestgate Homes",
+      backupName: "Keystone Homes",
+      firstNameDecision: null,
+      backupNameDecision: null,
+      businessType: "BUSINESS_NAME",
+      items: [
+        { key: "CAC_BUSINESS_NAME", label: "CAC business name", priceKobo: 1 },
+      ],
+      assignedLawyer: { name: "Barr. Ade" },
+      payments: [{ paidAt: new Date("2026-12-04T09:00:00Z") }],
+      updates: [
+        {
+          id: "u1",
+          status: "DOCUMENTS_NEEDED",
+          message: null,
+          createdAt: new Date("2026-12-04T10:00:00Z"),
+        },
+      ],
+      documents: [{ kind: "GOVERNMENT_ID" }],
+    });
+    const order = await getTrackedOrder(token);
+    const { select } = db.order.findUnique.mock.calls[0][0];
+    expect(select.updates.where).toEqual({ public: true });
+    expect(select.documents.where).toEqual({ status: "UPLOADED" });
+    for (const secret of [
+      "customerEmail",
+      "customerPhone",
+      "description",
+      "id",
+    ]) {
+      expect(select).not.toHaveProperty(secret);
+    }
+    expect(order).toMatchObject({
+      lawyerName: "Barr. Ade",
+      documents: [
+        { kind: "GOVERNMENT_ID", uploaded: true },
+        { kind: "PASSPORT_PHOTO", uploaded: false },
+        { kind: "SIGNATURE", uploaded: false },
+      ],
+      uploadsEnabled: false,
+    });
+    expect(order?.timeline?.[1]).toMatchObject({
+      title: "Documents needed",
+      state: "current",
+    });
+  });
+});
+
+describe("requestTrackerLink", () => {
+  const now = new Date("2026-12-10T12:30:00Z");
+  const context = { ip: "10.0.0.1", now };
+  const paidOrder = {
+    id: "order_1",
+    customerEmail: "Ada@Example.com",
+    status: "PAID",
+  };
+
+  it("emails the link when the number and email match a paid order", async () => {
+    db.order.findUnique.mockResolvedValue(paidOrder);
+    await requestTrackerLink({ number: 12, email: "ada@example.com" }, context);
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: TRACKER_LINK_EVENT,
+        data: expect.objectContaining({ orderId: "order_1" }),
+      }),
+    );
+  });
+
+  it("does nothing, silently, for a wrong email, unpaid or missing order", async () => {
+    db.order.findUnique.mockResolvedValueOnce(paidOrder);
+    await requestTrackerLink({ number: 12, email: "eve@example.com" }, context);
+    db.order.findUnique.mockResolvedValueOnce({
+      ...paidOrder,
+      status: "PENDING_PAYMENT",
+    });
+    await requestTrackerLink({ number: 12, email: "ada@example.com" }, context);
+    db.order.findUnique.mockResolvedValueOnce(null);
+    await requestTrackerLink({ number: 99, email: "ada@example.com" }, context);
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("is rate limited per IP", async () => {
+    db.rateLimitEvent.count.mockResolvedValue(5);
+    await expect(
+      requestTrackerLink({ number: 12, email: "ada@example.com" }, context),
+    ).rejects.toMatchObject({ name: "RateLimitedError" });
+    expect(db.order.findUnique).not.toHaveBeenCalled();
+  });
+});

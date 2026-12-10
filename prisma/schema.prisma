@@ -44,6 +44,8 @@ model User {
   nameCheckOverrides NameCheck[]
   updatedPrices      ServicePrice[]
   auditLogs          AuditLog[]
+  assignedOrders     Order[]
+  orderUpdates       OrderUpdate[]
 }
 
 model Client {
@@ -276,50 +278,135 @@ model ServicePrice {
   updatedAt       DateTime @updatedAt
 }
 
+/// In tracker order. NAME_APPROVED and NAME_REJECTED are one step.
 enum OrderStatus {
   PENDING_PAYMENT
   PAID
-  IN_PROGRESS
+  DOCUMENTS_NEEDED
+  LAWYER_REVIEWING
+  NAME_FILED
   NAME_APPROVED
   NAME_REJECTED
-  FILED
+  REGISTRATION_FILED
+  CERTIFICATE_READY
   COMPLETED
   REFUNDED
   CANCELLED
 }
 
+/// CAC's answer on one of the customer's names.
+enum NameDecision {
+  APPROVED
+  REJECTED
+}
+
 /// A business setup order. No account: the customer is known by email.
 model Order {
   /// Random, because it is the only key to the public order page.
-  id              String         @id @default(uuid(4))
+  id                 String          @id @default(uuid(4))
   /// Shown as GL-0001 (formatOrderNumber).
-  number          Int            @unique @default(autoincrement())
-  customerName    String
-  customerEmail   String
+  number             Int             @unique @default(autoincrement())
+  customerName       String
+  customerEmail      String
   /// E.164.
-  customerPhone   String
-  firstName       String
-  backupName      String
-  businessType    BusinessType
-  description     String
-  scumlCategoryId String?
-  scumlCategory   ScumlCategory? @relation(fields: [scumlCategoryId], references: [id], onDelete: SetNull)
+  customerPhone      String
+  firstName          String
+  backupName         String
+  businessType       BusinessType
+  description        String
+  scumlCategoryId    String?
+  scumlCategory      ScumlCategory?  @relation(fields: [scumlCategoryId], references: [id], onDelete: SetNull)
   /// [{ key, label, priceKobo }] as sold; later price edits don't change it.
-  items           Json
-  totalKobo       Int
-  status          OrderStatus    @default(PENDING_PAYMENT)
-  nameCheckId     String?
-  nameCheck       NameCheck?     @relation(fields: [nameCheckId], references: [id], onDelete: SetNull)
-  termsVersion    String
-  termsAcceptedAt DateTime
-  receiptSentAt   DateTime?
-  ownerNotifiedAt DateTime?
-  payments        Payment[]
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
+  items              Json
+  totalKobo          Int
+  status             OrderStatus     @default(PENDING_PAYMENT)
+  nameCheckId        String?
+  nameCheck          NameCheck?      @relation(fields: [nameCheckId], references: [id], onDelete: SetNull)
+  termsVersion       String
+  termsAcceptedAt    DateTime
+  receiptSentAt      DateTime?
+  ownerNotifiedAt    DateTime?
+  /// The only key to the public tracker (/start/track/<token>): 256 random
+  /// bits from Postgres, so rows inserted anywhere get one.
+  trackingToken      String          @unique @default(dbgenerated("replace(((gen_random_uuid())::text || (gen_random_uuid())::text), '-'::text, ''::text)"))
+  /// CAC's answer on each name. A rejected first choice switches the order
+  /// to the backup name (activeName in lib/order-status).
+  firstNameDecision  NameDecision?
+  backupNameDecision NameDecision?
+  /// The LAWYER handling it; only they (and the OWNER) see the order.
+  assignedLawyerId   String?
+  assignedLawyer     User?           @relation(fields: [assignedLawyerId], references: [id], onDelete: SetNull)
+  payments           Payment[]
+  documents          OrderDocument[]
+  updates            OrderUpdate[]
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
 
   @@index([customerEmail])
   @@index([status, createdAt])
+  @@index([assignedLawyerId, createdAt])
+}
+
+enum OrderDocumentKind {
+  GOVERNMENT_ID
+  PASSPORT_PHOTO
+  SIGNATURE
+  PROOF_OF_ADDRESS
+}
+
+enum OrderDocumentStatus {
+  /// Upload URL handed out; the file may never arrive.
+  PENDING
+  /// In R2 and checked (size, type).
+  UPLOADED
+}
+
+/// A customer document in the private R2 bucket. Never a public URL: the
+/// OWNER and the assigned lawyer open it through a 5-minute signed link.
+model OrderDocument {
+  id          String              @id @default(cuid())
+  orderId     String
+  order       Order               @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  kind        OrderDocumentKind
+  /// R2 object key: orders/<orderId>/<id>.<ext>
+  fileKey     String              @unique
+  contentType String
+  sizeBytes   Int
+  /// "customer" for tracker uploads.
+  uploadedBy  String
+  status      OrderDocumentStatus @default(PENDING)
+  uploadedAt  DateTime?
+  createdAt   DateTime            @default(now())
+
+  @@index([orderId, kind])
+}
+
+enum OrderUpdateKind {
+  STATUS
+  NOTE
+  NAME_DECISION
+  ASSIGNED
+  SCUML_OVERRIDE
+}
+
+/// The order's history. Only rows with public = true reach the customer
+/// (tracker and emails); the rest are internal notes for the team.
+model OrderUpdate {
+  id           String          @id @default(cuid())
+  orderId      String
+  order        Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  kind         OrderUpdateKind
+  /// The status the order moved to, for STATUS and NAME_DECISION rows.
+  status       OrderStatus?
+  message      String?
+  public       Boolean         @default(false)
+  authorUserId String?
+  author       User?           @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  /// Set once the status email for this row has gone out.
+  emailedAt    DateTime?
+  createdAt    DateTime        @default(now())
+
+  @@index([orderId, createdAt])
 }
 
 enum PaymentStatus {

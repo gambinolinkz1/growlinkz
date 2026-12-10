@@ -18,14 +18,15 @@ async function sql(text: string, values: unknown[]) {
 async function createOrder(status = "PENDING_PAYMENT") {
   const id = randomUUID();
   const reference = `gl-${randomUUID()}`;
-  await sql(
+  const inserted = await sql(
     `INSERT INTO "Order" ("id", "customerName", "customerEmail", "customerPhone",
        "firstName", "backupName", "businessType", "description", "items",
        "totalKobo", "status", "termsVersion", "termsAcceptedAt", "updatedAt")
      VALUES ($1, 'Ada Obi', 'ada@example.com', '+2348031234567',
        'Crestgate Homes', 'Keystone Homes', 'BUSINESS_NAME', 'We sell homes',
        '[{"key":"CAC_BUSINESS_NAME","label":"CAC","priceKobo":6000000}]',
-       6000000, $2::"OrderStatus", 'test', now(), now())`,
+       6000000, $2::"OrderStatus", 'test', now(), now())
+     RETURNING "trackingToken"`,
     [id, status],
   );
   await sql(
@@ -33,7 +34,11 @@ async function createOrder(status = "PENDING_PAYMENT") {
      VALUES ($1, $2, $3, 6000000, now())`,
     [randomUUID(), id, reference],
   );
-  return { id, url: `/start/order/success?reference=${reference}` };
+  return {
+    id,
+    trackingToken: String(inserted.rows[0].trackingToken),
+    url: `/start/order/success?reference=${reference}`,
+  };
 }
 
 /** What the webhook does. */
@@ -90,7 +95,7 @@ test("confirms, celebrates once paid, and stops polling", async ({
   );
   await expect(
     page.getByRole("link", { name: "Track your order" }),
-  ).toHaveAttribute("href", `/start/orders/${order.id}`);
+  ).toHaveAttribute("href", `/start/track/${order.trackingToken}`);
 
   await page.getByRole("button", { name: "Copy order number" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();

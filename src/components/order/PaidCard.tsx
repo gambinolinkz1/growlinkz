@@ -14,11 +14,14 @@ import { primaryLink } from "./OrderMessage";
 /** Circle 0–500ms, tick 350–850ms, then the text. CSS only: plays on mount. */
 export function PaidCard({
   orderId,
+  trackerHref,
   number,
   totalKobo,
   whatsapp,
 }: {
   orderId: string;
+  /** The private tracker link: it's also in the receipt email. */
+  trackerHref: string;
   number: string;
   totalKobo: number;
   whatsapp: ReactNode;
@@ -80,8 +83,8 @@ export function PaidCard({
             className="mb-3 animate-fade-up text-sm text-ink-3"
             style={{ animationDelay: "900ms" }}
           >
-            We’re emailing your receipt, and we’ll contact you about the
-            documents we need.
+            We’re emailing your receipt with your private tracking link. We’ll
+            ask for your documents on that page.
           </p>
           <NextSteps startMs={1000} />
           <div
@@ -89,7 +92,7 @@ export function PaidCard({
             style={{ animationDelay: "1000ms" }}
           >
             <Link
-              href={`/start/orders/${orderId}`}
+              href={trackerHref}
               className={`${primaryLink} w-full justify-center`}
             >
               Track your order

@@ -24,6 +24,7 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "7.10.1",
     "@sentry/nextjs": "^11.23.0",
+    "aws4fetch": "^1.0.20",
     "canvas-confetti": "^1.9.4",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

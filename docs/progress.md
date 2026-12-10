@@ -58,11 +58,14 @@ Current phase: **Phase 1**
   - OWNER edits prices at `/admin/settings/prices`, with a change log. Tested against a stand-in for Paystack; **not yet with real Paystack test keys**.
 - [x] 2026-12-08 — Animated payment confirmation (`/start/order/success`): confirming, paid, still confirming after 60s, failed or cancelled with “Try payment again”. CSS animations plus `canvas-confetti`, loaded only when used.
 - [ ] Order & pay: lawyer profile + CAC accredited agent link, and a real customer review (the design has placeholders; needs the owner)
-- [ ] Setup · Registration tracker (`/start/orders/[id]`): steps, secure document upload, WhatsApp updates, final certificates download, "check on CAC" guide
+- [x] 2026-12-10 — Track + Admin · Service orders: customer tracker `/start/track/[token]` (steps with Lagos dates, "What we need from you" uploads to private R2, public updates, check on CAC) and "find my order" by number + email; `/admin/orders` list + detail for OWNER and assigned LAWYER (status, assign lawyer, name approved/rejected with backup switch, SCUML override, internal notes vs public updates, documents with audit-logged 5-minute links); status changes email the customer via Inngest `order/status-changed`
+  - Replaces `/start/orders/[id]`. Migration `add_order_tracking` renames `IN_PROGRESS` → `LAWYER_REVIEWING` and `FILED` → `REGISTRATION_FILED`, and gives existing orders a random token.
+  - Not checked against a real R2 bucket or Resend yet (no keys here); the presigner matches AWS's published test vector. Admin screens not checked in a browser (needs a Clerk sign-in). E2E not run: the test database still rejects its password.
+- [ ] Setup · Registration tracker, rest: WhatsApp updates, final certificates download, estimated completion date, "Your business journey"
 - [ ] Setup · Logo builder (`/start/logo`): brand form, vector logo ideas (business name set in real fonts), palettes, business card + Instagram previews, paid brand kit
 - [ ] Setup · Business card creator (`/start/cards`): details form, 4 suggested layouts from the chosen logo + palette, front/back preview, optional QR code (WhatsApp chat, save contact as vCard, website or Instagram; front or back; generated with a QR library and test-scanned before print), finish + quantity, print-ready PDF with 3 mm bleed, print order
-- [ ] Admin · Service orders: registration, SCUML, logo and print jobs assigned to the lawyer or designer
-- [ ] `LAWYER` role: sign-in lands on Service orders; server-side block on every other admin section; document access logged
+- [ ] Admin · Service orders, rest: logo and print jobs for the designer (registration and SCUML done 2026-12-10)
+- [ ] `LAWYER` role: sign-in lands on Service orders; a way to give someone the role (document access logging done 2026-12-10)
 - [ ] Lawyer to supply: SCUML category list, restricted-name words, fees, refund/guarantee wording
 
 ## Phase 2 — App shell, clients and access
@@ -135,6 +138,13 @@ Current phase: **Phase 1**
 
 ## Decisions
 
+- 2026-12-10 — The tracker is `/start/track/<token>`, not `/start/orders/[id]`: a separate 256-bit token, made by a Postgres column default, so every row has one however it was inserted. "Find my order" emails the link to the order's address and never shows it on screen.
+- 2026-12-10 — Order statuses follow the tracker steps. NAME_APPROVED / NAME_REJECTED are set only by "name approved/rejected" (so a rejected first choice always switches to the backup); the other statuses are set by hand. REFUNDED and CANCELLED are OWNER only. A lawyer opening an order not assigned to them gets a 404.
+- 2026-12-10 — CAC's answer is stored per name (`firstNameDecision`, `backupNameDecision`) instead of a "name in use" flag, so "first rejected, filing backup" and "both rejected" are different states.
+- 2026-12-10 — Only status changes are emailed. Public notes show on the tracker without an email; internal notes never leave the admin.
+- 2026-12-10 — Documents: presigned PUT signed with the file's Content-Type, then a server check of size and first bytes (deleting failures), because a presigned PUT can't enforce a size limit. Refused document views are logged too (`order-document.view-denied`). `aws4fetch` instead of the AWS SDK: one small dependency for signing.
+- 2026-12-10 — The lawyer's SCUML override is saved on the order's `NameCheck` (`lawyerOverride*`), as planned; an order without a name check can't be overridden.
+
 - 2026-12-08 — The payment page stays at `/start/order/success?reference=…`, not `/start/order/[number]`: order numbers are guessable, references aren't. Only Paystack's `failed` and `abandoned` count as failed; any other answer keeps confirming, so nobody who may have paid is told to pay again.
 - 2026-12-08 — Paystack uses redirect checkout, so only `PAYSTACK_SECRET_KEY` is needed (no public key). Only the signed webhook marks an order paid.
 - 2026-12-08 — `Order` + `Payment` replace the planned `ServiceOrder`. Every order has exactly one CAC registration; incorporated trustees have no listed price and order on WhatsApp (supersedes the 2026-12-05 WhatsApp-only decision).
@@ -166,6 +176,12 @@ Current phase: **Phase 1**
 - 2026-12-04 — Money in kobo; times in UTC, shown in Africa/Lagos.
 
 ## Blockers / needs the human
+
+- Track + Admin orders (2026-12-10):
+  - Run `prisma migrate deploy` on the preview database (migration `add_order_tracking`), or every order page on the preview fails.
+  - Cloudflare R2: create a **private** bucket, an API token with Object Read & Write on it, and set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` on Vercel (and `.env.local`). Add a CORS rule on the bucket: allowed origins = the production and preview site URLs, method `PUT`, header `Content-Type`. Until then the card says "Send on WhatsApp".
+  - Give the lawyer the role: they sign in once, then set `agencyRole = LAWYER` on their `User` row (no team screen yet). The OWNER can then assign them orders.
+  - Lawyer to confirm which documents each service needs (`requiredDocuments` in `src/lib/order-documents.ts`).
 
 - Order & pay: set `PAYSTACK_SECRET_KEY` (test key) on Vercel and in `.env.local`; set the webhook URL `https://<site>/api/paystack/webhook` in Paystack; save real prices at `/admin/settings/prices`. Customer receipts need a verified Resend domain and `AUDIT_FROM_EMAIL`. Lawyer to confirm the refund wording.
 - `.env.test`: Neon rejects the password on both URLs (2026-12-08). Paste fresh URLs for the test branch, then `pnpm test:db:migrate && pnpm test:db:seed`.

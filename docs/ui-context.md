@@ -85,10 +85,10 @@ Note: in Tailwind, `text-muted` resolves to shadcn's `--muted` (`#EEF0EA`); use 
 | Admin · Reports | `/admin/reports` |
 | Admin · Team & settings | `/admin/settings` |
 | Admin · Prices (OWNER only, not in the canvas) | `/admin/settings/prices` |
-| Admin · Service orders (lawyer's only screen) | `/admin/orders` (not yet designed) |
+| Admin · Service orders (lawyer's only screen, not in the canvas) | `/admin/orders` and `/admin/orders/[orderId]` |
 | Setup · Name & SCUML check | `/start` |
 | Setup · Order & pay | `/start/order` |
-| Setup · Registration tracker | `/start/orders/[orderId]` |
+| Setup · Registration tracker | `/start/track/[token]` (find my order: `/start/track`) |
 | Setup · Logo builder | `/start/logo` |
 | Setup · Business card creator | `/start/cards` |
 
@@ -99,7 +99,7 @@ Note: in Tailwind, `text-muted` resolves to shadcn's `--muted` (`#EEF0EA`); use 
 - Name result cards: pill is "Follows naming rules" or "Needs attention" ("Similar names exist" / "Taken" only with a real CAC lookup). Never "Available" or "Looks clear". Each has "Copy name" and "Search CAC yourself" (new tab).
 - Price breakdown: dark panel, one line per service (CAC’s fees are inside the price, no separate line), lime total, Paystack button. Trust list with green ticks beside it.
 - Payment confirmation (`/start/order/success`): one centred card with the icon and heading in the same place in every state. Confirming = pulsing lime ring; paid = green circle, drawn tick, one small green confetti burst, then the details in turn; failed = still amber icon, no shake. Reduced motion shows the end state at once.
-- Tracker: vertical step line (done = green dot with tick, now = lime dot, next = outline).
+- Tracker: vertical step line (done = green dot with tick, now = lime dot plus a "Now" pill, next = outline). Beside it: "What we need from you" (only while documents are needed) and a dark "Updates" card (public updates only). The canvas's "WhatsApp updates" title is "Updates" until WhatsApp sending exists.
 - Logo and card previews use the customer's palette, not Growlinkz colours. Extra fonts for logos only: Montserrat, DM Serif Display, Sora.
 
 ## Copy rules

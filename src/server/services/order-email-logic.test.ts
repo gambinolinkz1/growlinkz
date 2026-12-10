@@ -23,6 +23,7 @@ const order = {
   totalKobo: 2_500_000,
   receiptSentAt: null,
   ownerNotifiedAt: null,
+  trackingToken: "tok_abc",
 } as unknown as Order;
 
 const send = vi.fn();
@@ -33,7 +34,8 @@ const deps = (found: Order | null, ownerEmails = ["owner@example.com"]) =>
     now: () => new Date(0),
     from: "Growlinkz <hi@example.com>",
     ownerEmails,
-    orderUrl: (id: string) => `https://growlinkz.test/start/orders/${id}`,
+    trackerUrl: (token: string) =>
+      `https://growlinkz.test/start/track/${token}`,
     send,
   }) as unknown as OrderEmailDeps;
 
@@ -56,6 +58,11 @@ describe("sendOrderEmail", () => {
       ["ada@example.com"],
       ["owner@example.com"],
     ]);
+    // The receipt carries the private tracker link, not the order id.
+    expect(send.mock.calls[0][0].text).toContain(
+      "https://growlinkz.test/start/track/tok_abc",
+    );
+    expect(send.mock.calls[1][0].text).not.toContain("tok_abc");
     expect(update).toHaveBeenCalledTimes(2);
   });
 

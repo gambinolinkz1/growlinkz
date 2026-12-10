@@ -6,6 +6,8 @@ import { syncCurrentUser } from "@/server/services/users";
 import {
   canAgencyRoleAccess,
   canUserAccessClient,
+  requireSection,
+  type AdminSection,
   type AgencyRole,
 } from "@/server/access-policy";
 
@@ -20,6 +22,11 @@ export async function requireAgencyRole(...allowedRoles: AgencyRole[]) {
   }
 
   return user;
+}
+
+/** The signed-in team member, if their role may open this admin section. */
+export async function requireAdminSection(section: AdminSection) {
+  return requireSection(await syncCurrentUser(), section);
 }
 
 export async function requireClientAccess(clientId: string) {

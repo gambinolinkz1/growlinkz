@@ -8,6 +8,7 @@ import { OrderMessage, primaryLink } from "@/components/order/OrderMessage";
 import { PaymentConfirmation } from "@/components/order/PaymentConfirmation";
 import { SetupHeader } from "@/components/start/SetupHeader";
 import { formatOrderNumber } from "@/lib/service-catalog";
+import { trackerPath } from "@/lib/tracker-link";
 import { getOrderConfirmation } from "@/server/services/orders";
 
 export const metadata: Metadata = {
@@ -28,7 +29,12 @@ async function Result({ searchParams }: PageProps<"/start/order/success">) {
     return (
       <OrderMessage title="We can’t find that order">
         <p className="text-ink-3">
-          If you paid, your receipt email has the link to your order.
+          If you paid, your receipt email has the link to track your order. Lost
+          it?{" "}
+          <Link href="/start/track" className="font-semibold text-green">
+            Find your order
+          </Link>
+          .
         </p>
         <Link href="/start" className={primaryLink}>
           Back to business setup
@@ -39,7 +45,7 @@ async function Result({ searchParams }: PageProps<"/start/order/success">) {
 
   // Work has started (or it was refunded): the order page has the news.
   if (order.state === "paid" && order.status !== "PAID") {
-    redirect(`/start/orders/${order.id}`);
+    redirect(trackerPath(order.trackingToken));
   }
 
   return (
@@ -47,6 +53,7 @@ async function Result({ searchParams }: PageProps<"/start/order/success">) {
       reference={reference}
       initialState={order.state}
       orderId={order.id}
+      trackerHref={trackerPath(order.trackingToken)}
       number={formatOrderNumber(order.number)}
       totalKobo={order.totalKobo}
       retryHref={

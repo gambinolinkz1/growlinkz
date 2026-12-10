@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-const CAC_SEARCH_URL = "https://search.cac.gov.ng";
+import { CAC_SEARCH_URL } from "@/lib/cac";
 
 /** CAC's public search is for people, not servers, so we hand it over. */
 export function SearchCac({ name }: { name: string }) {

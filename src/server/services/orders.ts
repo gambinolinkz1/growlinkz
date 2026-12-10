@@ -152,6 +152,7 @@ async function findPayment(reference: string) {
           status: true,
           totalKobo: true,
           nameCheckId: true,
+          trackingToken: true,
         },
       },
     },
@@ -177,21 +178,6 @@ export async function getOrderConfirmation(reference: string) {
         ? ("failed" as const)
         : state,
   };
-}
-
-/** Public order page: no contact details. The id is unguessable. */
-export async function getPublicOrder(id: string) {
-  return db.order.findUnique({
-    where: { id },
-    select: {
-      number: true,
-      status: true,
-      firstName: true,
-      backupName: true,
-      items: true,
-      totalKobo: true,
-    },
-  });
 }
 
 export function receivePaystackWebhook(
