@@ -38,6 +38,7 @@ export function PaymentConfirmation({
   reference,
   initialState,
   orderId,
+  trackerHref,
   number,
   totalKobo,
   retryHref,
@@ -45,6 +46,7 @@ export function PaymentConfirmation({
   reference: string;
   initialState: PaymentState;
   orderId: string;
+  trackerHref: string;
   number: string;
   totalKobo: number;
   retryHref: string;
@@ -88,6 +90,7 @@ export function PaymentConfirmation({
       {state === "paid" && (
         <PaidCard
           orderId={orderId}
+          trackerHref={trackerHref}
           number={number}
           totalKobo={totalKobo}
           whatsapp={whatsapp}

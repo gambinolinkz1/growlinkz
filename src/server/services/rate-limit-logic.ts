@@ -8,6 +8,8 @@ export const RATE_LIMITS = {
   "start.name-check": { max: 10, windowMs: HOUR },
   "start.name-ideas": { max: 3, windowMs: HOUR },
   "start.order": { max: 10, windowMs: HOUR },
+  "start.track-lookup": { max: 5, windowMs: HOUR },
+  "start.document-upload": { max: 30, windowMs: HOUR },
 } as const;
 export type RateLimitBucket = keyof typeof RATE_LIMITS;
 

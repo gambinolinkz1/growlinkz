@@ -14,10 +14,15 @@ export const orderItemsSchema = z.array(
   z.object({ key: z.string(), label: z.string(), priceKobo: z.number().int() }),
 );
 
-type Content = Pick<Email, "subject" | "text" | "html">;
-type Row = [label: string, value: string];
+export type Content = Pick<Email, "subject" | "text" | "html">;
+export type Row = [label: string, value: string];
 
-function render(subject: string, intro: string, rows: Row[], outro: string[]) {
+export function render(
+  subject: string,
+  intro: string,
+  rows: Row[],
+  outro: string[],
+) {
   const text = [
     intro,
     "",
@@ -50,14 +55,15 @@ function orderRows(order: Order): Row[] {
   ];
 }
 
-export function buildReceipt(order: Order, orderUrl: string): Content {
+export function buildReceipt(order: Order, trackerUrl: string): Content {
   const number = formatOrderNumber(order.number);
   return render(
     `Receipt for order ${number}`,
     `Hi ${order.customerName}, thanks for your payment. Your order number is ${number}.`,
     orderRows(order),
     [
-      `Your order page: ${orderUrl}`,
+      `Track your order: ${trackerUrl}`,
+      "Keep this link private: anyone who has it can see your order.",
       "We’ll contact you about the documents we need.",
       `Refund policy: ${ORDER_TERMS.refundPolicy}`,
     ],
@@ -84,7 +90,8 @@ export type OrderEmailDeps = {
   now: () => Date;
   from: string;
   ownerEmails: string[];
-  orderUrl: (orderId: string) => string;
+  /** The customer's tracker, from the order's tracking token. */
+  trackerUrl: (token: string) => string;
   send: (email: Email) => Promise<unknown>;
 };
 
@@ -105,7 +112,7 @@ export async function sendOrderEmail(
     from: deps.from,
     to,
     ...(kind === "receipt"
-      ? buildReceipt(order, deps.orderUrl(order.id))
+      ? buildReceipt(order, deps.trackerUrl(order.trackingToken))
       : buildOwnerNotice(order)),
     idempotencyKey: `order-${kind}/${order.id}`,
   });

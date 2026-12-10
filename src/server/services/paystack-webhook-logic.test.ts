@@ -107,13 +107,13 @@ describe("Paystack webhook", () => {
 
   it("leaves a repeat alone, even once work has started", async () => {
     await deliver();
-    order.status = "IN_PROGRESS";
+    order.status = "LAWYER_REVIEWING";
     const saved = structuredClone(payment);
     await expect(
       deliver({ paid_at: "2026-12-09T00:00:00.000Z" }),
     ).resolves.toBe(200);
     expect(payment).toEqual(saved);
-    expect(order.status).toBe("IN_PROGRESS");
+    expect(order.status).toBe("LAWYER_REVIEWING");
   });
 
   it("queues the emails on the retry if the first try couldn't", async () => {
