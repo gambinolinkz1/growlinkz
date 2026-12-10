@@ -8,7 +8,11 @@ import { z } from "zod";
 import { ORDER_TERMS } from "@/config/order-terms";
 import { inngest } from "@/inngest/client";
 import { paymentState } from "@/lib/payment-state";
-import { formatOrderNumber, priceOrder } from "@/lib/service-catalog";
+import {
+  formatOrderNumber,
+  includesLogo,
+  priceOrder,
+} from "@/lib/service-catalog";
 import type { OrderInput } from "@/lib/validation/order";
 import { db } from "@/server/db";
 import { ValidationError } from "@/server/errors";
@@ -21,10 +25,13 @@ import {
   handlePaystackWebhook,
   recordCharge,
 } from "@/server/services/paystack-webhook-logic";
+import { getLogoDraft } from "@/server/services/logo-drafts";
 import { consumeRateLimit } from "@/server/services/rate-limit-logic";
 import { listOffers } from "@/server/services/service-prices";
 
 export const ORDER_PAID_EVENT = "order/paid";
+/** A service was added to an order that was already paid. */
+export const ORDER_ADD_ON_PAID_EVENT = "order/add-on-paid";
 
 /** The part of NameCheck.rulesResult the order page needs. */
 const rulesSchema = z.object({
@@ -95,6 +102,11 @@ export async function placeOrder(
     );
   }
 
+  // A copy of the customer's draft, so editing it later changes nothing here.
+  const logo =
+    input.logoDesignId && includesLogo(priced.items)
+      ? await getLogoDraft(input.logoDesignId)
+      : null;
   const reference = `gl-${randomUUID()}`;
   const order = await db.order.create({
     data: {
@@ -112,28 +124,50 @@ export async function placeOrder(
       termsVersion: ORDER_TERMS.version,
       termsAcceptedAt: now,
       payments: { create: { reference, amountKobo: priced.totalKobo } },
+      ...(logo
+        ? {
+            logoDesign: {
+              create: { config: logo.config, customerEmail: input.email },
+            },
+          }
+        : {}),
     },
     select: { number: true },
   });
 
-  const returnUrl = new URL("/start/order/success", context.origin);
+  return openCheckout({
+    email: input.email,
+    amountKobo: priced.totalKobo,
+    reference,
+    orderNumber: formatOrderNumber(order.number),
+    origin: context.origin,
+  });
+}
+
+/** Opens Paystack for a saved PENDING payment; marks it FAILED if it can't. */
+export async function openCheckout(payment: {
+  email: string;
+  amountKobo: number;
+  reference: string;
+  orderNumber: string;
+  origin: string;
+}) {
+  const { origin, ...details } = payment;
+  const returnUrl = new URL("/start/order/success", origin);
   const cancelUrl = new URL(returnUrl);
-  cancelUrl.searchParams.set("reference", reference);
+  cancelUrl.searchParams.set("reference", payment.reference);
   try {
     return await initializeTransaction({
-      email: input.email,
-      amountKobo: priced.totalKobo,
-      reference,
+      ...details,
       // Paystack adds the reference to this one itself.
       callbackUrl: returnUrl.href,
       cancelUrl: cancelUrl.href,
-      orderNumber: formatOrderNumber(order.number),
     });
   } catch (error) {
     // Only if still pending: after a timeout the customer can't have paid,
     // but a webhook must always win.
     await db.payment.updateMany({
-      where: { reference, status: "PENDING" },
+      where: { reference: payment.reference, status: "PENDING" },
       data: { status: "FAILED" },
     });
     throw error;
@@ -145,14 +179,16 @@ async function findPayment(reference: string) {
     where: { reference },
     select: {
       status: true,
+      amountKobo: true,
+      addOn: true,
       order: {
         select: {
           id: true,
           number: true,
           status: true,
-          totalKobo: true,
           nameCheckId: true,
           trackingToken: true,
+          logoDesign: { select: { id: true } },
         },
       },
     },
@@ -172,6 +208,8 @@ export async function getOrderConfirmation(reference: string) {
   const state = paymentState(payment.status, payment.order.status);
   return {
     ...payment.order,
+    amountKobo: payment.amountKobo,
+    isAddOn: payment.addOn !== null,
     // Paystack sends no webhook for a cancelled checkout, so ask once.
     state:
       state === "confirming" && (await isPaymentUnsuccessful(reference))
@@ -189,13 +227,21 @@ export function receivePaystackWebhook(
       secretKey: process.env.PAYSTACK_SECRET_KEY,
       verify: isPaystackSignatureValid,
       record: (event) => recordCharge(db, event, new Date()),
-      emitPaid: async (orderId) => {
+      emitPaid: async (orderId, addOnPaymentId) => {
         // Inngest drops repeats of the same id; the emails check too.
-        await inngest.send({
-          id: `order-paid-${orderId}`,
-          name: ORDER_PAID_EVENT,
-          data: { orderId },
-        });
+        await inngest.send(
+          addOnPaymentId
+            ? {
+                id: `order-add-on-paid-${addOnPaymentId}`,
+                name: ORDER_ADD_ON_PAID_EVENT,
+                data: { orderId, paymentId: addOnPaymentId },
+              }
+            : {
+                id: `order-paid-${orderId}`,
+                name: ORDER_PAID_EVENT,
+                data: { orderId },
+              },
+        );
       },
       alert: (message, orderId) => {
         Sentry.captureMessage(message, {

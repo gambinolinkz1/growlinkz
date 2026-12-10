@@ -90,7 +90,7 @@ describe("Paystack webhook", () => {
       paidAt: new Date("2026-12-08T11:59:00Z"),
     });
     expect(order.status).toBe("PAID");
-    expect(emitPaid).toHaveBeenCalledExactlyOnceWith("order_1");
+    expect(emitPaid).toHaveBeenCalledExactlyOnceWith("order_1", undefined);
   });
 
   it("never stores the reusable card token", async () => {

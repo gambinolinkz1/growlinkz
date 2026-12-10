@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { ActivityList } from "@/components/admin/orders/ActivityList";
 import { AssignLawyerForm } from "@/components/admin/orders/AssignLawyerForm";
@@ -12,6 +12,7 @@ import {
   NamesCard,
   PaymentCard,
 } from "@/components/admin/orders/OrderInfoCards";
+import { OrderLogoCard } from "@/components/admin/orders/OrderLogoCard";
 import { ScumlCard } from "@/components/admin/orders/ScumlCard";
 import { StatusForm } from "@/components/admin/orders/StatusForm";
 import { StatusPill } from "@/components/admin/orders/StatusPill";
@@ -27,6 +28,8 @@ import { formatOrderNumber } from "@/lib/service-catalog";
 import { trackerPath } from "@/lib/tracker-link";
 import { requireAdminSection } from "@/server/access";
 import { ForbiddenError, NotFoundError } from "@/server/errors";
+import { canEditOrderLogo } from "@/server/services/logo-access-logic";
+import { getOrderLogo } from "@/server/services/logo-admin";
 import {
   getAdminOrder,
   getOrderFormOptions,
@@ -40,11 +43,18 @@ export const metadata: Metadata = {
 async function load(orderId: string) {
   try {
     const viewer = await requireAdminSection("orders");
+    // A DESIGNER works on the logo only: no contacts, payments or documents.
+    if (viewer.agencyRole === "DESIGNER") {
+      redirect(`/admin/orders/${orderId}/logo`);
+    }
     const [order, options] = await Promise.all([
       getAdminOrder(viewer, orderId),
       getOrderFormOptions(viewer),
     ]);
-    return { viewer, order, options };
+    const logo = canEditOrderLogo(viewer, order)
+      ? await getOrderLogo(viewer, orderId)
+      : null;
+    return { viewer, order, options, logo };
   } catch (error) {
     // Unassigned orders look the same as missing ones to a lawyer.
     if (error instanceof ForbiddenError || error instanceof NotFoundError) {
@@ -58,7 +68,7 @@ export default async function OrderDetailPage({
   params,
 }: PageProps<"/admin/orders/[orderId]">) {
   const { orderId } = await params;
-  const { viewer, order, options } = await load(orderId);
+  const { viewer, order, options, logo } = await load(orderId);
   const paid = order.status !== "PENDING_PAYMENT";
   const statusOptions = SETTABLE_STATUSES.filter(
     (status) =>
@@ -105,6 +115,7 @@ export default async function OrderDetailPage({
           <NamesCard order={order} />
           <ScumlCard order={order} categories={options.scumlCategories} />
           <PaymentCard order={order} />
+          {logo && <OrderLogoCard order={logo} />}
           <DocumentsList order={order} />
         </div>
         <div className="flex min-w-0 flex-col gap-[18px]">

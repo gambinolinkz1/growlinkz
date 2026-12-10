@@ -39,7 +39,7 @@ Rules for any AI coding agent working on this repo.
 5. Summarise for the human: what you did, files changed, how to test, anything they need to do (keys, accounts, Meta/Google settings).
 
 ## Handling external setup
-Some steps need the human: creating Meta/Google/Paystack apps, adding keys, business verification, app review, DNS, CAC lookup provider account, logo model API key, and anything the lawyer must approve (fees, SCUML list, restricted words, guarantee wording). When a task needs one, stop and list exactly what they must do and where, then continue once it's done.
+Some steps need the human: creating Meta/Google/Paystack apps, adding keys, business verification, app review, DNS, CAC lookup provider account, and anything the lawyer must approve (fees, SCUML list, restricted words, guarantee wording). When a task needs one, stop and list exactly what they must do and where, then continue once it's done.
 
 ## Prompts for the product's own AI (`lib/ai/prompts`)
 - Write prompts in plain English with clear inputs and the exact JSON output shape.

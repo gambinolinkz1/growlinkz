@@ -56,7 +56,7 @@
 - SCUML classification may only return categories from the lawyer-approved `ScumlCategory` table.
 - Never render anything that imitates a CAC or SCUML certificate (no crests, logos, seals, signatures or real-looking numbers).
 - Customer documents: private R2 bucket, signed URLs that expire in 5 minutes, access checked per order, every view logged.
-- Logos: business name is drawn in real fonts by our editor, never by the image model. Store SVG + PNG.
+- Logos: composed by our own rules from open-licence icons and fonts, no image AI. Clean (unwatermarked) files are made only by `makeLogoFiles()`, after its paid check. New fonts or icons go through `pnpm logo:assets`, which also updates `LICENSES.txt`.
 - QR codes: generated server-side with the `qrcode` library; store the target URL; test-decode before marking print-ready.
 - Print PDFs: 85 × 55 mm with 3 mm bleed and 4 mm safe margin; fonts embedded.
 

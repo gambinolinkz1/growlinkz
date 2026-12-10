@@ -2,11 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { LogoFonts } from "@/components/logo/LogoFonts";
+import { LogoPreview } from "@/components/logo/LogoPreview";
 import { OrderForm } from "@/components/order/OrderForm";
 import { OrderMessage, primaryLink } from "@/components/order/OrderMessage";
 import { SetupHeader } from "@/components/start/SetupHeader";
-import { whatsappRegisterUrl } from "@/components/start/whatsapp";
+import { registerMessage, whatsappUrl } from "@/components/start/whatsapp";
+import { idParam, logoQuery } from "@/lib/logo/links";
 import { canOrder } from "@/lib/service-catalog";
+import { absoluteUrl } from "@/lib/site-url";
+import { getLogoDraft } from "@/server/services/logo-drafts";
 import { getOrderDraft } from "@/server/services/orders";
 
 export const metadata: Metadata = {
@@ -15,11 +20,13 @@ export const metadata: Metadata = {
 };
 
 async function Order({ searchParams }: PageProps<"/start/order">) {
-  const { check } = await searchParams;
-  const draft =
-    typeof check === "string" && check.length <= 64
-      ? await getOrderDraft(check)
-      : null;
+  const { check, logo: logoParam } = await searchParams;
+  const checkId = idParam(check);
+  const logoId = idParam(logoParam);
+  const [draft, logo] = await Promise.all([
+    checkId ? getOrderDraft(checkId) : null,
+    logoId ? getLogoDraft(logoId) : null,
+  ]);
 
   if (!draft) {
     return (
@@ -28,7 +35,10 @@ async function Order({ searchParams }: PageProps<"/start/order">) {
           Tell us your first choice and a backup. It’s free, and we bring them
           here for you.
         </p>
-        <Link href="/start" className={primaryLink}>
+        <Link
+          href={logo ? `/start?${logoQuery({ logo: logo.id })}` : "/start"}
+          className={primaryLink}
+        >
           Check my names
         </Link>
       </OrderMessage>
@@ -42,9 +52,16 @@ async function Order({ searchParams }: PageProps<"/start/order">) {
           the message.
         </p>
         <a
-          href={whatsappRegisterUrl(
+          href={whatsappUrl(
             process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
-            draft,
+            [
+              registerMessage(draft),
+              ...(logo
+                ? [
+                    `My logo: ${absoluteUrl(`/start/logo?${logoQuery({ design: logo.id })}`)}`,
+                  ]
+                : []),
+            ].join("\n"),
           )}
           target="_blank"
           rel="noopener noreferrer"
@@ -56,7 +73,23 @@ async function Order({ searchParams }: PageProps<"/start/order">) {
       </OrderMessage>
     );
   }
-  return <OrderForm draft={draft} />;
+  return (
+    <>
+      {logo && <LogoFonts />}
+      <OrderForm
+        draft={draft}
+        logoId={logo?.id ?? null}
+        logoPreview={
+          logo && (
+            <LogoPreview
+              config={logo.config}
+              className="h-[150px] rounded-[14px] border border-border"
+            />
+          )
+        }
+      />
+    </>
+  );
 }
 
 export default function OrderPage(props: PageProps<"/start/order">) {

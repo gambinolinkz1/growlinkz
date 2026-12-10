@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { db, send } = vi.hoisted(() => ({
   db: {
     order: { findUnique: vi.fn() },
+    servicePrice: { findMany: vi.fn() },
     rateLimitEvent: { count: vi.fn(), create: vi.fn() },
   },
   send: vi.fn(),
@@ -22,6 +23,7 @@ const token = "f".repeat(64);
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("IP_HASH_SECRET", "test-secret");
+  vi.stubEnv("PAYSTACK_SECRET_KEY", "");
   db.rateLimitEvent.count.mockResolvedValue(0);
   return () => vi.unstubAllEnvs();
 });
@@ -73,7 +75,9 @@ describe("getTrackedOrder", () => {
       ],
       documents: [{ kind: "GOVERNMENT_ID" }],
     });
+    // Paystack is off here, so there is no logo to offer.
     const order = await getTrackedOrder(token);
+    expect(order?.logo).toBeNull();
     const { select } = db.order.findUnique.mock.calls[0][0];
     expect(select.updates.where).toEqual({ public: true });
     expect(select.documents.where).toEqual({ status: "UPLOADED" });
@@ -99,6 +103,67 @@ describe("getTrackedOrder", () => {
       state: "current",
     });
   });
+});
+
+describe("the logo on the tracker", () => {
+  const CAC = { key: "CAC_BUSINESS_NAME", label: "CAC", priceKobo: 1 };
+  const LOGO = { key: "LOGO", label: "Logo", priceKobo: 1 };
+  const track = async (order: object) => {
+    db.order.findUnique.mockResolvedValue({
+      trackingToken: token,
+      number: 12,
+      status: "PAID",
+      firstName: "Crestgate Homes",
+      backupName: "Keystone Homes",
+      firstNameDecision: null,
+      backupNameDecision: null,
+      businessType: "BUSINESS_NAME",
+      assignedLawyer: null,
+      payments: [],
+      updates: [],
+      documents: [],
+      logoDesign: null,
+      ...order,
+    });
+    return (await getTrackedOrder(token))?.logo;
+  };
+
+  it("goes from choosing to preparing to ready", async () => {
+    const items = [CAC, LOGO];
+    expect(await track({ items })).toMatchObject({ state: "choose" });
+    for (const status of ["DRAFT", "PAID"]) {
+      expect(
+        await track({ items, logoDesign: { config: {}, status } }),
+      ).toMatchObject({ state: "making" });
+    }
+    expect(
+      await track({ items, logoDesign: { config: {}, status: "DELIVERED" } }),
+    ).toMatchObject({ state: "ready" });
+  });
+
+  it("offers a logo at today's price when the order has none", async () => {
+    vi.stubEnv("PAYSTACK_SECRET_KEY", "sk_test_unit");
+    db.servicePrice.findMany.mockResolvedValue([
+      { key: "LOGO", label: "Logo", description: "", priceKobo: 3_000_000 },
+    ]);
+    expect(await track({ items: [CAC] })).toMatchObject({
+      state: "offer",
+      priceKobo: 3_000_000,
+    });
+  });
+
+  it.each(["PENDING_PAYMENT", "REFUNDED", "CANCELLED"])(
+    "shows nothing on a %s order, even with files made",
+    async (status) => {
+      expect(
+        await track({
+          status,
+          items: [CAC, LOGO],
+          logoDesign: { config: {}, status: "DELIVERED" },
+        }),
+      ).toBeNull();
+    },
+  );
 });
 
 describe("requestTrackerLink", () => {

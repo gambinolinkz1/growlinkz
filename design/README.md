@@ -42,9 +42,10 @@ Static HTML copies of every screen on the Growlinkz design canvas, for building 
 | `start/name-check.html` | `/start` | Tabs: I have names / Suggest names; tapping a name idea sets first choice, then backup; result cards update. **Differs from the mockup:** the SCUML card shows only when a category matches (no "not required" state); pills say "Follows naming rules" / "Needs attention" because CAC isn't searched; each card has Copy name + Search CAC yourself; Instagram is a link only. |
 | `start/order.html` | `/start/order` | Logo and business card add-ons can be ticked; price breakdown updates. |
 | `start/tracker.html` | `/start/track/[token]` | Upload buttons mark documents as uploaded. **Differs from the mockup:** steps follow the order statuses (Paid → … → Completed); the documents card shows only while documents are needed; "Your business journey" and the estimated date are not built yet. |
-| `start/logo.html` | `/start/logo` | Pick a logo idea and a colour palette; card and Instagram previews update. |
+| `start/logo.html` | `/start/logo` | Pick a logo idea and a colour palette; card and Instagram previews update. **Differs from the mockup:** ideas are drawn by rules, 12 at a time; picking one opens an editor (name, tagline, font, colours, icon, layout, spacing); previews are white, dark, shop sign and phone instead of a business card and Instagram; "Add to order" replaces "Get my brand kit". "Have a designer polish it" and "Design business cards" are not built yet. |
 | `start/cards.html` | `/start/cards` | Pick a design; QR on/off, what it opens, front or back; finish and quantity chips; summary updates. |
 
 ## Not designed yet
 
+- `/admin/orders/[orderId]/logo` — the designer's logo editor. Reuses the `/start/logo` builder on the admin background.
 - `/admin/orders` — Service orders (the lawyer's only screen). Built from the admin tokens (white cards on `bg-admin`, status pills, data table) until it is designed.

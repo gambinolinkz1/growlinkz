@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { r2Config } from "./config";
-import { headObject, readObjectStart } from "./objects";
+import { headObject, putObject, readObjectStart } from "./objects";
 import { presignObject, signUrl } from "./presign";
 
 const config = {
@@ -118,6 +118,25 @@ describe("objects", () => {
       status: 503,
     });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("stores a file with its type, and fails loudly if refused", async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 403 }));
+    const file = {
+      body: new Uint8Array([1, 2, 3]),
+      contentType: "image/png",
+    };
+    await putObject(config, "orders/o1/logo/v1/a.png", file, fetchImpl);
+    const request = fetchImpl.mock.calls[0][0] as Request;
+    expect(request.method).toBe("PUT");
+    expect(request.headers.get("content-type")).toBe("image/png");
+    expect(new Uint8Array(await request.arrayBuffer())).toEqual(file.body);
+    await expect(
+      putObject(config, "orders/o1/logo/v1/a.png", file, fetchImpl),
+    ).rejects.toMatchObject({ name: "IntegrationError" });
   });
 
   it("asks for just the first bytes", async () => {

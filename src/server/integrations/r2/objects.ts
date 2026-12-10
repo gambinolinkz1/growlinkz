@@ -11,7 +11,11 @@ const MAX_ATTEMPTS = 2;
 async function r2Fetch(
   config: R2Config,
   key: string,
-  init: { method: "HEAD" | "GET" | "DELETE"; headers?: Record<string, string> },
+  init: {
+    method: "HEAD" | "GET" | "PUT" | "DELETE";
+    headers?: Record<string, string>;
+    body?: Uint8Array<ArrayBuffer>;
+  },
   fetchImpl: typeof fetch = fetch,
 ) {
   const client = new AwsClient({
@@ -84,6 +88,28 @@ export async function readObjectStart(
     throw new IntegrationError("r2", `GET ${response.status}`, response.status);
   }
   return new Uint8Array(await response.arrayBuffer()).slice(0, length);
+}
+
+/** Stores a file we made. Safe to repeat: the same key is overwritten. */
+export async function putObject(
+  config: R2Config,
+  key: string,
+  file: { body: Uint8Array<ArrayBuffer>; contentType: string },
+  fetchImpl?: typeof fetch,
+) {
+  const response = await r2Fetch(
+    config,
+    key,
+    {
+      method: "PUT",
+      headers: { "Content-Type": file.contentType },
+      body: file.body,
+    },
+    fetchImpl,
+  );
+  if (!response.ok) {
+    throw new IntegrationError("r2", `PUT ${response.status}`, response.status);
+  }
 }
 
 export async function deleteObject(

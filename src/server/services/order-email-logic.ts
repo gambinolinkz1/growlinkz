@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 import { ORDER_TERMS } from "@/config/order-terms";
 import type { Order, PrismaClient } from "@/generated/prisma/client";
 import { escapeHtml } from "@/lib/escape-html";
@@ -8,11 +6,9 @@ import { formatOrderNumber } from "@/lib/service-catalog";
 import type { Email } from "@/server/integrations/resend/send-email";
 
 import { BUSINESS_TYPES } from "./names-logic";
+import { addOnSchema, orderItemsSchema } from "./order-items";
 
-/** Order.items as saved. */
-export const orderItemsSchema = z.array(
-  z.object({ key: z.string(), label: z.string(), priceKobo: z.number().int() }),
-);
+export { orderItemsSchema };
 
 export type Content = Pick<Email, "subject" | "text" | "html">;
 export type Row = [label: string, value: string];
@@ -83,6 +79,49 @@ export function buildOwnerNotice(order: Order): Content {
     ],
     [],
   );
+}
+
+type AddOnPayment = {
+  amountKobo: number;
+  addOn: unknown;
+  order: Order;
+};
+
+/** For a service added to an order that was already paid. */
+export function buildAddOnEmail(
+  payment: AddOnPayment,
+  kind: "receipt" | "owner",
+  trackerUrl: string,
+): Content {
+  const { order } = payment;
+  const number = formatOrderNumber(order.number);
+  const rows: Row[] = [
+    ...addOnSchema
+      .parse(payment.addOn)
+      .items.map((item): Row => [item.label, formatNaira(item.priceKobo)]),
+    ["Paid now", formatNaira(payment.amountKobo)],
+  ];
+  return kind === "receipt"
+    ? render(
+        `Receipt: added to order ${number}`,
+        `Hi ${order.customerName}, thanks for your payment. We’ve added this to order ${number}.`,
+        rows,
+        [
+          `Track your order: ${trackerUrl}`,
+          "Keep this link private: anyone who has it can see your order.",
+          `Refund policy: ${ORDER_TERMS.refundPolicy}`,
+        ],
+      )
+    : render(
+        `Added to order ${number}: ${formatNaira(payment.amountKobo)}`,
+        `${order.customerName} just added to order ${number}.`,
+        [
+          ["Email", order.customerEmail],
+          ["Phone", order.customerPhone],
+          ...rows,
+        ],
+        [],
+      );
 }
 
 export type OrderEmailDeps = {
