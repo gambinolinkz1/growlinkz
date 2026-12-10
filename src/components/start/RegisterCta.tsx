@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+import { logoQuery } from "@/lib/logo/links";
+
+import { useSavedLogo } from "./SavedLogo";
 import { whatsappRegisterUrl, type RegisterRequest } from "./whatsapp";
 
 const primary =
@@ -14,6 +17,7 @@ export function RegisterCta({
   checkId,
   ...request
 }: RegisterRequest & { withScuml: boolean; checkId: string | null }) {
+  const logo = useSavedLogo();
   const whatsapp = whatsappRegisterUrl(
     process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
     request,
@@ -33,7 +37,7 @@ export function RegisterCta({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {canOrderOnline && (
           <Link
-            href={`/start/order?check=${encodeURIComponent(checkId)}`}
+            href={`/start/order?${logoQuery({ check: checkId, logo })}`}
             className={primary}
           >
             Register it with us →

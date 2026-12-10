@@ -26,9 +26,13 @@ const nextConfig: NextConfig = {
         experimental: { serverActions: { allowedOrigins: ["localhost:3000"] } },
       }
     : {}),
-  // lib/ai reads its Markdown prompts at runtime; ship them with /start.
+  // Read from disk at runtime, so they must ship with the routes that use
+  // them: lib/ai's Markdown prompts, and the fonts logo files are drawn with.
   outputFileTracingIncludes: {
     "/start": ["./src/lib/ai/prompts/**/*.md"],
+    "/start/logo": ["./src/lib/ai/prompts/**/*.md"],
+    "/start/track/*/logo": ["./src/lib/ai/prompts/**/*.md"],
+    "/api/inngest": ["./public/logo-fonts/*.woff"],
   },
   partialPrefetching: true,
   turbopack: {

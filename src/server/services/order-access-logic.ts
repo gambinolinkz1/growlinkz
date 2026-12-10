@@ -8,7 +8,7 @@ type AssignedOrder = { assignedLawyerId: string | null };
 /**
  * The orders a team member may see in /admin/orders, as a Prisma filter, or
  * null for none. OWNER: all. LAWYER: only orders assigned to them. The
- * DESIGNER's logo and card orders don't exist yet.
+ * DESIGNER works from logo-admin.ts instead, which shows the logo only.
  */
 export function visibleOrdersWhere(
   viewer: OrderViewer,

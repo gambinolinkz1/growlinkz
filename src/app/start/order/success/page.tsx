@@ -9,6 +9,7 @@ import { PaymentConfirmation } from "@/components/order/PaymentConfirmation";
 import { SetupHeader } from "@/components/start/SetupHeader";
 import { formatOrderNumber } from "@/lib/service-catalog";
 import { trackerPath } from "@/lib/tracker-link";
+import { logoQuery } from "@/lib/logo/links";
 import { getOrderConfirmation } from "@/server/services/orders";
 
 export const metadata: Metadata = {
@@ -43,21 +44,32 @@ async function Result({ searchParams }: PageProps<"/start/order/success">) {
     );
   }
 
-  // Work has started (or it was refunded): the order page has the news.
-  if (order.state === "paid" && order.status !== "PAID") {
-    redirect(trackerPath(order.trackingToken));
+  const tracker = trackerPath(order.trackingToken);
+  // Work has started (or it was refunded), or they added a logo to an order
+  // they already had: the order page has the news.
+  if (order.state === "paid" && (order.status !== "PAID" || order.isAddOn)) {
+    redirect(tracker);
   }
+  const orderPage = `/start/order?${logoQuery({
+    check: order.nameCheckId,
+    logo: order.logoDesign?.id,
+  })}`;
 
   return (
     <PaymentConfirmation
       reference={reference}
       initialState={order.state}
       orderId={order.id}
-      trackerHref={trackerPath(order.trackingToken)}
+      trackerHref={tracker}
+      isAddOn={order.isAddOn}
       number={formatOrderNumber(order.number)}
-      totalKobo={order.totalKobo}
+      totalKobo={order.amountKobo}
       retryHref={
-        order.nameCheckId ? `/start/order?check=${order.nameCheckId}` : "/start"
+        order.isAddOn
+          ? `${tracker}/logo`
+          : order.nameCheckId
+            ? orderPage
+            : "/start"
       }
     />
   );

@@ -216,6 +216,7 @@ enum AiDraftKind {
   AD_NOTE
   NAME_IDEAS
   SCUML_CHECK
+  LOGO_BRIEF
 }
 
 enum AiDraftStatus {
@@ -339,6 +340,7 @@ model Order {
   payments           Payment[]
   documents          OrderDocument[]
   updates            OrderUpdate[]
+  logoDesign         LogoDesign?
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
@@ -428,10 +430,52 @@ model Payment {
   paidAt     DateTime?
   /// The webhook event, without the reusable card authorization.
   raw        Json?
+  /// Set when this pays for services added to an order that is already paid:
+  /// { items, termsVersion, termsAcceptedAt }. The items join the order only
+  /// when the payment arrives (recordCharge).
+  addOn      Json?
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 
   @@index([orderId])
+}
+
+enum LogoDesignStatus {
+  DRAFT
+  /// The order is paid; the files are being made.
+  PAID
+  /// The current version's files are in R2.
+  DELIVERED
+}
+
+/// A logo from /start/logo. With no order it is a draft, opened by its random
+/// id. Ordering copies the draft onto the order, so later edits to the draft
+/// can't change what was bought.
+model LogoDesign {
+  id            String           @id @default(uuid(4))
+  orderId       String?          @unique
+  order         Order?           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  /// From the order. Drafts never ask for it.
+  customerEmail String?
+  /// logoConfigSchema in lib/logo/config: the preview and files are drawn from it.
+  config        Json
+  status        LogoDesignStatus @default(DRAFT)
+  /// Goes up with each change after payment; part of the R2 file keys.
+  version       Int              @default(1)
+  /// { version, files: [{ kind, key, sizeBytes }] } once DELIVERED.
+  files         Json?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([status, createdAt])
+}
+
+/// What the AI made of a business description, reused for 30 days.
+model LogoBriefCache {
+  /// Hash of the description.
+  key       String   @id
+  brief     Json
+  createdAt DateTime @default(now())
 }
 
 /// Who changed what.

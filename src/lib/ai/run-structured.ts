@@ -37,7 +37,10 @@ export async function runStructured<S extends z.ZodType, Out>(options: {
   schema: S;
   check: Check<z.infer<S>, Out>;
   maxTokens: number;
+  /** 1 = no retry, when a rule-based answer is good enough. */
+  maxAttempts?: 1 | 2;
 }): Promise<AiResult<Out>> {
+  const maxAttempts = options.maxAttempts ?? 2;
   let total = 0;
   let model = options.provider.model;
   let problem = "";
@@ -48,7 +51,7 @@ export async function runStructured<S extends z.ZodType, Out>(options: {
     costMicros: total,
   });
 
-  for (let attempt = 1; attempt <= 2; attempt++) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const user =
       attempt === 1
         ? options.user
@@ -79,5 +82,5 @@ export async function runStructured<S extends z.ZodType, Out>(options: {
     problem = checked.problem;
   }
 
-  return { ...base(), ok: false, problem, lastOutput, attempts: 2 };
+  return { ...base(), ok: false, problem, lastOutput, attempts: maxAttempts };
 }

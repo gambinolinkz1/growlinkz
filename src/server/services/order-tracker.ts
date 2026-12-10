@@ -1,12 +1,16 @@
 import "server-only";
 
+import type { LogoDesignStatus } from "@/generated/prisma/client";
 import { inngest } from "@/inngest/client";
 import { requiredDocuments } from "@/lib/order-documents";
-import { buildTimeline } from "@/lib/order-status";
+import { buildTimeline, isPaidOrder } from "@/lib/order-status";
 import { isTrackingToken } from "@/lib/tracker-link";
 import { db } from "@/server/db";
 import { r2Config } from "@/server/integrations/r2/config";
 import { hashClientIp } from "@/server/services/ip-hash";
+import { logoConfigSchema } from "@/lib/logo/config";
+import { hasPaidLogo } from "@/server/services/logo-access-logic";
+import { logoOffer } from "@/server/services/logo-orders";
 import { orderItemsSchema } from "@/server/services/order-email-logic";
 import { consumeRateLimit } from "@/server/services/rate-limit-logic";
 import { normalizeEmail } from "@/server/services/user-sync";
@@ -48,6 +52,7 @@ export async function getTrackedOrder(token: string) {
         where: { status: "UPLOADED" },
         select: { kind: true },
       },
+      logoDesign: { select: { config: true, status: true } },
     },
   });
   if (!order) return null;
@@ -78,7 +83,33 @@ export async function getTrackedOrder(token: string) {
       uploaded: order.documents.some((doc) => doc.kind === kind),
     })),
     uploadsEnabled: r2Config() !== null,
+    logo: await trackedLogo({ ...order, items }),
   };
+}
+
+/** The logo card: nothing, an offer, a choice to make, or the files. */
+async function trackedLogo(
+  order: Parameters<typeof hasPaidLogo>[0] & {
+    logoDesign: { config: unknown; status: LogoDesignStatus } | null;
+  },
+) {
+  if (!isPaidOrder(order.status)) return null;
+  const design = order.logoDesign;
+  const config = logoConfigSchema.safeParse(design?.config).data ?? null;
+  if (!hasPaidLogo(order)) {
+    const offer = await logoOffer();
+    return offer
+      ? { state: "offer" as const, config, priceKobo: offer.priceKobo }
+      : null;
+  }
+  if (!design) return { state: "choose" as const, config };
+  return design.status === "DELIVERED"
+    ? {
+        state: "ready" as const,
+        config,
+        downloadsEnabled: r2Config() !== null,
+      }
+    : { state: "making" as const, config };
 }
 export type TrackedOrder = NonNullable<
   Awaited<ReturnType<typeof getTrackedOrder>>

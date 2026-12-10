@@ -3,6 +3,7 @@
 import { GuidanceLabel } from "./GuidanceLabel";
 import { NameResultCard } from "./NameResultCard";
 import { RegisterCta } from "./RegisterCta";
+import { LogoCta } from "./SavedLogo";
 import { ScumlCard } from "./ScumlCard";
 import type { NameCheck } from "./use-name-check";
 
@@ -34,6 +35,9 @@ export function NameCheckResults({
               checkId={result.report.checkId}
               withScuml={result.report.scuml !== null}
             />
+            {result.report.checkId && (
+              <LogoCta checkId={result.report.checkId} />
+            )}
           </>
         ) : (
           <div className="flex flex-col gap-2 rounded-[18px] border border-dashed border-border-strong bg-white/60 p-6">

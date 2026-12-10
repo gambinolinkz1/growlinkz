@@ -7,11 +7,18 @@ const STEPS = [
   { n: 1, label: "Name & checks", href: "/start" },
   { n: 2, label: "Order & pay" },
   { n: 3, label: "Track" },
-  { n: 4, label: "Logo" },
+  { n: 4, label: "Logo", href: "/start/logo" },
   { n: 5, label: "Business card" },
 ];
 
-export function SetupHeader({ current }: { current: number }) {
+export function SetupHeader({
+  current,
+  showDone = true,
+}: {
+  current: number;
+  /** Off where a visitor may not have done the earlier steps. */
+  showDone?: boolean;
+}) {
   return (
     <header className="border-b border-border bg-white">
       <div className="mx-auto flex max-w-[1248px] flex-wrap items-center justify-between gap-3.5 px-6 py-3.5">
@@ -39,7 +46,7 @@ export function SetupHeader({ current }: { current: number }) {
           <ol className="flex flex-wrap gap-1.5">
             {STEPS.map((step) => {
               const active = step.n === current;
-              const done = step.n < current;
+              const done = showDone && step.n < current;
               const className = cn(
                 "flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-semibold no-underline",
                 active

@@ -8,6 +8,8 @@ import { normalizeWhatsapp } from "./audit-request";
 export const orderSchema = z.object({
   checkId: z.string().min(1).max(64),
   services: z.array(z.enum(SERVICE_KEYS)).max(SERVICE_KEYS.length),
+  /** The saved /start/logo draft to copy onto the order, if any. */
+  logoDesignId: z.uuid().nullish(),
   /** The total on the customer's screen. Only compared, never charged. */
   shownTotalKobo: z.number().int(),
   name: z

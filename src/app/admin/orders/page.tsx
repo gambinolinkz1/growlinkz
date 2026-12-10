@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { LogoOrdersTable } from "@/components/admin/orders/LogoOrdersTable";
 import { OrderFilters } from "@/components/admin/orders/OrderFilters";
 import { StatusPill } from "@/components/admin/orders/StatusPill";
 import { formatLagos } from "@/lib/lagos-time";
@@ -9,6 +10,7 @@ import { formatOrderNumber } from "@/lib/service-catalog";
 import { orderFiltersSchema } from "@/lib/validation/order-admin";
 import { requireAdminSection } from "@/server/access";
 import { ForbiddenError } from "@/server/errors";
+import { listLogoOrders } from "@/server/services/logo-admin";
 import { listOrders } from "@/server/services/order-admin";
 import { orderItemsSchema } from "@/server/services/order-email-logic";
 
@@ -26,6 +28,21 @@ export default async function OrdersPage({
   } catch (error) {
     if (error instanceof ForbiddenError) notFound();
     throw error;
+  }
+  if (viewer.agencyRole === "DESIGNER") {
+    return (
+      <main className="mx-auto flex max-w-[1200px] flex-col gap-[18px] px-4 py-7 sm:px-8">
+        <div>
+          <h1 className="text-[30px] font-bold">Logo orders</h1>
+          <p className="mt-1 text-muted-foreground">
+            Paid orders with a logo, newest first.
+          </p>
+        </div>
+        <section className="overflow-x-auto rounded-[18px] border border-border bg-white">
+          <LogoOrdersTable orders={await listLogoOrders(viewer)} />
+        </section>
+      </main>
+    );
   }
   const filters = orderFiltersSchema.parse(await searchParams);
   const orders = await listOrders(viewer, filters);

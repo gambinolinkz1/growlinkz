@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 
 import { submitOrder, type PlaceOrderState } from "@/app/_actions/place-order";
 import { whatsappRegisterUrl } from "@/components/start/whatsapp";
 import {
   defaultSelection,
+  includesLogo,
   offersFor,
   priceOrder,
   toggleService,
@@ -15,6 +16,7 @@ import {
 import { BUSINESS_TYPES } from "@/server/services/names-logic";
 import type { OrderDraft } from "@/server/services/orders";
 
+import { ChosenLogo } from "./ChosenLogo";
 import { ContactFields } from "./ContactFields";
 import { PriceBreakdown } from "./PriceBreakdown";
 import { ServicePicker } from "./ServicePicker";
@@ -22,12 +24,23 @@ import { TermsBox } from "./TermsBox";
 import { TrustList } from "./TrustList";
 import { WhatYouReceive } from "./WhatYouReceive";
 
-export function OrderForm({ draft }: { draft: OrderDraft }) {
+export function OrderForm({
+  draft,
+  logoId,
+  logoPreview,
+}: {
+  draft: OrderDraft;
+  /** The design they made on /start/logo, if any. */
+  logoId: string | null;
+  logoPreview: ReactNode;
+}) {
   const { type, offers } = draft;
   const router = useRouter();
-  const [selected, setSelected] = useState(() =>
-    defaultSelection(type, offers, draft.scumlCategory !== null),
-  );
+  const [selected, setSelected] = useState(() => {
+    const usual = defaultSelection(type, offers, draft.scumlCategory !== null);
+    const sellsLogo = offersFor(type, offers).some(({ key }) => key === "LOGO");
+    return logoId && sellsLogo ? toggleService(usual, "LOGO") : usual;
+  });
   const [contact, setContact] = useState({ name: "", email: "", phone: "" });
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [state, setState] = useState<PlaceOrderState | null>(null);
@@ -43,6 +56,7 @@ export function OrderForm({ draft }: { draft: OrderDraft }) {
       const next = await submitOrder({
         checkId: draft.checkId,
         services: selected,
+        logoDesignId: logoId,
         shownTotalKobo: priced.totalKobo,
         ...contact,
         acceptTerms,
@@ -94,6 +108,12 @@ export function OrderForm({ draft }: { draft: OrderDraft }) {
           offers={offersFor(type, offers)}
           selected={selected}
           onToggle={(key) => setSelected((now) => toggleService(now, key))}
+        />
+        <ChosenLogo
+          checkId={draft.checkId}
+          logoId={logoId}
+          preview={logoPreview}
+          included={includesLogo(selected.map((key) => ({ key })))}
         />
         <ContactFields
           contact={contact}

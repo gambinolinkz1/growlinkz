@@ -40,6 +40,18 @@ export const OWNER_ONLY_STATUSES: readonly OrderStatus[] = [
   "CANCELLED",
 ];
 
+/** Paid for and still ours to do (or done): not unpaid, refunded, cancelled. */
+export const PAID_STATUSES: OrderStatus[] = ORDER_STATUSES.filter(
+  (status) =>
+    status !== "PENDING_PAYMENT" &&
+    status !== "REFUNDED" &&
+    status !== "CANCELLED",
+);
+
+export function isPaidOrder(status: OrderStatus) {
+  return PAID_STATUSES.includes(status);
+}
+
 export type OrderNames = {
   firstName: string;
   backupName: string;

@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { SetupHeader } from "@/components/start/SetupHeader";
 import { CheckOnCac } from "@/components/track/CheckOnCac";
 import { DocumentsCard } from "@/components/track/DocumentsCard";
+import { LogoCard } from "@/components/track/LogoCard";
 import { TrackerTimeline } from "@/components/track/TrackerTimeline";
 import { UpdatesCard } from "@/components/track/UpdatesCard";
 import { formatLagos } from "@/lib/lagos-time";
@@ -71,6 +72,7 @@ async function Tracker({ params }: PageProps<"/start/track/[token]">) {
         </section>
         <aside className="flex min-w-0 flex-[1_1_340px] flex-col gap-4">
           <DocumentsCard order={order} orderNumber={number} />
+          <LogoCard order={order} orderNumber={number} />
           <UpdatesCard updates={order.updates} />
         </aside>
       </div>

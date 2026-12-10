@@ -63,9 +63,15 @@ Current phase: **Phase 1**
   - Not checked against a real R2 bucket or Resend yet (no keys here); the presigner matches AWS's published test vector. Admin screens not checked in a browser (needs a Clerk sign-in).
   - 2026-12-10 — E2E passes on the new test branch (28 passed, 2 analytics tests skipped as before). New `e2e/tracker.spec.ts`: valid link, public updates only, Lagos dates, axe; bad links and order numbers are real 404s with `noindex`.
 - [ ] Setup · Registration tracker, rest: WhatsApp updates, final certificates download, estimated completion date, "Your business journey"
-- [ ] Setup · Logo builder (`/start/logo`): brand form, vector logo ideas (business name set in real fonts), palettes, business card + Instagram previews, paid brand kit
+- [x] 2026-12-10 — Setup · Logo builder (`/start/logo`): describe → 12 ideas at a time → editor (name, tagline, font, palette or hex, searchable icon, layout, spacing) with live previews on white, dark, shop sign and phone → "Add to order"
+  - No image AI: icons (Lucide, ISC), 15 Google Fonts (OFL), 12 palettes and 4 layouts, combined by a seeded shuffle. One AI text call only when the keyword rules find no industry.
+  - Previews are watermarked. After payment `make-logo-files` stores SVG (light and dark), PNG 512/1024/2048, favicon and 1080 avatar in private R2; the tracker has the download links.
+  - An order without a logo can add one from its tracker (second payment). `/admin/orders/[id]/logo` lets OWNER and DESIGNER edit the logo and replace the files.
+  - Migration `add_logo_designs`. Applied to the test database only.
+  - **Not checked live:** a real R2 upload, a real Paystack payment, the AI call with a real key, and the admin screens behind a sign-in (their components were checked on a temporary page).
+- [ ] Logo builder, rest: business card preview, "Have a designer polish it", trademark check as a service, uploading a designer's own SVG
 - [ ] Setup · Business card creator (`/start/cards`): details form, 4 suggested layouts from the chosen logo + palette, front/back preview, optional QR code (WhatsApp chat, save contact as vCard, website or Instagram; front or back; generated with a QR library and test-scanned before print), finish + quantity, print-ready PDF with 3 mm bleed, print order
-- [ ] Admin · Service orders, rest: logo and print jobs for the designer (registration and SCUML done 2026-12-10)
+- [ ] Admin · Service orders, rest: print jobs for the designer (registration, SCUML and logos done 2026-12-10)
 - [ ] `LAWYER` role: sign-in lands on Service orders; a way to give someone the role (document access logging done 2026-12-10)
 - [ ] Lawyer to supply: SCUML category list, restricted-name words, fees, refund/guarantee wording
 
@@ -141,6 +147,12 @@ Current phase: **Phase 1**
 
 - 2026-12-10 — The tracker is `/start/track/<token>`, not `/start/orders/[id]`: a separate 256-bit token, made by a Postgres column default, so every row has one however it was inserted. "Find my order" emails the link to the order's address and never shows it on screen.
 - 2026-12-10 — Order statuses follow the tracker steps. NAME_APPROVED / NAME_REJECTED are set only by "name approved/rejected" (so a rejected first choice always switches to the backup); the other statuses are set by hand. REFUNDED and CANCELLED are OWNER only. A lawyer opening an order not assigned to them gets a 404.
+- 2026-12-10 — Logos are composed by rules from open-licence icons and fonts (supersedes the planned vector image model and `LOGO_MODEL_API_KEY`). Other businesses can end up with the same symbol, so the builder says so and suggests a trademark check.
+- 2026-12-10 — Ordering copies the logo draft onto the order, and a paid logo can't be changed by the customer, only by the team (they ask on WhatsApp).
+- 2026-12-10 — No logo-only orders: every order still has one registration. Existing customers add a logo from the tracker as a second `Payment`; the items join the order only in the webhook.
+- 2026-12-10 — DESIGNER gets a separate, smaller query and page instead of being added to `canSeeOrder`, which would also have let them change statuses and see contact details. Every designer sees every paid logo order; there is no assignment yet.
+- 2026-12-10 — "Replace the file" means saving from the editor, which makes every file again. Uploading a finished file from another tool is not built.
+- 2026-12-10 — `opentype.js` is pinned to 2.0.0 (2.0.1 was hours old). We write path data ourselves because its `toPathData()` can output `NaN`, and kerning is measured in Chromium because it can't read some fonts' kerning tables.
 - 2026-12-10 — CAC's answer is stored per name (`firstNameDecision`, `backupNameDecision`) instead of a "name in use" flag, so "first rejected, filing backup" and "both rejected" are different states.
 - 2026-12-10 — Bad tracker links are answered with a 404 in Proxy (token format check, then one indexed lookup), not by the page: under Cache Components a page's `notFound()` streams after a 200 shell. A database error in Proxy lets the request through, and the page still shows not-found.
 - 2026-12-10 — Only status changes are emailed. Public notes show on the tracker without an email; internal notes never leave the admin.
@@ -179,6 +191,12 @@ Current phase: **Phase 1**
 
 ## Blockers / needs the human
 
+- Logo builder (2026-12-10):
+  - Run `prisma migrate deploy` on the preview database (migration `add_logo_designs`), or order and tracker pages on the preview fail.
+  - Needs R2 (below) to make files, and Paystack to sell logos on the site. A logo paid for before R2 is set up waits and raises a Sentry error; opening it in the admin and saving makes the files.
+  - Save the real Logo price at `/admin/settings/prices`.
+  - Read the terms shown when adding a logo to an order: they are the registration terms and say nothing about logo refunds or changes (`src/config/order-terms.ts`).
+  - Give the designer the role: they sign in once, then set `agencyRole = DESIGNER` on their `User` row.
 - Track + Admin orders (2026-12-10):
   - Run `prisma migrate deploy` on the preview database (migration `add_order_tracking`), or every order page on the preview fails.
   - Cloudflare R2: create a **private** bucket, an API token with Object Read & Write on it, and set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` on Vercel (and `.env.local`). Add a CORS rule on the bucket: allowed origins = the production and preview site URLs, method `PUT`, header `Content-Type`. Until then the card says "Send on WhatsApp".

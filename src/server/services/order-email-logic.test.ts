@@ -4,6 +4,7 @@ import { ORDER_TERMS } from "@/config/order-terms";
 import type { Order } from "@/generated/prisma/client";
 
 import {
+  buildAddOnEmail,
   buildReceipt,
   sendOrderEmail,
   type OrderEmailDeps,
@@ -84,4 +85,25 @@ describe("sendOrderEmail", () => {
     ).rejects.toThrow("down");
     expect(update).not.toHaveBeenCalled();
   });
+});
+
+it("emails the customer and owner about a logo added later", () => {
+  const payment = {
+    amountKobo: 3_000_000,
+    addOn: {
+      items: [{ key: "LOGO", label: "Logo", priceKobo: 3_000_000 }],
+      termsVersion: ORDER_TERMS.version,
+      termsAcceptedAt: "2026-12-10T12:00:00.000Z",
+    },
+    order,
+  };
+  const receipt = buildAddOnEmail(payment, "receipt", "https://g.test/t");
+  expect(receipt.subject).toBe("Receipt: added to order GL-0007");
+  expect(receipt.text).toContain("Paid now: ₦30,000");
+  expect(receipt.text).toContain("https://g.test/t");
+  expect(receipt.html).toContain("Ada &lt;b&gt;Obi&lt;/b&gt;");
+  // The private link is the customer's only.
+  expect(
+    buildAddOnEmail(payment, "owner", "https://g.test/t").text,
+  ).not.toContain("https://g.test/t");
 });

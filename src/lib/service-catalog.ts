@@ -88,6 +88,11 @@ export function isIncluded(selected: ServiceKey[], key: ServiceKey) {
   return selected.includes("STARTER") && STARTER_INCLUDES.includes(key);
 }
 
+/** True when the order's items include a logo, alone or in the bundle. */
+export function includesLogo(items: readonly { key: string }[]) {
+  return items.some(({ key }) => key === "LOGO" || key === "STARTER");
+}
+
 export type PricedOrder =
   | { ok: true; items: OrderItem[]; totalKobo: number }
   | { ok: false; problem: string };

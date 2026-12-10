@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { whatsappUrl } from "@/components/start/whatsapp";
@@ -39,6 +40,7 @@ export function PaymentConfirmation({
   initialState,
   orderId,
   trackerHref,
+  isAddOn,
   number,
   totalKobo,
   retryHref,
@@ -47,10 +49,13 @@ export function PaymentConfirmation({
   initialState: PaymentState;
   orderId: string;
   trackerHref: string;
+  /** A logo added to an earlier order, not a new order. */
+  isAddOn: boolean;
   number: string;
   totalKobo: number;
   retryHref: string;
 }) {
+  const router = useRouter();
   const [state, setState] = useState<PaymentState | "slow">(initialState);
 
   useEffect(() => {
@@ -61,10 +66,13 @@ export function PaymentConfirmation({
       () => fetchPaymentState(reference, signal),
       signal,
     ).then((next) => {
-      if (next) setState(next === "confirming" ? "slow" : next);
+      if (!next) return;
+      // The order already has its tracker, so that's where the news is.
+      if (next === "paid" && isAddOn) router.replace(trackerHref);
+      else setState(next === "confirming" ? "slow" : next);
     });
     return () => controller.abort();
-  }, [initialState, reference]);
+  }, [initialState, isAddOn, reference, router, trackerHref]);
 
   const whatsapp = (
     <a
@@ -116,8 +124,8 @@ export function PaymentConfirmation({
         >
           <h1 className={confirmationTitle}>Your payment didn’t go through</h1>
           <p className="text-ink-3">
-            Your names are saved, so you can try again. If money left your
-            account, message us before paying again.
+            {isAddOn ? "Your logo is" : "Your names are"} saved, so you can try
+            again. If money left your account, message us before paying again.
           </p>
           <Link
             href={retryHref}

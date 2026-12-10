@@ -18,7 +18,7 @@
 | Hosting         | **Vercel**                                                                    | Same as Verity                                                                   |
 | Monitoring      | **Sentry** + Inngest dashboard                                                | Errors and failed jobs                                                           |
 | CAC name lookup | **Licensed KYB provider** (Dojah or Prembly)                                  | Search registered names; no scraping                                             |
-| Logo generation | **Vector (SVG) image model** (e.g. Recraft)                                   | Real vector logos; name added in real fonts                                      |
+| Logo files      | **`opentype.js` + `sharp`**, Lucide icons (ISC), 15 Google Fonts (OFL)        | Logos composed by rules, no image AI; text becomes outlines, PNG and ICO made on the server |
 | QR codes        | **`qrcode`** npm library                                                      | Scannable codes for cards (WhatsApp, vCard, website, Instagram)                  |
 | Print files     | **PDF generation** (e.g. `@react-pdf/renderer` or headless Chrome)            | Print-ready cards with 3 mm bleed                                                |
 
@@ -44,7 +44,6 @@ src/
       webhooks/meta/        # comments, DMs, page events
       webhooks/whatsapp/
       paystack/webhook/
-      start/logo/           # generate logo options
       oauth/meta/callback/
       oauth/google/callback/
   components/
@@ -56,16 +55,17 @@ src/
     access-policy.ts        # pure rules: requireSection(), canAccessOrderType()
     services/               # business logic, one file per domain
       leads.ts content.ts inbox.ts ads.ts reports.ts billing.ts clients.ts
-      orders.ts names.ts scuml.ts logos.ts cards.ts
+      orders.ts names.ts scuml.ts logo-*.ts cards.ts
     integrations/
       meta/ whatsapp/ google/ tiktok/ paystack/ resend/
-      cac/ domains/ logo-model/ print/
+      cac/ domains/ print/
     crypto.ts               # encrypt/decrypt tokens
   inngest/
     client.ts
     functions/              # one file per job (list below)
   lib/
     ai/                     # providers/ (gemini, anthropic), prompts/, one file per task
+    logo/                   # logo generator, layouts, fonts, icons (shared by browser and server)
     validation/             # zod schemas
     utils.ts
 prisma/schema.prisma
@@ -84,7 +84,7 @@ Rule: pages and route handlers call `server/services/*`; only services touch Pri
   | `MANAGER`          | Clients, inbox, ads, leads, reports for assigned clients                                                                                                                                               |
   | `CREATOR`          | Content studio and calendar for assigned clients only                                                                                                                                                  |
   | `LAWYER`           | **Service orders only**: registration and SCUML orders, customer documents for those orders, uploading final certificates, status updates. No clients, inbox, ads, leads, reports, billing or settings |
-  | `DESIGNER` (later) | Service orders of type LOGO / CARDS only                                                                                                                                                               |
+  | `DESIGNER`         | Paid service orders with a logo: the logo editor and files only, no contact details, payments, notes or documents (cards later)                                                                                                                                                          |
 - Section access is enforced on the server with `requireSection(user, "orders")` etc., not just by hiding menu items. A lawyer opening any other admin URL gets a 403.
 - Customer documents (ID, signature, address proof) are visible only to the assigned lawyer and the OWNER; every view and download is written to `AuditLog`.
 - **Service orders:** the OWNER sees every order; a LAWYER sees only orders assigned to them (`assignedLawyerId`), and any other order is a 404. Rules are in `server/services/order-access-logic.ts`. Only the OWNER assigns lawyers and sets REFUNDED or CANCELLED.
@@ -106,7 +106,7 @@ Lead(id, clientId, name, phone?, email?, interest, channel, sourceLabel, utm JSO
 TrackEvent(id, clientId, type, page, source JSON, occurredAt)   # cookieless clicks/views from client sites
 Conversation(id, clientId, channel[IG_COMMENT|IG_DM|FB_COMMENT|FB_DM|WHATSAPP], externalId, contactName, postRef?, leadId?)
 Message(id, conversationId, direction[IN|OUT], text, sentAt, aiDraftId?)
-AiDraft(id, clientId?, kind[REPLY|POST|REPORT|AD_NOTE|NAME_IDEAS|SCUML_CHECK], input JSON, output JSON?, status[PENDING|APPROVED|SENT|REJECTED|FAILED], provider, model, costMicros, createdAt)
+AiDraft(id, clientId?, kind[REPLY|POST|REPORT|AD_NOTE|NAME_IDEAS|SCUML_CHECK|LOGO_BRIEF], input JSON, output JSON?, status[PENDING|APPROVED|SENT|REJECTED|FAILED], provider, model, costMicros, createdAt)
                                                    # clientId empty for public /start calls; SENT = shown to the visitor
 RateLimitEvent(id, bucket, ipHash, createdAt)      # one hit on a rate-limited public endpoint (HMAC of the IP only)
 Post(id, clientId, platforms[], format, hook, caption, mediaKeys[], pillar, scheduledAt,
@@ -152,14 +152,18 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 ## Business setup tools
 
-- Routes: `/start` (name & SCUML check), `/start/order`, `/start/order/success`, `/start/track` (find my order), `/start/track/[token]` (tracker), `/start/logo`; admin `/admin/orders`, `/admin/orders/[orderId]`.
+- Routes: `/start` (name & SCUML check), `/start/order`, `/start/order/success`, `/start/track` (find my order), `/start/track/[token]` (tracker), `/start/logo`, `/start/track/[token]/logo` (builder for an order) and `…/logo/[file]` (download); admin `/admin/orders`, `/admin/orders/[orderId]`, `/admin/orders/[orderId]/logo`.
 - **Name pre-check:** our own rules run first (`names-logic.ts`): Ltd names end in Limited/Ltd, a business name has more than one word, no `RestrictedWord`. CAC is only asked about names that pass, and only when `CAC_PROVIDER` is a licensed provider. With `rules` (default) the card says CAC hasn't been checked, with a copy-name button and a link to CAC's public search. Never show a name as "available". Never query or scrape CAC sites from the server (search.cac.gov.ng is behind a Cloudflare challenge).
 - **Domain / handle check:** free registry RDAP for `.com.ng` and `.com` in parallel, 5 s timeout, "Couldn't check" on any failure. Instagram is a link to the suggested handle only; we never request it.
 - **Providers:** `server/integrations/cac/` holds the `CacProvider` interface, a mock used by tests only, and a Dojah/Prembly stub (not built; add a timeout, 30-day cache and daily limit with it). `server/integrations/domains/` is the RDAP lookup.
-- **Name ideas:** the only AI on `/start`. `lib/ai/suggest-name-ideas` returns ideas with a meaning and a 1–10 rating; each must pass our naming rules. Cached 30 days in `NameIdeasCache`; 3 AI requests per hour per IP hash (cached ideas are free); `AI_DAILY_LIMIT` across all visitors. If AI fails or a limit is reached, the page says so and own-name checks still work.
+- **Name ideas:** `lib/ai/suggest-name-ideas` returns ideas with a meaning and a 1–10 rating; each must pass our naming rules. Cached 30 days in `NameIdeasCache`; 3 AI requests per hour per IP hash (cached ideas are free); `AI_DAILY_LIMIT` across all visitors. If AI fails or a limit is reached, the page says so and own-name checks still work.
 - **SCUML check:** rules only, no AI. `matchScumlCategory` in `server/services/scuml-logic.ts` finds keywords from active `ScumlCategory` rows in the description: any case, whole words plus common endings (short words only take plurals and a few safe endings, so "car" never matches "care"). Most mentions wins, then first mentioned; an incorporated trustee with no match counts as an NGO. A match shows the SCUML card as guidance; no match shows no card and no "not required" message. Either way the result is saved. The list is inserted by a migration, not `db:seed`, so re-seeding can't undo admin edits.
 - **NameCheck record:** every "Check both names" is saved with the description, names, type, rules result and SCUML category (or null). The `lawyerOverride*` fields are for the lawyer's decision; the screen comes with `/admin/orders`.
-- **Logo builder:** a vector (SVG) image model draws the symbol; the business name is added in real fonts by our editor. Previews on a business card and profile image; brand kit is a paid download. Check the model's commercial-use licence.
+- **Logo builder (`/start/logo`):** no image-generation AI. Keyword rules (`lib/logo/brief.ts`, same matcher as SCUML) turn the description into an industry and a feel. Only if they find no industry, one AI text call picks from fixed lists (`lib/ai/read-logo-brief`, no retry; cached 30 days in `LogoBriefCache`; 5 per hour per IP hash; counts towards `AI_DAILY_LIMIT`); if that fails, general icons are used. `generateLogos()` is a seeded shuffle over fonts, 12 palettes, icons and 4 layouts: same request, same logos, 12 per page, 10 pages, no repeats.
+- **One drawing, two outputs:** `composeLogo()` turns a `LogoConfig` into plain shapes and text. The browser draws it as live SVG text in the web font, with a watermark; the server (`logo-render.ts`) turns the text into outlines. Letter widths and kerning come from `lib/logo/data/font-metrics.json`, so both match. `pnpm logo:assets` rebuilds the fonts, metrics and icons from pinned versions; licences are in `public/logo-fonts/LICENSES.txt`.
+- **Watermark and clean files:** `hasPaidLogo()` (order paid and not refunded or cancelled, items include `LOGO` or `STARTER`) is the one rule. `makeLogoFiles()` is the only caller of the outline renderer and checks it first; every download checks it again, then redirects to a 5-minute signed R2 link (`orders/<id>/logo/v<version>/…`). The watermark on live previews is a deterrent: someone technical can remove it from the page, but the outlined files never leave the server before payment.
+- **Logo and orders:** the builder saves a `LogoDesign` draft with a random id. Ordering copies it onto the order, so later edits to the draft change nothing that was bought. With a name check it goes to `/start/order?check=…&logo=…`, otherwise to `/start?logo=…` first, because every order has a registration. From the tracker, `/start/track/[token]/logo` uses a logo already bought, or sells one: a second `Payment` whose `addOn` holds the items. The webhook adds them to the order only when that payment is confirmed, and leaves the order's status alone; a duplicate, wrong amount or refunded order is a `MISMATCH` with an alert. Once chosen and paid for, only the team can change the logo.
+- **Logo admin:** `/admin/orders/[orderId]/logo`, for OWNER and DESIGNER. Saving raises the version, writes `AuditLog` (`logo.replaced`, before and after) and makes every file again; saving unchanged is also the way to retry.
 - **Tracker:** `/start/track/<trackingToken>`. The token (64 hex characters, 256 random bits from Postgres's `gen_random_uuid()`, set by a column default) is the only key; order numbers and ids never open it. It is in the receipt email, behind "Track your order" on the success page, and in every status email. An unknown or malformed token gets a real `404` from Proxy (`src/proxy.ts`, one indexed lookup via `tracking-tokens.ts`), because with Cache Components the page's own `notFound()` runs after the shell has been sent with a 200; the page keeps `notFound()` as a backstop. Every `/start/track*` response carries `X-Robots-Tag: noindex, nofollow` (`next.config.ts`). The page shows the steps Paid → Documents needed → Lawyer reviewing → Name filed with CAC → Name approved/rejected → Registration filed → Certificate ready → Completed (dates from `OrderUpdate`, Lagos time), public updates only, and "What we need from you" while the status is DOCUMENTS_NEEDED. `/start/track` takes an order number + email and, if they match a paid order, emails the link to the order's address (Inngest `order/tracker-link-requested`, 5 tries an hour per IP, one email per order per hour); the page answer is the same either way.
 - **Names:** `firstNameDecision` / `backupNameDecision` hold CAC's answers. Rejecting the first choice switches the order to the backup name (`activeName()` in `lib/order-status.ts`); rejecting the backup too means agreeing a new name with the customer. Name decisions can only be recorded while the order is NAME_FILED.
 - **Documents:** customer uploads go to a private R2 bucket (`server/integrations/r2/`, signed with `aws4fetch`). The tracker asks for a 10-minute presigned PUT bound to the file's type (JPG, PNG or PDF; 10 MB max), the browser uploads straight to R2, then the server checks the stored size and the file's first bytes and deletes anything that fails. Viewing goes through `/admin/orders/[orderId]/documents/[documentId]`, which checks access, writes `AuditLog` (`order-document.viewed`, or `order-document.view-denied`), then redirects to a 5-minute presigned GET. No public URLs. Without the four `R2_*` variables uploads are off and the card says "Send on WhatsApp". Which documents an order needs is in `lib/order-documents.ts` (placeholder until the lawyer confirms).
@@ -168,7 +172,7 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 - **Order & pay:** `/start/order?check=<NameCheck id>` takes names and business details from the saved check, and prices from `ServicePrice`. The browser's total is only compared, never charged. Each attempt creates an `Order` and a `Payment`, then redirects to Paystack. No account is needed.
 - **Payment webhook:** `/api/paystack/webhook` checks the signature, then records each reference once. The order becomes `PAID` only if the amount equals its total in NGN; otherwise the payment is `MISMATCH` and Sentry is alerted. Then Inngest `order/paid` sends the receipt and the notice to `OWNER_EMAILS`. Returning to the success page never marks an order paid: it polls `GET /api/orders/payment-state` (our database only) every 2s for up to 60s. On load it also asks Paystack once whether the checkout failed or was abandoned, because no webhook tells us.
 - **Prices:** the OWNER edits them at `/admin/settings/prices`; every save writes `AuditLog` (`service-price.updated`, before and after). With a live key, prices the OWNER never saved are not sold.
-- Tables: `ServicePrice(id, key, label, description, priceKobo, active, depositPercent?, sortOrder, updatedByUserId?, createdAt, updatedAt)`, `Order(id, number, customerName, customerEmail, customerPhone, firstName, backupName, businessType, description, scumlCategoryId?, items JSON, totalKobo, status[PENDING_PAYMENT|PAID|DOCUMENTS_NEEDED|LAWYER_REVIEWING|NAME_FILED|NAME_APPROVED|NAME_REJECTED|REGISTRATION_FILED|CERTIFICATE_READY|COMPLETED|REFUNDED|CANCELLED], nameCheckId?, termsVersion, termsAcceptedAt, receiptSentAt?, ownerNotifiedAt?, trackingToken (unique), firstNameDecision[APPROVED|REJECTED]?, backupNameDecision[APPROVED|REJECTED]?, assignedLawyerId?)`, `Payment(id, orderId, provider, reference, amountKobo, status[PENDING|PAID|FAILED|MISMATCH], paidAt?, raw JSON?)`, `OrderDocument(id, orderId, kind[GOVERNMENT_ID|PASSPORT_PHOTO|SIGNATURE|PROOF_OF_ADDRESS], fileKey (unique), contentType, sizeBytes, uploadedBy, status[PENDING|UPLOADED], uploadedAt?, createdAt)`, `OrderUpdate(id, orderId, kind[STATUS|NOTE|NAME_DECISION|ASSIGNED|SCUML_OVERRIDE], status?, message?, public, authorUserId?, emailedAt?, createdAt)`, `ScumlCategory(id, slug, name, keywords[], source, active, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `RestrictedWord(id, word, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `NameCheck(id, description, businessType[BUSINESS_NAME|LTD|TRUSTEE], firstName, backupName, rulesResult JSON, scumlCategoryId?, scumlBasedOn?, lawyerOverrideDecision[REQUIRED|MAY_BE_REQUIRED|NOT_REQUIRED]?, lawyerOverrideCategoryId?, lawyerOverrideNote?, lawyerOverrideByUserId?, lawyerOverrideAt?, createdAt)`, `NameIdeasCache(key, ideas JSON, createdAt)`, `LogoProject(id, customerId, brief JSON, options JSON, chosen, paid)`.
+- Tables: `ServicePrice(id, key, label, description, priceKobo, active, depositPercent?, sortOrder, updatedByUserId?, createdAt, updatedAt)`, `Order(id, number, customerName, customerEmail, customerPhone, firstName, backupName, businessType, description, scumlCategoryId?, items JSON, totalKobo, status[PENDING_PAYMENT|PAID|DOCUMENTS_NEEDED|LAWYER_REVIEWING|NAME_FILED|NAME_APPROVED|NAME_REJECTED|REGISTRATION_FILED|CERTIFICATE_READY|COMPLETED|REFUNDED|CANCELLED], nameCheckId?, termsVersion, termsAcceptedAt, receiptSentAt?, ownerNotifiedAt?, trackingToken (unique), firstNameDecision[APPROVED|REJECTED]?, backupNameDecision[APPROVED|REJECTED]?, assignedLawyerId?)`, `Payment(id, orderId, provider, reference, amountKobo, status[PENDING|PAID|FAILED|MISMATCH], paidAt?, raw JSON?, addOn JSON?)`, `LogoDesign(id, orderId? (unique), customerEmail?, config JSON, status[DRAFT|PAID|DELIVERED], version, files JSON?, createdAt, updatedAt)`, `LogoBriefCache(key, brief JSON, createdAt)`, `OrderDocument(id, orderId, kind[GOVERNMENT_ID|PASSPORT_PHOTO|SIGNATURE|PROOF_OF_ADDRESS], fileKey (unique), contentType, sizeBytes, uploadedBy, status[PENDING|UPLOADED], uploadedAt?, createdAt)`, `OrderUpdate(id, orderId, kind[STATUS|NOTE|NAME_DECISION|ASSIGNED|SCUML_OVERRIDE], status?, message?, public, authorUserId?, emailedAt?, createdAt)`, `ScumlCategory(id, slug, name, keywords[], source, active, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `RestrictedWord(id, word, status[PENDING_LAWYER_APPROVAL|APPROVED])`, `NameCheck(id, description, businessType[BUSINESS_NAME|LTD|TRUSTEE], firstName, backupName, rulesResult JSON, scumlCategoryId?, scumlBasedOn?, lawyerOverrideDecision[REQUIRED|MAY_BE_REQUIRED|NOT_REQUIRED]?, lawyerOverrideCategoryId?, lawyerOverrideNote?, lawyerOverrideByUserId?, lawyerOverrideAt?, createdAt)`, `NameIdeasCache(key, ideas JSON, createdAt)`, `LogoProject(id, customerId, brief JSON, options JSON, chosen, paid)`.
 
 ## Background jobs (Inngest)
 
@@ -187,15 +191,16 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 | `leads.follow-up-reminders`        | Hourly → overdue follow-ups to the owner                                            |
 | `send-order-status-email`          | `order/status-changed` → email to the customer with the tracker link (public text only); WhatsApp later |
 | `send-tracker-link-email`          | `order/tracker-link-requested` → tracker link to the order's own email              |
-| `logos.generate-options`           | Logo brief submitted → 4–6 vector options                                           |
+| `make-logo-files`                  | `order/paid`, `order/add-on-paid` or `logo/files-requested` → the paid logo's SVG, PNG, favicon and avatar to R2; does nothing unless the order is paid and has a logo |
+| `send-add-on-paid-emails`          | `order/add-on-paid` → receipt to the customer, notice to `OWNER_EMAILS`             |
 
 ## AI layer (`lib/ai`)
 
 - **Provider-agnostic.** Task code calls one interface, `AiProvider.generateJson({ system, user, schema, maxTokens })`. Providers live in `lib/ai/providers/` (`gemini.ts`, `anthropic.ts`); `AI_PROVIDER` picks one (default `gemini`). Model names and prices are constants in `lib/ai/config.ts` (Gemini: `gemini-3.5-flash-lite`; Anthropic: `claude-haiku-5-5`, low effort).
-- One function per task: `suggestNameIdeas`, later `draftReply`, `draftPostPlan`, `draftReportSummary`, `draftAdNote`, `scoreLead`.
+- One function per task: `suggestNameIdeas`, `readLogoBrief`, later `draftReply`, `draftPostPlan`, `draftReportSummary`, `draftAdNote`, `scoreLead`.
 - Prompts live in `lib/ai/prompts/*.md`, provider-neutral, with the client's brand brief, prices and FAQ as context where relevant. Each change gets a line in `prompts/CHANGELOG.md`.
 - The provider is asked for JSON with a schema, and every output is still parsed with Zod plus task rules; invalid output is retried once, then marked FAILED.
-- Every call is saved as an `AiDraft` with provider, model and cost (micro-dollars, summed over the retry). Public `/start` AI calls are capped at `AI_DAILY_LIMIT` per rolling 24 h; past the cap, only cached name ideas are served.
+- Every call is saved as an `AiDraft` with provider, model and cost (micro-dollars, summed over the retry). Public `/start` AI calls are capped at `AI_DAILY_LIMIT` per rolling 24 h; past the cap, only cached answers are served.
 - **Never** generate comments or engagement on posts. Replies only answer real incoming messages.
 - Auto-send only for rules the agency enabled (prices, thank-you, FAQ), per client.
 
@@ -203,7 +208,7 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 - OAuth tokens and ingest secrets are encrypted at rest (AES-256-GCM, key in `ENCRYPTION_KEY`).
 - Webhooks: verify Meta `X-Hub-Signature-256`, Paystack signature, HMAC for client sites.
-- Rate-limit public endpoints (audit form, ingest, `/start` name checks 10 per hour per IP, AI name ideas 3 per hour per IP, tracker lookups 5 and document uploads 30 per hour per IP, stored in `RateLimitEvent`).
+- Rate-limit public endpoints (audit form, ingest, `/start` name checks 10 per hour per IP, AI name ideas 3, AI logo briefs 5 and logo saves 60 per hour per IP, tracker lookups 5 and document uploads 30 per hour per IP, stored in `RateLimitEvent`).
 - `AuditLog` for sign-ins to client accounts, sends, budget changes, role changes.
 - Personal data: store only what's needed; client agreement covers us as data processor (NDPA).
 
@@ -240,13 +245,12 @@ WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID
 GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_ADS_DEVELOPER_TOKEN
 PAYSTACK_SECRET_KEY         # sk_test_… or sk_live_…; also signs webhooks. Empty = order on WhatsApp
 CAC_PROVIDER                # rules (default: no CAC lookup) | dojah | prembly (stubs, not built)
-AI_DAILY_LIMIT              # AI name-idea requests per 24 h, all visitors; default 200, 0 = off
-LOGO_MODEL_API_KEY
+AI_DAILY_LIMIT              # public AI requests (name ideas, logo briefs) per 24 h, all visitors; default 200, 0 = off
 RESEND_API_KEY
 AUDIT_TEAM_EMAIL            # comma-separated inboxes for new audit requests
 AUDIT_FROM_EMAIL            # sender; default Growlinkz <onboarding@resend.dev> until a domain is verified
 IP_HASH_SECRET              # HMAC key for hashing IPs used in rate limiting
-R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET   # private bucket for customer documents; unset = uploads off, "Send on WhatsApp"
+R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET   # private bucket for customer documents and logo files; unset = uploads off ("Send on WhatsApp") and paid logos wait
 SENTRY_DSN
 NEXT_PUBLIC_GA4_ID, NEXT_PUBLIC_META_PIXEL_ID   # optional; load only after cookie consent
 NEXT_PUBLIC_APP_URL

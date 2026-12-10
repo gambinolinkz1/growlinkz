@@ -7,6 +7,7 @@ const { db, initializeTransaction } = vi.hoisted(() => ({
     servicePrice: { findMany: vi.fn() },
     order: { create: vi.fn() },
     payment: { updateMany: vi.fn() },
+    logoDesign: { findUnique: vi.fn() },
   },
   initializeTransaction: vi.fn(),
 }));
@@ -17,6 +18,8 @@ vi.mock("@/inngest/client", () => ({ inngest: { send: vi.fn() } }));
 vi.mock("@/server/integrations/paystack/initialize-transaction", () => ({
   initializeTransaction,
 }));
+
+import { testLogo } from "@/lib/logo/test-config";
 
 import { placeOrder } from "./orders";
 
@@ -116,6 +119,43 @@ describe("placeOrder", () => {
     await expect(placeOrder(input, context)).rejects.toThrow("down");
     expect(db.payment.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({ data: { status: "FAILED" } }),
+    );
+  });
+});
+
+describe("placeOrder with a logo", () => {
+  const logoDesignId = "8b0c6a64-0a51-4c5e-9b1e-0a51c6a64b0c";
+  const withLogo = {
+    ...input,
+    services: ["CAC_BUSINESS_NAME" as const, "LOGO" as const],
+    shownTotalKobo: 6_500_000,
+    logoDesignId,
+  };
+
+  beforeEach(() => {
+    db.servicePrice.findMany.mockResolvedValue([
+      { key: "CAC_BUSINESS_NAME", label: "CAC", priceKobo: 3_500_000 },
+      { key: "SCUML", label: "SCUML", priceKobo: 2_500_000 },
+      { key: "LOGO", label: "Logo", priceKobo: 3_000_000 },
+    ]);
+    db.logoDesign.findUnique.mockResolvedValue({
+      id: logoDesignId,
+      config: testLogo(),
+      status: "DRAFT",
+    });
+  });
+
+  it("copies the draft onto the order", async () => {
+    await placeOrder(withLogo, context);
+    expect(db.order.create.mock.calls[0][0].data.logoDesign).toEqual({
+      create: { config: testLogo(), customerEmail: "ada@example.com" },
+    });
+  });
+
+  it("leaves it out when no logo is ordered", async () => {
+    await placeOrder({ ...input, logoDesignId }, context);
+    expect(db.order.create.mock.calls[0][0].data).not.toHaveProperty(
+      "logoDesign",
     );
   });
 });

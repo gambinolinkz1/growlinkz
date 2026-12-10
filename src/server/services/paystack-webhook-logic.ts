@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { isPaidOrder } from "@/lib/order-status";
+
+import { addOnSchema, orderItemsSchema } from "./order-items";
 
 const chargeSchema = z.object({
   event: z.literal("charge.success"),
@@ -34,7 +37,12 @@ function paidAt(event: ChargeSuccess, now: Date) {
 export type ChargeOutcome =
   | { result: "unknown-reference" }
   | { result: "mismatch"; orderId: string }
-  | { result: "paid" | "already-paid"; orderId: string }
+  | {
+      result: "paid" | "already-paid";
+      orderId: string;
+      /** Set when it paid for a service added to the order later. */
+      addOnPaymentId?: string;
+    }
   /** Money received for an order that was cancelled or refunded. */
   | { result: "paid-not-pending"; orderId: string };
 
@@ -54,6 +62,7 @@ export async function recordCharge(
       include: { order: { select: { totalKobo: true } } },
     });
     if (!payment) return { result: "unknown-reference" };
+    if (payment.addOn) return recordAddOn(tx, payment, event, now);
     const { orderId } = payment;
     if (payment.status === "PAID") return { result: "already-paid", orderId };
 
@@ -88,12 +97,80 @@ export async function recordCharge(
   });
 }
 
+/**
+ * A service added to an order that was already paid. The items and total
+ * change only now, so an order never lists something nobody paid for. Its
+ * status stays where the lawyer left it.
+ */
+async function recordAddOn(
+  tx: Prisma.TransactionClient,
+  payment: {
+    id: string;
+    orderId: string;
+    status: string;
+    amountKobo: number;
+    addOn: Prisma.JsonValue;
+  },
+  event: ChargeSuccess,
+  now: Date,
+): Promise<ChargeOutcome> {
+  const { id, orderId } = payment;
+  const done = { orderId, addOnPaymentId: id };
+  if (payment.status === "PAID") return { result: "already-paid", ...done };
+
+  const raw = withoutCardToken(event);
+  const order = await tx.order.findUniqueOrThrow({
+    where: { id: orderId },
+    select: { status: true, items: true, totalKobo: true },
+  });
+  const items = orderItemsSchema.parse(order.items);
+  const added = addOnSchema.parse(payment.addOn).items;
+  // A second tab may have paid for the same thing: a person must refund it.
+  const duplicate = added.some((a) => items.some((item) => item.key === a.key));
+  if (
+    event.data.currency !== "NGN" ||
+    event.data.amount !== payment.amountKobo ||
+    duplicate ||
+    !isPaidOrder(order.status)
+  ) {
+    await tx.payment.updateMany({
+      where: { id, status: { not: "PAID" } },
+      data: { status: "MISMATCH", raw },
+    });
+    return { result: "mismatch", orderId };
+  }
+
+  const claimed = await tx.payment.updateMany({
+    where: { id, status: { not: "PAID" } },
+    data: { status: "PAID", paidAt: paidAt(event, now), raw },
+  });
+  if (claimed.count === 0) return { result: "already-paid", ...done };
+  const updated = await tx.order.updateMany({
+    where: { id: orderId, status: order.status, totalKobo: order.totalKobo },
+    data: {
+      items: [...items, ...added],
+      totalKobo: order.totalKobo + payment.amountKobo,
+    },
+  });
+  // Someone changed the order in between: undo, and let Paystack retry.
+  if (updated.count === 0) throw new Error("Order changed during payment");
+  await tx.orderUpdate.create({
+    data: {
+      orderId,
+      kind: "NOTE",
+      message: `${added.map((item) => item.label).join(" + ")} added to your order. Payment received.`,
+      public: true,
+    },
+  });
+  return { result: "paid", ...done };
+}
+
 export type WebhookDeps = {
   secretKey: string | undefined;
   verify: (body: string, signature: string | null, key: string) => boolean;
   record: (event: ChargeSuccess) => Promise<ChargeOutcome>;
-  /** Must be safe to repeat for the same order. */
-  emitPaid: (orderId: string) => Promise<void>;
+  /** Must be safe to repeat for the same order or add-on payment. */
+  emitPaid: (orderId: string, addOnPaymentId?: string) => Promise<void>;
   alert: (message: string, orderId?: string) => void;
 };
 
@@ -132,7 +209,7 @@ export async function handlePaystackWebhook(
     case "paid":
     case "already-paid":
       // Repeats too: the first delivery may have failed right here.
-      await deps.emitPaid(outcome.orderId);
+      await deps.emitPaid(outcome.orderId, outcome.addOnPaymentId);
       return 200;
   }
 }
