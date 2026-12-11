@@ -209,7 +209,8 @@ test("orders a card with its logo, under the terms for files", async ({
     [id, JSON.stringify(testCard())],
   );
   await page.goto(`/start/cards/order?card=${id}`);
-  await expect(page.getByText(/can’t refund them once/)).toBeVisible();
+  await expect(page.getByText(/can’t refund a card once/)).toBeVisible();
+  await expect(page.getByText(/can’t refund a logo once/)).toBeVisible();
   await expect(page.getByText(/CAC/)).toHaveCount(0);
   const email = `card-${randomUUID()}@example.com`;
   await page.getByLabel("Email", { exact: true }).fill(email);

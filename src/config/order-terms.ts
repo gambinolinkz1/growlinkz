@@ -5,16 +5,19 @@ import {
 } from "@/lib/service-catalog";
 
 /**
- * What customers accept on /start/order. Change the version with the text:
- * each order stores the version it was placed under.
+ * What customers accept before they pay. Change the version with the text:
+ * each order stores the versions it was placed under. No "+" in a version.
  */
 export type Terms = {
+  /** What they cover, shown when an order has more than one set. */
+  title: string;
   version: string;
   refundPolicy: string;
   points: readonly string[];
 };
 
 export const ORDER_TERMS: Terms = {
+  title: "Registration",
   version: "2026-12-08",
   refundPolicy:
     "If your first name is rejected we file your backup free. If both are rejected and you don’t want to try again, we refund our fee minus CAC charges already paid.",
@@ -26,8 +29,9 @@ export const ORDER_TERMS: Terms = {
 
 const FAULTY = "Faulty or broken files are fixed free.";
 
-/** For a logo without a registration: nothing about CAC. */
+/** For a logo: nothing about CAC. */
 export const LOGO_TERMS: Terms = {
+  title: "Logo",
   version: "logo-2026-12-11b",
   refundPolicy:
     "We make your logo files as soon as you pay, so we can’t refund a logo once its files are ready. If we can’t deliver your files, we refund you in full.",
@@ -40,6 +44,7 @@ export const LOGO_TERMS: Terms = {
 
 /** For business cards: files only, we print nothing. */
 export const CARD_TERMS: Terms = {
+  title: "Business cards",
   version: "cards-2026-12-11",
   refundPolicy:
     "We make your card files as soon as you pay, so we can’t refund a card once its files are ready. If we can’t deliver your files, we refund you in full.",
@@ -50,17 +55,36 @@ export const CARD_TERMS: Terms = {
   ],
 };
 
-/** A card with a logo that isn't paid for yet sells both. */
-export const LOGO_AND_CARD_TERMS: Terms = {
-  version: `${LOGO_TERMS.version}+${CARD_TERMS.version}`,
-  refundPolicy:
-    "We make your logo and card files as soon as you pay, so we can’t refund them once they’re ready. If we can’t deliver your files, we refund you in full.",
-  points: [...new Set([...CARD_TERMS.points, ...LOGO_TERMS.points])],
-};
+/**
+ * The terms for what is being bought, one set per kind of item: a whole order
+ * or an add-on to one. The Starter bundle holds all three.
+ */
+export function termsFor(items: readonly { key: string }[]): Terms[] {
+  const terms = [
+    ...(hasRegistration(items) ? [ORDER_TERMS] : []),
+    ...(includesLogo(items) ? [LOGO_TERMS] : []),
+    ...(includesCard(items) ? [CARD_TERMS] : []),
+  ];
+  return terms.length > 0 ? terms : [ORDER_TERMS];
+}
 
-/** The terms for what is being bought: a whole order, or an add-on to one. */
-export function termsFor(items: readonly { key: string }[]) {
-  if (hasRegistration(items)) return ORDER_TERMS;
-  if (!includesCard(items)) return LOGO_TERMS;
-  return includesLogo(items) ? LOGO_AND_CARD_TERMS : CARD_TERMS;
+/**
+ * The versions of these terms if every one was accepted, otherwise none. A
+ * service added after ticking the box brings terms they haven't accepted.
+ */
+export function acceptedVersions(
+  terms: readonly Terms[],
+  accepted: readonly string[],
+) {
+  const versions = terms.map(({ version }) => version);
+  return versions.every((version) => accepted.includes(version))
+    ? versions
+    : [];
+}
+
+/** Versions as Order.termsVersion stores them: "2026-12-08+logo-…+cards-…". */
+export function joinVersions(...versions: string[]) {
+  return [...new Set(versions.flatMap((joined) => joined.split("+")))].join(
+    "+",
+  );
 }

@@ -8,7 +8,7 @@ const contact = {
   name: "Ada Obi",
   email: "Ada@Example.com",
   phone: "0803 123 4567",
-  acceptTerms: true,
+  acceptedTerms: ["v1"],
 };
 
 const problems = (input: object) =>
@@ -38,9 +38,9 @@ describe("orderSchema", () => {
         name: "",
         email: "ada",
         phone: "1",
-        acceptTerms: false,
+        acceptedTerms: [],
       })?.sort(),
-    ).toEqual(["acceptTerms", "businessName", "email", "name", "phone"]);
+    ).toEqual(["acceptedTerms", "businessName", "email", "name", "phone"]);
   });
 
   it("still needs a name check for a registration", () => {

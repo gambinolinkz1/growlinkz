@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
+import { acceptedVersions, termsFor } from "@/config/order-terms";
 import { whatsappRegisterUrl } from "@/components/start/whatsapp";
 import {
   defaultSelection,
@@ -41,11 +42,13 @@ export function OrderForm({
     return logoId && sellsLogo ? toggleService(usual, "LOGO") : usual;
   });
   const [contact, setContact] = useState({ name: "", email: "", phone: "" });
-  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [accepted, setAccepted] = useState<string[]>([]);
   const { error, paying, place } = usePlaceOrder();
 
   // Shown only: the server works the total out again from its own prices.
   const priced = priceOrder(type, selected, offers);
+  const items = selected.map((key) => ({ key }));
+  const terms = termsFor(items);
 
   function pay() {
     if (!priced.ok) return;
@@ -56,7 +59,7 @@ export function OrderForm({
       logoDesignId: logoId,
       shownTotalKobo: priced.totalKobo,
       ...contact,
-      acceptTerms,
+      acceptedTerms: acceptedVersions(terms, accepted),
     });
   }
 
@@ -105,7 +108,7 @@ export function OrderForm({
           checkId={draft.checkId}
           logoId={logoId}
           preview={logoPreview}
-          included={includesLogo(selected.map((key) => ({ key })))}
+          included={includesLogo(items)}
         />
         <ContactFields
           contact={contact}
@@ -113,9 +116,10 @@ export function OrderForm({
           onChange={setContact}
         />
         <TermsBox
-          accepted={acceptTerms}
-          errors={error?.fieldErrors?.acceptTerms}
-          onChange={setAcceptTerms}
+          terms={terms}
+          accepted={accepted}
+          errors={error?.fieldErrors?.acceptedTerms}
+          onChange={setAccepted}
         />
         <WhatYouReceive type={type} withScuml={selected.includes("SCUML")} />
       </div>

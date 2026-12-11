@@ -5,7 +5,6 @@ import { randomUUID } from "node:crypto";
 import * as Sentry from "@sentry/nextjs";
 import { z } from "zod";
 
-import { termsFor } from "@/config/order-terms";
 import { inngest } from "@/inngest/client";
 import { paymentState } from "@/lib/payment-state";
 import {
@@ -23,6 +22,7 @@ import { paystackMode } from "@/server/integrations/paystack/config";
 import { initializeTransaction } from "@/server/integrations/paystack/initialize-transaction";
 import { isPaystackSignatureValid } from "@/server/integrations/paystack/signature";
 import { isPaymentUnsuccessful } from "@/server/integrations/paystack/verify-transaction";
+import { requireAcceptedTerms } from "@/server/services/accepted-terms";
 import { hashClientIp } from "@/server/services/ip-hash";
 import {
   handlePaystackWebhook,
@@ -138,6 +138,8 @@ export async function placeOrder(
     );
   }
 
+  const termsVersion = requireAcceptedTerms(priced.items, input.acceptedTerms);
+
   // A copy of the customer's draft, so editing it later changes nothing here.
   const logo =
     input.logoDesignId && includesLogo(priced.items)
@@ -159,7 +161,7 @@ export async function placeOrder(
       ...subject,
       items: priced.items,
       totalKobo: priced.totalKobo,
-      termsVersion: termsFor(priced.items).version,
+      termsVersion,
       termsAcceptedAt: now,
       payments: { create: { reference, amountKobo: priced.totalKobo } },
       ...(logo

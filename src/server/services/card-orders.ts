@@ -2,7 +2,6 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { termsFor } from "@/config/order-terms";
 import {
   formatOrderNumber,
   priceOrder,
@@ -12,6 +11,7 @@ import type { CardOrderInput } from "@/lib/validation/card";
 import { db } from "@/server/db";
 import { ValidationError } from "@/server/errors";
 import { paystackMode } from "@/server/integrations/paystack/config";
+import { requireAcceptedTerms } from "@/server/services/accepted-terms";
 import { cardOffers, getCardDraft } from "@/server/services/card-drafts";
 import { hashClientIp } from "@/server/services/ip-hash";
 import { openCheckout } from "@/server/services/orders";
@@ -64,6 +64,8 @@ export async function placeCardOrder(
     );
   }
 
+  const termsVersion = requireAcceptedTerms(priced.items, input.acceptedTerms);
+
   const reference = `gl-${randomUUID()}`;
   const customerEmail = input.email;
   const order = await db.order.create({
@@ -75,7 +77,7 @@ export async function placeCardOrder(
       description: "",
       items: priced.items,
       totalKobo: priced.totalKobo,
-      termsVersion: termsFor(priced.items).version,
+      termsVersion,
       termsAcceptedAt: now,
       payments: { create: { reference, amountKobo: priced.totalKobo } },
       // Copies, so editing the draft later changes nothing here.

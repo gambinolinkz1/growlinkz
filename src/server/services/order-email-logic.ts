@@ -64,6 +64,15 @@ function orderRows(order: Order): Row[] {
   ];
 }
 
+function refundPolicies(items: readonly { key: string }[]) {
+  const terms = termsFor(items);
+  return terms.map(({ title, refundPolicy }) =>
+    terms.length > 1
+      ? `Refund policy (${title}): ${refundPolicy}`
+      : `Refund policy: ${refundPolicy}`,
+  );
+}
+
 export function buildReceipt(order: Order, trackerUrl: string): Content {
   const number = formatOrderNumber(order.number);
   const items = orderItemsSchema.parse(order.items);
@@ -77,7 +86,7 @@ export function buildReceipt(order: Order, trackerUrl: string): Content {
       hasRegistration(items)
         ? "We’ll contact you about the documents we need."
         : "Your files will be on that page. We’ll email you when they’re ready.",
-      `Refund policy: ${termsFor(items).refundPolicy}`,
+      ...refundPolicies(items),
     ],
   );
 }
@@ -126,7 +135,7 @@ export function buildAddOnEmail(
         [
           `Track your order: ${trackerUrl}`,
           "Keep this link private: anyone who has it can see your order.",
-          `Refund policy: ${termsFor(items).refundPolicy}`,
+          ...refundPolicies(items),
         ],
       )
     : render(

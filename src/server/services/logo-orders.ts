@@ -14,6 +14,7 @@ import { NotFoundError, ValidationError } from "@/server/errors";
 import { paystackMode } from "@/server/integrations/paystack/config";
 import { hashClientIp } from "@/server/services/ip-hash";
 import { hasPaidLogo } from "@/server/services/logo-access-logic";
+import { requireAcceptedTerms } from "@/server/services/accepted-terms";
 import { startAddOnPayment } from "@/server/services/add-on-payments";
 import { orderItemsSchema } from "@/server/services/order-items";
 import { consumeRateLimit } from "@/server/services/rate-limit-logic";
@@ -97,7 +98,7 @@ export async function addLogoToOrder(
     token: string;
     config: LogoConfig;
     shownPriceKobo: number | null;
-    acceptTerms: boolean;
+    acceptedTerms: string[];
   },
   context: { ip: string; origin: string },
 ): Promise<{ status: "added" } | { status: "pay"; url: string }> {
@@ -115,15 +116,14 @@ export async function addLogoToOrder(
 
   const paid = hasPaidLogo(order);
   const offer = paid ? null : await logoOffer();
+  let termsVersion = "";
   if (!paid) {
     if (!offer) {
       throw new ValidationError(
         "We can’t take payment for logos here yet. Please order on WhatsApp.",
       );
     }
-    if (!input.acceptTerms) {
-      throw new ValidationError("Please accept the terms to continue.");
-    }
+    termsVersion = requireAcceptedTerms([offer], input.acceptedTerms);
     if (offer.priceKobo !== input.shownPriceKobo) {
       throw new ValidationError(
         "Our price just changed. Please check it, then pay.",
@@ -150,6 +150,7 @@ export async function addLogoToOrder(
   const url = await startAddOnPayment(
     order,
     [{ key, label, priceKobo }],
+    termsVersion,
     context.origin,
   );
   return { status: "pay", url };

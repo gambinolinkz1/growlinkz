@@ -9,6 +9,7 @@ import { isTrackingToken } from "@/lib/tracker-link";
 import { db } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { paystackMode } from "@/server/integrations/paystack/config";
+import { requireAcceptedTerms } from "@/server/services/accepted-terms";
 import { startAddOnPayment } from "@/server/services/add-on-payments";
 import { cardOffers } from "@/server/services/card-drafts";
 import { findOrderCard, withOrderLogo } from "@/server/services/card-store";
@@ -93,7 +94,7 @@ export async function addCardToOrder(
     token: string;
     config: CardConfig;
     shownTotalKobo: number | null;
-    acceptTerms: boolean;
+    acceptedTerms: string[];
   },
   context: { ip: string; origin: string },
 ): Promise<{ status: "added" } | { status: "pay"; url: string }> {
@@ -137,16 +138,19 @@ export async function addCardToOrder(
       "We can’t take payment for cards here yet. Please order on WhatsApp.",
     );
   }
-  if (!input.acceptTerms) {
-    throw new ValidationError("Please accept the terms to continue.");
-  }
+  const termsVersion = requireAcceptedTerms(priced.items, input.acceptedTerms);
   if (priced.totalKobo !== input.shownTotalKobo) {
     throw new ValidationError(
       "Our price just changed. Please check it, then pay.",
     );
   }
   await saveOnOrder(order, config, false);
-  const url = await startAddOnPayment(order, priced.items, context.origin);
+  const url = await startAddOnPayment(
+    order,
+    priced.items,
+    termsVersion,
+    context.origin,
+  );
   return { status: "pay", url };
 }
 

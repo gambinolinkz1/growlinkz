@@ -21,7 +21,7 @@ vi.mock("@/server/integrations/paystack/initialize-transaction", () => ({
 
 import { testLogo } from "@/lib/logo/test-config";
 
-import { LOGO_TERMS, ORDER_TERMS } from "@/config/order-terms";
+import { CARD_TERMS, LOGO_TERMS, ORDER_TERMS } from "@/config/order-terms";
 
 import { placeOrder } from "./orders";
 
@@ -34,7 +34,7 @@ const input = {
   name: "Ada Obi",
   email: "ada@example.com",
   phone: "08031234567",
-  acceptTerms: true as const,
+  acceptedTerms: [ORDER_TERMS.version],
 };
 
 beforeEach(() => {
@@ -84,6 +84,34 @@ describe("placeOrder", () => {
     );
   });
 
+  it("needs the terms of everything in the bundle, and stores them all", async () => {
+    db.servicePrice.findMany.mockResolvedValue([
+      { key: "STARTER", label: "Starter", description: "", priceKobo: 7 },
+    ]);
+    const bundle = {
+      ...input,
+      services: ["STARTER" as const],
+      shownTotalKobo: 7,
+    };
+    // Only the registration's: the logo and card terms are missing.
+    await expect(placeOrder(bundle, context)).rejects.toThrow("accept them");
+    expect(db.order.create).not.toHaveBeenCalled();
+    const acceptedTerms = [ORDER_TERMS, LOGO_TERMS, CARD_TERMS].map(
+      ({ version }) => version,
+    );
+    await placeOrder({ ...bundle, acceptedTerms }, context);
+    expect(db.order.create.mock.calls[0][0].data.termsVersion).toBe(
+      acceptedTerms.join("+"),
+    );
+  });
+
+  it("refuses terms that changed since the page was opened", async () => {
+    await expect(
+      placeOrder({ ...input, acceptedTerms: ["2020-01-01"] }, context),
+    ).rejects.toThrow("terms just changed");
+    expect(db.order.create).not.toHaveBeenCalled();
+  });
+
   it("refuses a total that isn't ours", async () => {
     await expect(
       placeOrder({ ...input, shownTotalKobo: 100 }, context),
@@ -131,6 +159,7 @@ describe("placeOrder with a logo", () => {
   const logoDesignId = "8b0c6a64-0a51-4c5e-9b1e-0a51c6a64b0c";
   const withLogo = {
     ...input,
+    acceptedTerms: [ORDER_TERMS.version, LOGO_TERMS.version],
     services: ["CAC_BUSINESS_NAME" as const, "LOGO" as const],
     shownTotalKobo: 6_500_000,
     logoDesignId,
@@ -175,7 +204,7 @@ describe("placeOrder for a logo on its own", () => {
     name: "Ada Obi",
     email: "ada@example.com",
     phone: "+2348031234567",
-    acceptTerms: true as const,
+    acceptedTerms: [LOGO_TERMS.version, CARD_TERMS.version],
   };
 
   beforeEach(() => {

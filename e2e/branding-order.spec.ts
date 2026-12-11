@@ -268,6 +268,65 @@ test("registering too is optional, and runs the name check then", async ({
   ).toBeVisible();
 });
 
+for (const width of [1440, 390]) {
+  test(`shows and stores the terms of everything on the order, at ${width}px`, async ({
+    page,
+  }) => {
+    test.skip(!canPay, needsPaystack);
+    await page.setViewportSize({ width, height: 900 });
+    await page.route("https://checkout.paystack.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<h1>Paystack</h1>" }),
+    );
+    const check = randomUUID();
+    await sql(
+      `INSERT INTO "NameCheck" ("id", "description", "businessType", "firstName",
+         "backupName", "rulesResult")
+       VALUES ($1, 'We sell houses', 'BUSINESS_NAME', 'Crestgate Homes',
+         'Keystone Homes', '{"first":{"passed":true},"backup":{"passed":true}}')`,
+      [check],
+    );
+    await page.goto(`/start/order?check=${check}`);
+    const terms = page.locator("section", {
+      has: page.getByRole("heading", { name: "Terms and refunds" }),
+    });
+    const accept = terms.getByRole("checkbox");
+    const titles = terms.getByRole("heading", { level: 3 });
+
+    // Accepting the registration's terms isn't accepting the logo's.
+    await expect(terms.getByText(/file your backup free/)).toBeVisible();
+    await expect(titles).toHaveCount(0);
+    await accept.check();
+    await page.getByRole("checkbox", { name: /^Logo/ }).check();
+    await expect(titles).toHaveText(["Registration", "Logo"]);
+    await expect(accept).not.toBeChecked();
+
+    await page.getByRole("radio", { name: /Starter/ }).check();
+    await expect(titles).toHaveText(["Registration", "Logo", "Business cards"]);
+    await expect(terms.getByText(/refund a card once/)).toBeVisible();
+    const email = `terms-${randomUUID()}@example.com`;
+    await page.getByLabel("Full name").fill("Ada Obi");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Phone (WhatsApp)").fill("0803 123 4567");
+    const pay = page.getByRole("button", {
+      name: "Pay securely with Paystack",
+    });
+    await pay.click();
+    await expect(
+      terms.getByText("Please accept the terms to continue."),
+    ).toBeVisible();
+    await accept.check();
+    await expectAccessibleAndFits(page);
+    await pay.click();
+    await page.waitForURL(/checkout\.paystack\.com/, { timeout: 30_000 });
+    const { rows } = await sql(
+      `SELECT "termsVersion" FROM "Order" WHERE "customerEmail" = $1`,
+      [email],
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].termsVersion).toMatch(/^[\d-]+\+logo-.+\+cards-/);
+  });
+}
+
 test("a logo link that doesn't work says so", async ({ page }) => {
   await page.goto(`/start/order?logo=${randomUUID()}`);
   await expect(

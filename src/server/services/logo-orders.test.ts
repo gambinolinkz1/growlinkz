@@ -23,6 +23,7 @@ vi.mock("@/server/integrations/paystack/initialize-transaction", () => ({
   initializeTransaction,
 }));
 
+import { LOGO_TERMS } from "@/config/order-terms";
 import { testLogo } from "@/lib/logo/test-config";
 import { NotFoundError } from "@/server/errors";
 
@@ -33,7 +34,7 @@ const input = {
   token: "f".repeat(64),
   config: testLogo(),
   shownPriceKobo: 3_000_000,
-  acceptTerms: true,
+  acceptedTerms: [LOGO_TERMS.version],
 };
 const CAC = { key: "CAC_LTD", label: "CAC", priceKobo: 1 };
 const LOGO = { key: "LOGO", label: "Logo", priceKobo: 3_000_000 };
@@ -102,7 +103,7 @@ describe("addLogoToOrder", () => {
       addLogoToOrder({ ...input, shownPriceKobo: 1 }, context),
     ).rejects.toThrow("price just changed");
     await expect(
-      addLogoToOrder({ ...input, acceptTerms: false }, context),
+      addLogoToOrder({ ...input, acceptedTerms: [] }, context),
     ).rejects.toThrow("accept the terms");
     expect(db.logoDesign.create).not.toHaveBeenCalled();
     expect(db.payment.create).not.toHaveBeenCalled();
