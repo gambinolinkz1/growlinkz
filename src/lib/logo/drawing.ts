@@ -29,6 +29,15 @@ export type DrawingItem =
       color: string;
     }
   | {
+      /** Any filled outline: card panels, corners and QR codes. */
+      kind: "path";
+      d: string;
+      x: number;
+      y: number;
+      scale: number;
+      color: string;
+    }
+  | {
       kind: "shape";
       shape: BadgeShape;
       x: number;

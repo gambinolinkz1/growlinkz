@@ -126,7 +126,20 @@ export const LOGO_FONTS = [
   },
 ] as const satisfies readonly LogoFont[];
 
-export type FontId = (typeof LOGO_FONTS)[number]["id"];
+export type LogoFontId = (typeof LOGO_FONTS)[number]["id"];
+
+/** Small print on business cards. Not offered for logos. */
+export const BODY_FONT = {
+  id: "inter",
+  label: "Inter",
+  weight: 500,
+  moods: [],
+  subsets: ALL,
+} as const satisfies LogoFont;
+
+/** Every font with files and metrics. */
+export const ALL_FONTS = [...LOGO_FONTS, BODY_FONT] as const;
+export type FontId = (typeof ALL_FONTS)[number]["id"];
 
 /** /logo-fonts/montserrat-latin.woff: one file for the browser and exports. */
 export function fontFileName(id: string, subset: FontSubset) {

@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-import { LogoFileList } from "@/components/logo/LogoFileList";
+import { FileList } from "@/components/logo/FileList";
 import { LogoFonts } from "@/components/logo/LogoFonts";
 import { LogoPreview } from "@/components/logo/LogoPreview";
+import { LOGO_FILES } from "@/lib/logo/files";
 import { whatsappUrl } from "@/components/start/whatsapp";
 import { formatNaira } from "@/lib/money";
 import { trackerPath } from "@/lib/tracker-link";
@@ -72,7 +73,9 @@ export function LogoCard({
           minutes.
         </p>
       )}
-      {ready && logo.downloadsEnabled && <LogoFileList basePath={builder} />}
+      {ready && logo.downloadsEnabled && (
+        <FileList files={LOGO_FILES} basePath={builder} />
+      )}
       {(logo.state === "making" || ready) && (
         <a
           href={whatsappUrl(

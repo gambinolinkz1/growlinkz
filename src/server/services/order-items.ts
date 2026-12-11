@@ -12,3 +12,11 @@ export const addOnSchema = z.object({
   termsAcceptedAt: z.string(),
 });
 export type AddOn = z.infer<typeof addOnSchema>;
+
+/** LogoDesign.files and BusinessCardDesign.files, once delivered. */
+export const storedFilesSchema = z.object({
+  version: z.number().int(),
+  files: z.array(
+    z.object({ kind: z.string(), key: z.string(), sizeBytes: z.number() }),
+  ),
+});

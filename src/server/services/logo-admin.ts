@@ -9,10 +9,7 @@ import {
 import { activeName } from "@/lib/order-status";
 import { db } from "@/server/db";
 import { NotFoundError } from "@/server/errors";
-import {
-  canEditOrderLogo,
-  logoOrdersWhere,
-} from "@/server/services/logo-access-logic";
+import { canEditOrderLogo } from "@/server/services/logo-access-logic";
 import { requestLogoFiles } from "@/server/services/logo-orders";
 import type { OrderViewer } from "@/server/services/order-access-logic";
 import { orderItemsSchema } from "@/server/services/order-items";
@@ -44,18 +41,6 @@ const LOGO_ORDER_FIELDS = {
     },
   },
 } as const;
-
-/** Paid orders with a logo, newest first; none for other roles. */
-export async function listLogoOrders(viewer: OrderViewer) {
-  const where = logoOrdersWhere(viewer);
-  if (!where) return [];
-  return db.order.findMany({
-    where,
-    select: LOGO_ORDER_FIELDS,
-    orderBy: { createdAt: "desc" },
-    take: 100,
-  });
-}
 
 /** The logo of one order. Anything the viewer may not edit is "not found". */
 export async function getOrderLogo(viewer: OrderViewer, orderId: string) {

@@ -1,4 +1,4 @@
-import { ORDER_TERMS, termsFor } from "@/config/order-terms";
+import { termsFor } from "@/config/order-terms";
 import type { Order, PrismaClient } from "@/generated/prisma/client";
 import { escapeHtml } from "@/lib/escape-html";
 import { formatNaira } from "@/lib/money";
@@ -113,10 +113,9 @@ export function buildAddOnEmail(
 ): Content {
   const { order } = payment;
   const number = formatOrderNumber(order.number);
+  const { items } = addOnSchema.parse(payment.addOn);
   const rows: Row[] = [
-    ...addOnSchema
-      .parse(payment.addOn)
-      .items.map((item): Row => [item.label, formatNaira(item.priceKobo)]),
+    ...items.map((item): Row => [item.label, formatNaira(item.priceKobo)]),
     ["Paid now", formatNaira(payment.amountKobo)],
   ];
   return kind === "receipt"
@@ -127,7 +126,7 @@ export function buildAddOnEmail(
         [
           `Track your order: ${trackerUrl}`,
           "Keep this link private: anyone who has it can see your order.",
-          `Refund policy: ${ORDER_TERMS.refundPolicy}`,
+          `Refund policy: ${termsFor(items).refundPolicy}`,
         ],
       )
     : render(

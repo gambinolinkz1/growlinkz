@@ -20,7 +20,7 @@ describe("composeLogo", () => {
           });
           const { width, height, items } = composeLogo(config, "light");
           for (const item of items) {
-            const size = item.kind === "text" ? 0 : item.size;
+            const size = "size" in item && item.kind !== "text" ? item.size : 0;
             expect(item.x).toBeGreaterThanOrEqual(0);
             expect(item.y).toBeGreaterThanOrEqual(0);
             expect(item.x + size).toBeLessThanOrEqual(width);

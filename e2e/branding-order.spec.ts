@@ -117,6 +117,7 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole("radio")).toHaveCount(0);
     await expect(page.getByText(/file your backup|CAC decides/)).toHaveCount(0);
     await expect(page.getByText(/refund a logo/)).toBeVisible();
+    await expect(page.getByText(/fixed free/)).toBeVisible();
     await expectAccessibleAndFits(page);
 
     const pay = page.getByRole("button", {

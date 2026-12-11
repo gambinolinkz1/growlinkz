@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { LOGO_TERMS, ORDER_TERMS } from "@/config/order-terms";
+import { CARD_TERMS, LOGO_TERMS, ORDER_TERMS } from "@/config/order-terms";
 import type { Order } from "@/generated/prisma/client";
 
 import {
@@ -31,6 +31,13 @@ const order = {
   trackingToken: "tok_abc",
 } as unknown as Order;
 
+const LOGO = { key: "LOGO", label: "Logo", priceKobo: 2_500_000 };
+const CARDS = {
+  key: "BUSINESS_CARD",
+  label: "Business card files",
+  priceKobo: 2_500_000,
+};
+
 const send = vi.fn();
 const update = vi.fn();
 const deps = (found: Order | null, ownerEmails = ["owner@example.com"]) =>
@@ -55,19 +62,22 @@ it("builds a receipt with the number, total, link and refund policy", () => {
   expect(email.html).toContain("Ada &lt;b&gt;Obi&lt;/b&gt;");
 });
 
-it("says nothing about CAC on a logo-only order", () => {
-  const logoOnly = {
+it.each([
+  ["a logo", [LOGO], LOGO_TERMS],
+  ["cards", [CARDS], CARD_TERMS],
+])("says nothing about CAC on an order of %s alone", (_name, items, terms) => {
+  const branding = {
     ...order,
     backupName: null,
     businessType: null,
     description: "",
-    items: [{ key: "LOGO", label: "Logo", priceKobo: 2_500_000 }],
+    items,
   };
-  const receipt = buildReceipt(logoOnly, "https://growlinkz.test/o/1");
+  const receipt = buildReceipt(branding, "https://growlinkz.test/o/1");
   expect(receipt.text).toContain("Business name: Sweetcrumb Bakes");
-  expect(receipt.text).toContain("Logo: ₦25,000");
-  expect(receipt.text).toContain(LOGO_TERMS.refundPolicy);
-  const notice = buildOwnerNotice(logoOnly);
+  expect(receipt.text).toContain(`${items[0].label}: ₦25,000`);
+  expect(receipt.text).toContain(terms.refundPolicy);
+  const notice = buildOwnerNotice(branding);
   expect(notice.text).toContain("Phone: 08031234567");
   for (const { text } of [receipt, notice]) {
     expect(text).not.toMatch(/CAC|backup|documents|business type|null|do:/i);
@@ -115,7 +125,7 @@ it("emails the customer and owner about a logo added later", () => {
     amountKobo: 3_000_000,
     addOn: {
       items: [{ key: "LOGO", label: "Logo", priceKobo: 3_000_000 }],
-      termsVersion: ORDER_TERMS.version,
+      termsVersion: LOGO_TERMS.version,
       termsAcceptedAt: "2026-12-10T12:00:00.000Z",
     },
     order,
@@ -123,6 +133,7 @@ it("emails the customer and owner about a logo added later", () => {
   const receipt = buildAddOnEmail(payment, "receipt", "https://g.test/t");
   expect(receipt.subject).toBe("Receipt: added to order GL-0007");
   expect(receipt.text).toContain("Paid now: ₦30,000");
+  expect(receipt.text).toContain(LOGO_TERMS.refundPolicy);
   expect(receipt.text).toContain("https://g.test/t");
   expect(receipt.html).toContain("Ada &lt;b&gt;Obi&lt;/b&gt;");
   // The private link is the customer's only.

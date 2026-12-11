@@ -121,7 +121,7 @@ export function LogoOrderForm({
           priced={priced}
           paying={paying}
           message={error?.message ?? null}
-          withCac={false}
+          note={null}
         />
         <a
           href={whatsappHref}

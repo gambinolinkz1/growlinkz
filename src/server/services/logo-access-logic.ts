@@ -1,5 +1,5 @@
-import type { OrderStatus, Prisma } from "@/generated/prisma/client";
-import { isPaidOrder, PAID_STATUSES } from "@/lib/order-status";
+import type { OrderStatus } from "@/generated/prisma/client";
+import { isPaidOrder } from "@/lib/order-status";
 import { includesLogo } from "@/lib/service-catalog";
 import { canAccessOrderType } from "@/server/access-policy";
 
@@ -21,18 +21,4 @@ export function hasPaidLogo(order: LogoOrder) {
  */
 export function canEditOrderLogo(viewer: OrderViewer, order: LogoOrder) {
   return canAccessOrderType(viewer.agencyRole, "LOGO") && hasPaidLogo(order);
-}
-
-/** The same rule as a Prisma filter, or null for no orders at all. */
-export function logoOrdersWhere(
-  viewer: OrderViewer,
-): Prisma.OrderWhereInput | null {
-  if (!canAccessOrderType(viewer.agencyRole, "LOGO")) return null;
-  return {
-    status: { in: PAID_STATUSES },
-    OR: [
-      { items: { array_contains: [{ key: "LOGO" }] } },
-      { items: { array_contains: [{ key: "STARTER" }] } },
-    ],
-  };
 }

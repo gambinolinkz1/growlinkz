@@ -31,7 +31,7 @@ export function PublicLogoBuilder({
   const [saving, startSaving] = useTransition();
   const [savedId, setSavedId] = useState(draftId);
 
-  function addToOrder(config: LogoConfig) {
+  function saveThen(config: LogoConfig, nextPage: (id: string) => string) {
     startSaving(async () => {
       const saved = await saveLogo({ id: savedId, config });
       if (!saved.ok) {
@@ -47,11 +47,13 @@ export function PublicLogoBuilder({
         "",
         `/start/logo?${logoQuery({ check: checkId, design: id })}`,
       );
-      // With a name check it joins that registration; otherwise it's ordered
-      // on its own.
-      router.push(`/start/order?${logoQuery({ check: checkId, logo: id })}`);
+      router.push(nextPage(id));
     });
   }
+  // With a name check it joins that registration; otherwise it's ordered on
+  // its own.
+  const orderPage = (id: string) =>
+    `/start/order?${logoQuery({ check: checkId, logo: id })}`;
 
   return (
     <LogoBuilder start={start}>
@@ -75,10 +77,24 @@ export function PublicLogoBuilder({
             <button
               type="button"
               disabled={!logo || saving}
-              onClick={() => logo && addToOrder(logo)}
+              onClick={() => logo && saveThen(logo, orderPage)}
               className={limeButton}
             >
               {saving ? "Saving…" : "Add to order"}
+            </button>
+            <button
+              type="button"
+              disabled={!logo || saving}
+              onClick={() =>
+                logo &&
+                saveThen(
+                  logo,
+                  (id) => `/start/cards?${logoQuery({ design: id })}`,
+                )
+              }
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-line-dark px-[18px] py-3 font-semibold text-white hover:bg-ink-2 disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              Make a business card
             </button>
           </ActionBar>
           <p className="text-sm text-muted-foreground">

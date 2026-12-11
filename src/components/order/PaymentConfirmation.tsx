@@ -40,7 +40,8 @@ export function PaymentConfirmation({
   initialState,
   orderId,
   trackerHref,
-  isAddOn,
+  addOn,
+  saved,
   hasRegistration,
   number,
   totalKobo,
@@ -50,9 +51,11 @@ export function PaymentConfirmation({
   initialState: PaymentState;
   orderId: string;
   trackerHref: string;
-  /** A logo added to an earlier order, not a new order. */
-  isAddOn: boolean;
-  /** False for a logo (or cards) on its own. */
+  /** Added to an earlier order, not a new order. */
+  addOn: "logo" | "cards" | null;
+  /** What we still have if the payment didn't go through. */
+  saved: "names" | "logo" | "card";
+  /** False for a logo or cards on their own. */
   hasRegistration: boolean;
   number: string;
   totalKobo: number;
@@ -71,11 +74,11 @@ export function PaymentConfirmation({
     ).then((next) => {
       if (!next) return;
       // The order already has its tracker, so that's where the news is.
-      if (next === "paid" && isAddOn) router.replace(trackerHref);
+      if (next === "paid" && addOn) router.replace(trackerHref);
       else setState(next === "confirming" ? "slow" : next);
     });
     return () => controller.abort();
-  }, [initialState, isAddOn, reference, router, trackerHref]);
+  }, [initialState, addOn, reference, router, trackerHref]);
 
   const whatsapp = (
     <a
@@ -128,9 +131,9 @@ export function PaymentConfirmation({
         >
           <h1 className={confirmationTitle}>Your payment didn’t go through</h1>
           <p className="text-ink-3">
-            {isAddOn || !hasRegistration ? "Your logo is" : "Your names are"}{" "}
-            saved, so you can try again. If money left your account, message us
-            before paying again.
+            {saved === "names" ? "Your names are" : `Your ${saved} is`} saved,
+            so you can try again. If money left your account, message us before
+            paying again.
           </p>
           <Link
             href={retryHref}

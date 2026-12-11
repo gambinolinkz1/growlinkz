@@ -1,5 +1,5 @@
 /**
- * Fetches the logo builder's fonts and icons (pinned versions) and writes:
+ * Fetches the logo and card builders' fonts and icons (pinned versions) and writes:
  *   public/logo-fonts/*.woff + LICENSES.txt
  *   src/lib/logo/data/font-metrics.json, icons.json
  * Run `pnpm logo:assets` after editing font-list.ts or icon-list.ts. Kerning
@@ -12,7 +12,7 @@ import path from "node:path";
 import { chromium } from "@playwright/test";
 import * as opentype from "opentype.js";
 
-import { fontFileName, LOGO_FONTS } from "../src/lib/logo/font-list";
+import { ALL_FONTS, fontFileName } from "../src/lib/logo/font-list";
 import { ICON_NAMES } from "../src/lib/logo/icon-list";
 
 const CDN = "https://cdn.jsdelivr.net/npm";
@@ -51,7 +51,7 @@ async function buildFonts() {
   const metrics: Record<string, unknown> = {};
   const licences: string[] = [];
 
-  for (const font of LOGO_FONTS) {
+  for (const font of ALL_FONTS) {
     const pkg = `@fontsource/${font.id}@${FONT_VERSIONS[font.id] ?? FONT_VERSION}`;
     const advances = new Map<string, number>();
     let head: opentype.Font | undefined;
@@ -168,7 +168,7 @@ async function main() {
   await writeFile(
     path.join(FONT_DIR, "LICENSES.txt"),
     [
-      "Fonts and icons used by the Growlinkz logo builder.",
+      "Fonts and icons used by the Growlinkz logo and business card builders.",
       "",
       "=".repeat(72),
       "Lucide icons (https://lucide.dev)",

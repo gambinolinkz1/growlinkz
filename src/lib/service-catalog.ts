@@ -112,6 +112,25 @@ export function includesLogo(items: readonly { key: string }[]) {
   return items.some(({ key }) => key === "LOGO" || key === "STARTER");
 }
 
+/** True when the order's items include a business card. */
+export function includesCard(items: readonly { key: string }[]) {
+  return items.some(({ key }) => key === "BUSINESS_CARD" || key === "STARTER");
+}
+
+/**
+ * What a card needs paying for. Its print file holds the clean logo, so a
+ * card with a logo also needs that logo paid for; a name-only card doesn't.
+ */
+export function servicesForCard(
+  mode: "logo" | "name",
+  paid: readonly { key: string }[] = [],
+): ServiceKey[] {
+  return [
+    ...(mode === "logo" && !includesLogo(paid) ? (["LOGO"] as const) : []),
+    ...(includesCard(paid) ? [] : (["BUSINESS_CARD"] as const)),
+  ];
+}
+
 export type PricedOrder =
   | { ok: true; items: OrderItem[]; totalKobo: number }
   | { ok: false; problem: string };

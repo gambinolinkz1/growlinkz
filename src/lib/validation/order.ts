@@ -15,7 +15,8 @@ const line = (missing: string) =>
       message: "Remove any special characters.",
     });
 
-const common = {
+/** What every order asks for, whatever is on it. */
+export const orderFields = {
   services: z.array(z.enum(SERVICE_KEYS)).max(SERVICE_KEYS.length),
   /** The saved /start/logo draft to copy onto the order, if any. */
   logoDesignId: z.uuid().nullish(),
@@ -47,13 +48,13 @@ export const orderSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("registration"),
     checkId: z.string().min(1).max(64),
-    ...common,
+    ...orderFields,
   }),
   /** A logo (later business cards) on its own: no name check. */
   z.object({
     kind: z.literal("branding"),
     businessName: line("Enter your business name."),
-    ...common,
+    ...orderFields,
   }),
 ]);
 export type OrderInput = z.infer<typeof orderSchema>;

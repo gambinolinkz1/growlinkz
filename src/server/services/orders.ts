@@ -11,6 +11,7 @@ import { paymentState } from "@/lib/payment-state";
 import {
   formatOrderNumber,
   hasRegistration,
+  includesCard,
   includesLogo,
   offersFor,
   priceOrder,
@@ -23,12 +24,13 @@ import { initializeTransaction } from "@/server/integrations/paystack/initialize
 import { isPaystackSignatureValid } from "@/server/integrations/paystack/signature";
 import { isPaymentUnsuccessful } from "@/server/integrations/paystack/verify-transaction";
 import { hashClientIp } from "@/server/services/ip-hash";
-import { orderItemsSchema } from "@/server/services/order-items";
 import {
   handlePaystackWebhook,
   recordCharge,
 } from "@/server/services/paystack-webhook-logic";
+import { findOrderCard } from "@/server/services/card-store";
 import { getLogoDraft } from "@/server/services/logo-drafts";
+import { addOnSchema, orderItemsSchema } from "@/server/services/order-items";
 import { consumeRateLimit } from "@/server/services/rate-limit-logic";
 import { listOffers } from "@/server/services/service-prices";
 
@@ -243,13 +245,21 @@ export async function getOrderConfirmation(reference: string) {
   const payment = await findPayment(reference);
   if (!payment) return null;
   const state = paymentState(payment.status, payment.order.status);
+  const items = orderItemsSchema.parse(payment.order.items);
+  const addOn = payment.addOn ? addOnSchema.parse(payment.addOn).items : null;
+  const registration = hasRegistration(items);
   return {
     ...payment.order,
-    hasRegistration: hasRegistration(
-      orderItemsSchema.parse(payment.order.items),
-    ),
+    hasRegistration: registration,
     amountKobo: payment.amountKobo,
-    isAddOn: payment.addOn !== null,
+    /** What was added to an order they already had, if anything. */
+    addOn:
+      addOn && (includesCard(addOn) ? ("cards" as const) : ("logo" as const)),
+    /** To open the same card again after a payment that didn't go through. */
+    cardId:
+      !registration && includesCard(items)
+        ? ((await findOrderCard(payment.order.id))?.id ?? null)
+        : null,
     // Paystack sends no webhook for a cancelled checkout, so ask once.
     state:
       state === "confirming" && (await isPaymentUnsuccessful(reference))

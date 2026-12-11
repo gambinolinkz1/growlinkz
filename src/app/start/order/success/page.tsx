@@ -60,21 +60,29 @@ async function Result({ searchParams }: PageProps<"/start/order/success">) {
   }
 
   const tracker = trackerPath(order.trackingToken);
-  // Work has started (or it was refunded), or they added a logo to an order
-  // they already had: the order page has the news.
-  if (order.state === "paid" && (order.status !== "PAID" || order.isAddOn)) {
+  // Work has started (or it was refunded), or they added a logo or cards to
+  // an order they already had: the order page has the news.
+  if (order.state === "paid" && (order.status !== "PAID" || order.addOn)) {
     redirect(tracker);
   }
   const logo = order.logoDesign?.id;
-  const retryHref = order.isAddOn
-    ? `${tracker}/logo`
+  const retryHref = order.addOn
+    ? `${tracker}/${order.addOn}`
     : order.nameCheckId
       ? `/start/order?${logoQuery({ check: order.nameCheckId, logo })}`
       : order.hasRegistration
         ? "/start"
-        : logo
-          ? `/start/order?${logoQuery({ logo })}`
-          : "/start/logo";
+        : order.cardId
+          ? `/start/cards/order?card=${order.cardId}`
+          : logo
+            ? `/start/order?${logoQuery({ logo })}`
+            : "/start/logo";
+  const forCard = order.addOn === "cards" || order.cardId !== null;
+  const saved = forCard
+    ? "card"
+    : order.addOn || !order.hasRegistration
+      ? "logo"
+      : "names";
 
   return (
     <PaymentConfirmation
@@ -82,7 +90,8 @@ async function Result({ searchParams }: PageProps<"/start/order/success">) {
       initialState={order.state}
       orderId={order.id}
       trackerHref={tracker}
-      isAddOn={order.isAddOn}
+      addOn={order.addOn}
+      saved={saved}
       hasRegistration={order.hasRegistration}
       number={formatOrderNumber(order.number)}
       totalKobo={order.amountKobo}

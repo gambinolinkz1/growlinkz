@@ -1,4 +1,8 @@
-import { hasRegistration } from "@/lib/service-catalog";
+import {
+  hasRegistration,
+  includesCard,
+  includesLogo,
+} from "@/lib/service-catalog";
 
 /**
  * What customers accept on /start/order. Change the version with the text:
@@ -20,18 +24,43 @@ export const ORDER_TERMS: Terms = {
   ],
 };
 
-/** For an order with a logo and no registration: nothing about CAC. */
+const FAULTY = "Faulty or broken files are fixed free.";
+
+/** For a logo without a registration: nothing about CAC. */
 export const LOGO_TERMS: Terms = {
-  version: "logo-2026-12-11",
+  version: "logo-2026-12-11b",
   refundPolicy:
     "We make your logo files as soon as you pay, so we can’t refund a logo once its files are ready. If we can’t deliver your files, we refund you in full.",
   points: [
     "Check the spelling, colours and icon before you pay. After that, only our team can change the logo.",
     "The icons and fonts are open-licence, so another business can use the same ones. We don’t check trademarks.",
+    FAULTY,
   ],
 };
 
-/** The terms an order is placed under, from what is on it. */
+/** For business cards: files only, we print nothing. */
+export const CARD_TERMS: Terms = {
+  version: "cards-2026-12-11",
+  refundPolicy:
+    "We make your card files as soon as you pay, so we can’t refund a card once its files are ready. If we can’t deliver your files, we refund you in full.",
+  points: [
+    "You get files only. Printing isn’t included.",
+    "Check the spelling and scan the QR code before you pay. After that, only our team can change the card.",
+    FAULTY,
+  ],
+};
+
+/** A card with a logo that isn't paid for yet sells both. */
+export const LOGO_AND_CARD_TERMS: Terms = {
+  version: `${LOGO_TERMS.version}+${CARD_TERMS.version}`,
+  refundPolicy:
+    "We make your logo and card files as soon as you pay, so we can’t refund them once they’re ready. If we can’t deliver your files, we refund you in full.",
+  points: [...new Set([...CARD_TERMS.points, ...LOGO_TERMS.points])],
+};
+
+/** The terms for what is being bought: a whole order, or an add-on to one. */
 export function termsFor(items: readonly { key: string }[]) {
-  return hasRegistration(items) ? ORDER_TERMS : LOGO_TERMS;
+  if (hasRegistration(items)) return ORDER_TERMS;
+  if (!includesCard(items)) return LOGO_TERMS;
+  return includesLogo(items) ? LOGO_AND_CARD_TERMS : CARD_TERMS;
 }

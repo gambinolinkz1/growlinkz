@@ -47,7 +47,7 @@ Promise to clients: "We grow the business, not just the page — and show you wh
 | Social only | ₦120,000–₦220,000 | Content + community only |
 Quarterly billing saves 10%. 3-month minimum.
 
-**Launch kit and add-ons (one-off):** CAC business name / company registration, SCUML registration, logo + brand kit, business cards (print), trademark check. Prices: `[from lawyer and designer]`. Registration work is done and signed off by the team's CAC-accredited lawyer; Growlinkz takes the order and payment under a written fee-split agreement.
+**Launch kit and add-ons (one-off):** CAC business name / company registration, SCUML registration, logo + brand kit, business card files (print later), trademark check. Prices: `[from lawyer and designer]`. Registration work is done and signed off by the team's CAC-accredited lawyer; Growlinkz takes the order and payment under a written fee-split agreement.
 
 ## Rules the product must never break
 - **No fake engagement.** No bots that post fake comments, likes or follows. AI only replies to real people.

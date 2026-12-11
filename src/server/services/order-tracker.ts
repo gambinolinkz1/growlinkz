@@ -4,12 +4,21 @@ import type { LogoDesignStatus } from "@/generated/prisma/client";
 import { inngest } from "@/inngest/client";
 import { requiredDocuments } from "@/lib/order-documents";
 import { buildTimeline, isPaidOrder } from "@/lib/order-status";
-import { hasRegistration } from "@/lib/service-catalog";
+import {
+  hasRegistration,
+  priceOrder,
+  servicesForCard,
+} from "@/lib/service-catalog";
 import { isTrackingToken } from "@/lib/tracker-link";
 import { db } from "@/server/db";
+import { paystackMode } from "@/server/integrations/paystack/config";
 import { r2Config } from "@/server/integrations/r2/config";
 import { hashClientIp } from "@/server/services/ip-hash";
 import { logoConfigSchema } from "@/lib/logo/config";
+import { hasPaidCard } from "@/server/services/card-access-logic";
+import { cardOffers } from "@/server/services/card-drafts";
+import { makeQr } from "@/server/services/card-qr";
+import { findTrackedCard } from "@/server/services/card-store";
 import { hasPaidLogo } from "@/server/services/logo-access-logic";
 import { logoOffer } from "@/server/services/logo-orders";
 import { orderItemsSchema } from "@/server/services/order-email-logic";
@@ -63,6 +72,10 @@ export async function getTrackedOrder(token: string) {
   const history = order.updates.flatMap((update) =>
     update.status ? [{ status: update.status, at: update.createdAt }] : [],
   );
+  const [logo, cards] = await Promise.all([
+    trackedLogo({ ...order, items }),
+    trackedCards({ ...order, items }),
+  ]);
   return {
     token: order.trackingToken,
     number: order.number,
@@ -85,8 +98,46 @@ export async function getTrackedOrder(token: string) {
       uploaded: order.documents.some((doc) => doc.kind === kind),
     })),
     uploadsEnabled: r2Config() !== null,
-    logo: await trackedLogo({ ...order, items }),
+    logo,
+    cards,
   };
+}
+
+/** The card section, in the same four states as the logo. */
+async function trackedCards(
+  order: Parameters<typeof hasPaidCard>[0] & { trackingToken: string },
+) {
+  if (!isPaidOrder(order.status)) return null;
+  const card = await findTrackedCard(order.trackingToken);
+  const config = card?.config ?? null;
+  const preview = config && {
+    config,
+    code:
+      config.qr &&
+      makeQr({
+        business: config.logo.name,
+        details: config.details,
+        qr: config.qr,
+      }),
+  };
+  if (!hasPaidCard(order)) {
+    const priced = priceOrder(
+      null,
+      servicesForCard("name", order.items),
+      paystackMode() === "off" ? [] : await cardOffers(),
+    );
+    return priced.ok
+      ? { state: "offer" as const, preview, priceKobo: priced.totalKobo }
+      : null;
+  }
+  if (!card) return { state: "choose" as const, preview };
+  return card.status === "DELIVERED"
+    ? {
+        state: "ready" as const,
+        preview,
+        downloadsEnabled: r2Config() !== null,
+      }
+    : { state: "making" as const, preview };
 }
 
 /** The logo card: nothing, an offer, a choice to make, or the files. */

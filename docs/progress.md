@@ -72,10 +72,16 @@ Current phase: **Phase 1**
 - [x] 2026-12-11 — Branding-only orders: "Add to order" on `/start/logo` goes straight to a logo-only checkout, with CAC registration as an optional extra; two-step tracker (Paid → Files ready); emails, admin and validation accept orders without a registration
   - Migration `allow_branding_only_orders` (`backupName` and `businessType` can be null). Applied to the test database only. `/admin/orders` has a "Type" filter.
   - `e2e/branding-order.spec.ts` goes through Paystack's test API and a signed webhook. Making the files (Inngest, R2) and the admin screens were not checked live.
-  - Cards-only orders are allowed by pricing, tracker, emails and admin. They need the card creator and their own terms before they can be sold.
-- [ ] Logo builder, rest: business card preview, "Have a designer polish it", trademark check as a service, uploading a designer's own SVG
-- [ ] Setup · Business card creator (`/start/cards`): details form, 4 suggested layouts from the chosen logo + palette, front/back preview, optional QR code (WhatsApp chat, save contact as vCard, website or Instagram; front or back; generated with a QR library and test-scanned before print), finish + quantity, print-ready PDF with 3 mm bleed, print order
-- [ ] Admin · Service orders, rest: print jobs for the designer (registration, SCUML and logos done 2026-12-10)
+- [ ] Logo builder, rest: "Have a designer polish it", trademark check as a service, uploading a designer's own SVG
+- [x] 2026-12-11 — Setup · Business card creator (`/start/cards`): details form, 8 designs in the logo's colours and font (or just the business name), editable colours and font, front and back, QR code on either side (WhatsApp with optional text, vCard, website, Instagram) with "Scan to test"
+  - After payment `make-card-files` stores a print-ready PDF (3.5 × 2 in or 90 × 55 mm, 3 mm bleed, crop marks, outlined text), a 300 dpi PNG of each side and a `.vcf` in private R2; the tracker has the download links. Previews are watermarked.
+  - "Add to order" makes an order for cards alone (plus the logo if it isn't paid for), or adds them to an order from its tracker. `/admin/orders/[id]/cards` lets OWNER and DESIGNER edit the card and make the files again; the designer's list is now "Design orders".
+  - Files-only card terms, and a nightly job that deletes unpaid card drafts 30 days after their last change.
+  - Migration `add_business_card_designs` (new table, price list wording: "Business card files"). Applied to the test database only; production runs it on build.
+  - **Not checked live:** a real R2 upload, a real Paystack payment, and the admin screens behind a sign-in. The PDF was checked by eye on screen and its measurements by tests; no print shop has tried it.
+- [ ] Logo and card builders: print stacked Yoruba tone marks (ọ̀, ẹ́)
+- [ ] Business cards, rest: print orders (quantity, finish, delivery), CMYK colours if a printer asks
+- [ ] Admin · Service orders, rest: print jobs for the designer (registration, SCUML and logos done 2026-12-10, card files 2026-12-11)
 - [ ] `LAWYER` role: sign-in lands on Service orders; a way to give someone the role (document access logging done 2026-12-10)
 - [ ] Lawyer to supply: SCUML category list, restricted-name words, fees, refund/guarantee wording
 
@@ -149,6 +155,12 @@ Current phase: **Phase 1**
 
 ## Decisions
 
+- 2026-12-11 — Unpaid card drafts are deleted 30 days after their last change, not 30 days after they were made, so a card someone is still working on stays. A branding-only order completes itself when its last files are ready.
+- 2026-12-11 — A card with a logo on it needs the logo paid for, because the print PDF contains the clean logo. A name-only card needs just the card.
+- 2026-12-11 — `BUSINESS_CARD` now means files to print, not 100 printed cards. The migration changes our original label and description only where nobody edited them, and keeps every price.
+- 2026-12-11 — Stacked tone marks (ọ̀, ẹ́) can't be printed on cards or logos yet: they have no single character, and placing them needs new font data. The builders say which letter to use instead. Single letters (ọ, ẹ, ṣ, á, à) work.
+- 2026-12-11 — Card PDFs are RGB. Proper CMYK needs the printer's colour profile; most digital printers convert RGB themselves.
+- 2026-12-11 — `pdf-lib` for the PDF (pure JavaScript, sets trim and bleed boxes, draws SVG paths) and `qrcode` for codes; `jsqr` in tests only, to read the codes back as a phone would.
 - 2026-12-10 — The tracker is `/start/track/<token>`, not `/start/orders/[id]`: a separate 256-bit token, made by a Postgres column default, so every row has one however it was inserted. "Find my order" emails the link to the order's address and never shows it on screen.
 - 2026-12-10 — Order statuses follow the tracker steps. NAME_APPROVED / NAME_REJECTED are set only by "name approved/rejected" (so a rejected first choice always switches to the backup); the other statuses are set by hand. REFUNDED and CANCELLED are OWNER only. A lawyer opening an order not assigned to them gets a 404.
 - 2026-12-10 — Logos are composed by rules from open-licence icons and fonts (supersedes the planned vector image model and `LOGO_MODEL_API_KEY`). Other businesses can end up with the same symbol, so the builder says so and suggests a trademark check.
@@ -197,6 +209,12 @@ Current phase: **Phase 1**
 
 ## Blockers / needs the human
 
+- Business cards (2026-12-11):
+  - Run `prisma migrate deploy` on the preview database (migration `add_business_card_designs`), or saving a card there fails. Other pages keep working.
+  - Check the "Business card files" price at `/admin/settings/prices`: it was set for 100 printed cards. The STARTER bundle too.
+  - Anyone who already paid for "Business cards (100)" was promised printed cards: print those by hand.
+  - Confirm or reword the card terms (`CARD_TERMS` in `src/config/order-terms.ts`). An order with a registration still shows only the registration terms, even when a logo or cards are on it.
+  - Send one PDF to the print shop you use and scan the printed code before selling.
 - Branding-only orders (2026-12-11):
   - Confirm or reword the logo terms (`LOGO_TERMS` in `src/config/order-terms.ts`), above all the refund line. The wording is a draft.
   - Run `prisma migrate deploy` on the preview database (migration `allow_branding_only_orders`), or logo-only checkout fails there.
@@ -204,7 +222,6 @@ Current phase: **Phase 1**
   - Run `prisma migrate deploy` on the preview database (migration `add_logo_designs`), or order and tracker pages on the preview fail.
   - Needs R2 (below) to make files, and Paystack to sell logos on the site. A logo paid for before R2 is set up waits and raises a Sentry error; opening it in the admin and saving makes the files.
   - Save the real Logo price at `/admin/settings/prices`.
-  - Read the terms shown when adding a logo to an order: they are the registration terms and say nothing about logo refunds or changes (`src/config/order-terms.ts`).
   - Give the designer the role: they sign in once, then set `agencyRole = DESIGNER` on their `User` row.
 - Track + Admin orders (2026-12-10):
   - Run `prisma migrate deploy` on the preview database (migration `add_order_tracking`), or every order page on the preview fails.
