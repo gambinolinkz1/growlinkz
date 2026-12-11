@@ -22,11 +22,13 @@ export function TermsBox({
         <div key={version} className="flex flex-col gap-2.5">
           {several && <h3 className="mt-1 font-bold">{title}</h3>}
           <p className="text-sm text-ink-3">{refundPolicy}</p>
-          <ul className="list-disc pl-5 text-sm text-ink-3">
-            {points.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
+          {points.length > 0 && (
+            <ul className="list-disc pl-5 text-sm text-ink-3">
+              {points.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          )}
         </div>
       ))}
       <label className="flex min-h-11 cursor-pointer items-center gap-3 font-semibold">

@@ -1,8 +1,14 @@
 import { z } from "zod";
 
-/** Order.items as saved. */
+const itemSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  priceKobo: z.number().int(),
+});
+
+/** Order.items as saved. `parts`: see withBundleSplit (none on old orders). */
 export const orderItemsSchema = z.array(
-  z.object({ key: z.string(), label: z.string(), priceKobo: z.number().int() }),
+  itemSchema.extend({ parts: z.array(itemSchema).optional() }),
 );
 
 /** Payment.addOn: what this payment adds, and the terms accepted for it. */

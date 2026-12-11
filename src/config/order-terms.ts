@@ -55,12 +55,22 @@ export const CARD_TERMS: Terms = {
   ],
 };
 
+/** For the Starter bundle, on top of the terms of everything in it. */
+export const BUNDLE_TERMS: Terms = {
+  title: "Starter bundle",
+  version: "bundle-2026-12-11",
+  refundPolicy:
+    "Each part of the bundle follows its own refund rule. If your names are rejected, you can keep your logo and cards, or get them refunded if their files aren’t ready yet.",
+  points: [],
+};
+
 /**
  * The terms for what is being bought, one set per kind of item: a whole order
- * or an add-on to one. The Starter bundle holds all three.
+ * or an add-on to one. The Starter bundle holds all three, and its own.
  */
 export function termsFor(items: readonly { key: string }[]): Terms[] {
   const terms = [
+    ...(items.some(({ key }) => key === "STARTER") ? [BUNDLE_TERMS] : []),
     ...(hasRegistration(items) ? [ORDER_TERMS] : []),
     ...(includesLogo(items) ? [LOGO_TERMS] : []),
     ...(includesCard(items) ? [CARD_TERMS] : []),
