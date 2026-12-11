@@ -21,7 +21,12 @@ vi.mock("@/server/integrations/paystack/initialize-transaction", () => ({
 
 import { testLogo } from "@/lib/logo/test-config";
 
-import { CARD_TERMS, LOGO_TERMS, ORDER_TERMS } from "@/config/order-terms";
+import {
+  BUNDLE_TERMS,
+  CARD_TERMS,
+  LOGO_TERMS,
+  ORDER_TERMS,
+} from "@/config/order-terms";
 
 import { placeOrder } from "./orders";
 
@@ -96,13 +101,62 @@ describe("placeOrder", () => {
     // Only the registration's: the logo and card terms are missing.
     await expect(placeOrder(bundle, context)).rejects.toThrow("accept them");
     expect(db.order.create).not.toHaveBeenCalled();
-    const acceptedTerms = [ORDER_TERMS, LOGO_TERMS, CARD_TERMS].map(
-      ({ version }) => version,
-    );
+    const acceptedTerms = [
+      BUNDLE_TERMS,
+      ORDER_TERMS,
+      LOGO_TERMS,
+      CARD_TERMS,
+    ].map(({ version }) => version);
     await placeOrder({ ...bundle, acceptedTerms }, context);
     expect(db.order.create.mock.calls[0][0].data.termsVersion).toBe(
       acceptedTerms.join("+"),
     );
+  });
+
+  it.each([
+    [
+      "what each part of the bundle cost",
+      [35, 30, 20],
+      [
+        { key: "CAC_BUSINESS_NAME", label: "CAC", priceKobo: 3_088_200 },
+        { key: "LOGO", label: "Logo", priceKobo: 2_647_100 },
+        { key: "BUSINESS_CARD", label: "Cards", priceKobo: 1_764_700 },
+      ],
+    ],
+    ["no split, but the order, if a price is missing", [35, 30], undefined],
+  ])("stores %s", async (_name, thousands, parts) => {
+    const starter = { key: "STARTER", label: "Starter", priceKobo: 7_500_000 };
+    const all = [
+      { key: "CAC_BUSINESS_NAME", label: "CAC" },
+      { key: "LOGO", label: "Logo" },
+      { key: "BUSINESS_CARD", label: "Cards" },
+    ];
+    const rows = thousands.map((naira, i) => ({
+      ...all[i],
+      priceKobo: naira * 100_000,
+    }));
+    // Only the bundle is on sale; the parts are looked up for the split.
+    db.servicePrice.findMany.mockImplementation(async ({ where }) =>
+      where.key ? rows : [{ ...starter, description: "" }],
+    );
+    const acceptedTerms = [
+      BUNDLE_TERMS,
+      ORDER_TERMS,
+      LOGO_TERMS,
+      CARD_TERMS,
+    ].map(({ version }) => version);
+    await placeOrder(
+      {
+        ...input,
+        services: ["STARTER"],
+        shownTotalKobo: 7_500_000,
+        acceptedTerms,
+      },
+      context,
+    );
+    const { data } = db.order.create.mock.calls[0][0];
+    expect(data.totalKobo).toBe(7_500_000);
+    expect(data.items).toEqual([parts ? { ...starter, parts } : starter]);
   });
 
   it("refuses terms that changed since the page was opened", async () => {

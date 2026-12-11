@@ -301,7 +301,13 @@ for (const width of [1440, 390]) {
     await expect(accept).not.toBeChecked();
 
     await page.getByRole("radio", { name: /Starter/ }).check();
-    await expect(titles).toHaveText(["Registration", "Logo", "Business cards"]);
+    await expect(titles).toHaveText([
+      "Starter bundle",
+      "Registration",
+      "Logo",
+      "Business cards",
+    ]);
+    await expect(terms.getByText(/follows its own refund rule/)).toBeVisible();
     await expect(terms.getByText(/refund a card once/)).toBeVisible();
     const email = `terms-${randomUUID()}@example.com`;
     await page.getByLabel("Full name").fill("Ada Obi");
@@ -319,11 +325,25 @@ for (const width of [1440, 390]) {
     await pay.click();
     await page.waitForURL(/checkout\.paystack\.com/, { timeout: 30_000 });
     const { rows } = await sql(
-      `SELECT "termsVersion" FROM "Order" WHERE "customerEmail" = $1`,
+      `SELECT "termsVersion", "items" FROM "Order" WHERE "customerEmail" = $1`,
       [email],
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0].termsVersion).toMatch(/^[\d-]+\+logo-.+\+cards-/);
+    expect(rows[0].termsVersion).toMatch(
+      /^bundle-[\d-]+\+[\d-]+\+logo-.+\+cards-/,
+    );
+    const [bundle] = rows[0].items;
+    expect(bundle.parts.map((part: { key: string }) => part.key)).toEqual([
+      "CAC_BUSINESS_NAME",
+      "LOGO",
+      "BUSINESS_CARD",
+    ]);
+    expect(
+      bundle.parts.reduce(
+        (sum: number, part: { priceKobo: number }) => sum + part.priceKobo,
+        0,
+      ),
+    ).toBe(bundle.priceKobo);
   });
 }
 

@@ -80,6 +80,8 @@ Current phase: **Phase 1**
   - Migration `add_business_card_designs` (new table, price list wording: "Business card files"). Applied to the test database only; production runs it on build.
   - **Not checked live:** a real R2 upload, a real Paystack payment, and the admin screens behind a sign-in. The PDF was checked by eye on screen and its measurements by tests; no print shop has tried it.
 - [x] 2026-12-11 — Terms for every kind of item at every checkout (registration, logo, cards; Starter and add-ons too), accepted together, with the versions stored on the order. The nightly job also cancels orders unpaid after 30 days and erases the customer's contact details. No migration.
+- [x] 2026-12-11 — Starter bundle: each part’s share of the price is saved on the order, the bundle has its own refund line (`BUNDLE_TERMS`), and the admin order page shows what is refundable now per item. No migration.
+  - **Not checked live:** the admin order page behind a sign-in, and a real refund.
 - [ ] Logo and card builders: print stacked Yoruba tone marks (ọ̀, ẹ́)
 - [ ] Business cards, rest: print orders (quantity, finish, delivery), CMYK colours if a printer asks
 - [ ] Admin · Service orders, rest: print jobs for the designer (registration, SCUML and logos done 2026-12-10, card files 2026-12-11)
@@ -156,7 +158,9 @@ Current phase: **Phase 1**
 
 ## Decisions
 
-- 2026-12-11 — Unpaid orders are cancelled and erased 30 days after they were made, but not when a wrong amount was received (MISMATCH): someone still has to contact that customer. Business names are kept on the erased order.
+- 2026-12-11 — Each part of the Starter bundle follows its own refund rule, on its share of the bundle price. If the names are rejected the customer keeps the logo and cards, or is refunded for them while their files aren’t ready.
+- 2026-12-11 — SCUML has no refund rule of its own, so admin treats it like the registration: refundable when both names are rejected, less CAC charges. "Files ready" counts from the first time files were made, also while a newer version is on its way.
+- 2026-12-11 — Unpaid orders are cancelled and erased 30 days after they were made, but not when a wrong amount was received (MISMATCH): someone still has to contact that customer. Business names are kept on the erased order (confirmed by the owner).
 - 2026-12-11 — Unpaid card drafts are deleted 30 days after their last change, not 30 days after they were made, so a card someone is still working on stays. A branding-only order completes itself when its last files are ready.
 - 2026-12-11 — A card with a logo on it needs the logo paid for, because the print PDF contains the clean logo. A name-only card needs just the card.
 - 2026-12-11 — `BUSINESS_CARD` now means files to print, not 100 printed cards. The migration changes our original label and description only where nobody edited them, and keeps every price.
@@ -215,7 +219,7 @@ Current phase: **Phase 1**
   - Run `prisma migrate deploy` on the preview database (migration `add_business_card_designs`), or saving a card there fails. Other pages keep working.
   - Check the "Business card files" price at `/admin/settings/prices`: it was set for 100 printed cards. The STARTER bundle too.
   - Anyone who already paid for "Business cards (100)" was promised printed cards: print those by hand.
-  - Confirm or reword the card terms (`CARD_TERMS` in `src/config/order-terms.ts`). The Starter bundle now shows all three sets: check how the registration refund ("our fee minus CAC charges") and "no refund once files are ready" work together on one bundle price.
+  - Confirm or reword the card terms (`CARD_TERMS` in `src/config/order-terms.ts`).
   - Send one PDF to the print shop you use and scan the printed code before selling.
 - Branding-only orders (2026-12-11):
   - Confirm or reword the logo terms (`LOGO_TERMS` in `src/config/order-terms.ts`), above all the refund line. The wording is a draft.

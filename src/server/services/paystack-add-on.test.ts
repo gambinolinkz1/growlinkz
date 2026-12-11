@@ -95,6 +95,20 @@ describe("paying for a logo added to an order", () => {
     });
   });
 
+  it("keeps the split of a bundle that is already on the order", async () => {
+    const bundle = {
+      key: "STARTER",
+      label: "Starter",
+      priceKobo: 5_000_000,
+      parts: [{ key: "LOGO", label: "Logo", priceKobo: 5_000_000 }],
+    };
+    const scuml = { key: "SCUML", label: "SCUML", priceKobo: 3_000_000 };
+    order.items = [bundle];
+    payment.addOn = { ...(payment.addOn as object), items: [scuml] };
+    await pay();
+    expect(order.items).toEqual([bundle, scuml]);
+  });
+
   it("adds it once, however often Paystack repeats itself", async () => {
     await pay();
     await expect(pay()).resolves.toMatchObject({ result: "already-paid" });

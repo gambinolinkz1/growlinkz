@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   acceptedVersions,
+  BUNDLE_TERMS,
   CARD_TERMS,
   joinVersions,
   LOGO_TERMS,
@@ -26,7 +27,11 @@ describe("termsFor", () => {
       [ORDER_TERMS, LOGO_TERMS],
     ],
     [["CAC_LTD", "LOGO", "BUSINESS_CARD"], ALL],
-    [["STARTER"], ALL],
+    [["STARTER"], [BUNDLE_TERMS, ...ALL]],
+    [
+      ["STARTER", "SCUML"],
+      [BUNDLE_TERMS, ...ALL],
+    ],
   ])("%s", (keys, terms) => {
     expect(termsFor(itemsOf(keys))).toEqual(terms);
   });
@@ -50,7 +55,9 @@ describe("acceptedVersions", () => {
 
 it("joinVersions adds new versions once", () => {
   expect(joinVersions("a+b", "b+c")).toBe("a+b+c");
-  expect(ALL.some(({ version }) => version.includes("+"))).toBe(false);
+  expect(
+    [BUNDLE_TERMS, ...ALL].some(({ version }) => version.includes("+")),
+  ).toBe(false);
 });
 
 it.each([LOGO_TERMS, CARD_TERMS])(
