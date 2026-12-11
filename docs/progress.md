@@ -159,7 +159,7 @@ Current phase: **Phase 1**
 ## Decisions
 
 - 2026-12-11 — Each part of the Starter bundle follows its own refund rule, on its share of the bundle price. If the names are rejected the customer keeps the logo and cards, or is refunded for them while their files aren’t ready.
-- 2026-12-11 — SCUML has no refund rule of its own, so admin treats it like the registration: refundable when both names are rejected, less CAC charges. "Files ready" counts from the first time files were made, also while a newer version is on its way.
+- 2026-12-11 — SCUML has no refund rule of its own, so admin treats it like the registration: refundable when both names are rejected, less CAC charges (confirmed by the owner). "Files ready" counts from the first time files were made, also while a newer version is on its way.
 - 2026-12-11 — Unpaid orders are cancelled and erased 30 days after they were made, but not when a wrong amount was received (MISMATCH): someone still has to contact that customer. Business names are kept on the erased order (confirmed by the owner).
 - 2026-12-11 — Unpaid card drafts are deleted 30 days after their last change, not 30 days after they were made, so a card someone is still working on stays. A branding-only order completes itself when its last files are ready.
 - 2026-12-11 — A card with a logo on it needs the logo paid for, because the print PDF contains the clean logo. A name-only card needs just the card.
