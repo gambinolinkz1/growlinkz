@@ -16,6 +16,8 @@ import type { OrderLogoStart } from "@/server/services/logo-orders";
 import { ActionBar, limeButton, LOGO_KIT } from "./ActionBar";
 import { LogoBuilder } from "./LogoBuilder";
 
+const TERMS = [LOGO_TERMS];
+
 /** Opened from the tracker: uses a logo already bought, or sells one. */
 export function OrderLogoBuilder({
   token,
@@ -25,7 +27,7 @@ export function OrderLogoBuilder({
   order: OrderLogoStart;
 }) {
   const router = useRouter();
-  const [accepted, setAccepted] = useState(false);
+  const [accepted, setAccepted] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [sending, startSending] = useTransition();
   const [leaving, setLeaving] = useState(false);
@@ -38,7 +40,7 @@ export function OrderLogoBuilder({
         token,
         config,
         shownPriceKobo: offer?.priceKobo ?? null,
-        acceptTerms: accepted,
+        acceptedTerms: accepted,
       });
       if (!result.ok) {
         setMessage(result.message);
@@ -109,7 +111,7 @@ export function OrderLogoBuilder({
               </p>
             )}
             <TermsBox
-              terms={LOGO_TERMS}
+              terms={TERMS}
               accepted={accepted}
               onChange={setAccepted}
             />

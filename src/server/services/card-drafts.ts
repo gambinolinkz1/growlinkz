@@ -1,5 +1,6 @@
 import "server-only";
 
+import * as Sentry from "@sentry/nextjs";
 import { z } from "zod";
 
 import {
@@ -14,6 +15,7 @@ import { hashClientIp } from "@/server/services/ip-hash";
 import { getLogoDraft } from "@/server/services/logo-drafts";
 import { consumeRateLimit } from "@/server/services/rate-limit-logic";
 import { listOffers } from "@/server/services/service-prices";
+import { keptSince, NEVER_PAID } from "@/server/services/unpaid-orders";
 
 /** A draft by its random id, or null. Never a card that is being made. */
 export async function getCardDraft(id: string) {
@@ -77,8 +79,6 @@ export async function saveCardDraft(
   return draft.id;
 }
 
-const DRAFT_DAYS = 30;
-
 /**
  * Cards hold a name, phone, email and address, so ones nobody paid for go
  * 30 days after their last change: loose drafts, and copies on orders or
@@ -89,10 +89,10 @@ export async function deleteOldCardDrafts(now: Date) {
   const { count } = await db.businessCardDesign.deleteMany({
     where: {
       status: "DRAFT",
-      updatedAt: { lt: new Date(now.getTime() - DRAFT_DAYS * 86_400_000) },
+      updatedAt: { lt: keptSince(now) },
       OR: [
         { orderId: null },
-        { order: { status: "PENDING_PAYMENT" } },
+        { order: NEVER_PAID },
         {
           order: {
             NOT: {
@@ -104,6 +104,12 @@ export async function deleteOldCardDrafts(now: Date) {
         },
       ],
     },
+  });
+  Sentry.addBreadcrumb({
+    category: "retention",
+    message: "Deleted old card drafts",
+    level: "info",
+    data: { cards: count },
   });
   return count;
 }

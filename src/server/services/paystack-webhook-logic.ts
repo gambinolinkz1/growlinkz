@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type { Prisma, PrismaClient } from "@/generated/prisma/client";
+import { joinVersions } from "@/config/order-terms";
 import { isPaidOrder } from "@/lib/order-status";
 
 import { addOnSchema, orderItemsSchema } from "./order-items";
@@ -121,10 +122,10 @@ async function recordAddOn(
   const raw = withoutCardToken(event);
   const order = await tx.order.findUniqueOrThrow({
     where: { id: orderId },
-    select: { status: true, items: true, totalKobo: true },
+    select: { status: true, items: true, totalKobo: true, termsVersion: true },
   });
   const items = orderItemsSchema.parse(order.items);
-  const added = addOnSchema.parse(payment.addOn).items;
+  const { items: added, termsVersion } = addOnSchema.parse(payment.addOn);
   // A second tab may have paid for the same thing: a person must refund it.
   const duplicate = added.some((a) => items.some((item) => item.key === a.key));
   if (
@@ -150,6 +151,7 @@ async function recordAddOn(
     data: {
       items: [...items, ...added],
       totalKobo: order.totalKobo + payment.amountKobo,
+      termsVersion: joinVersions(order.termsVersion, termsVersion),
     },
   });
   // Someone changed the order in between: undo, and let Paystack retry.

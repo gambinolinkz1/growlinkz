@@ -4,6 +4,7 @@ import type { NameDecision, OrderStatus } from "@/generated/prisma/client";
 import { inngest } from "@/inngest/client";
 import {
   bothNamesRejected,
+  ERASED,
   settableStatuses,
   type SettableStatus,
 } from "@/lib/order-status";
@@ -36,6 +37,7 @@ export async function loadOrder(viewer: OrderViewer, orderId: string) {
       items: true,
       assignedLawyerId: true,
       nameCheckId: true,
+      customerEmail: true,
       firstName: true,
       backupName: true,
       firstNameDecision: true,
@@ -62,6 +64,11 @@ export async function changeOrderStatus(
   const order = await loadOrder(viewer, input.orderId);
   if (order.status === "PENDING_PAYMENT") {
     throw new ValidationError("This order isn’t paid yet.");
+  }
+  if (order.customerEmail === ERASED) {
+    throw new ValidationError(
+      "This order was never paid and the customer’s details are erased. Start a new order instead.",
+    );
   }
   if (!canSetStatus(viewer, input.status)) {
     throw new ForbiddenError("Only the owner can refund or cancel an order.");

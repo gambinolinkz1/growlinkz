@@ -84,6 +84,16 @@ it.each([
   }
 });
 
+it("names each refund policy when an order has several", () => {
+  const starter = { key: "STARTER", label: "Starter", priceKobo: 1 };
+  const { text } = buildReceipt(
+    { ...order, items: [starter] },
+    "https://growlinkz.test/o/1",
+  );
+  for (const { title, refundPolicy } of [ORDER_TERMS, LOGO_TERMS, CARD_TERMS])
+    expect(text).toContain(`Refund policy (${title}): ${refundPolicy}`);
+});
+
 describe("sendOrderEmail", () => {
   it("sends the receipt to the customer and the notice to the owners", async () => {
     await sendOrderEmail(deps(order), "order_1", "receipt");

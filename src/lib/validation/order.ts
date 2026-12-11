@@ -15,6 +15,9 @@ const line = (missing: string) =>
       message: "Remove any special characters.",
     });
 
+/** The terms versions ticked on the page; none is for the caller to refuse. */
+export const termsVersions = z.array(z.string().max(60)).max(10);
+
 /** What every order asks for, whatever is on it. */
 export const orderFields = {
   services: z.array(z.enum(SERVICE_KEYS)).max(SERVICE_KEYS.length),
@@ -40,7 +43,7 @@ export const orderFields = {
     }
     return normalized;
   }),
-  acceptTerms: z.literal(true, "Please accept the terms to continue."),
+  acceptedTerms: termsVersions.min(1, "Please accept the terms to continue."),
 };
 
 export const orderSchema = z.discriminatedUnion("kind", [

@@ -9,7 +9,7 @@ import { PriceBreakdown } from "@/components/order/PriceBreakdown";
 import { TermsBox } from "@/components/order/TermsBox";
 import { TestModeNote } from "@/components/order/TestModeNote";
 import { usePlaceOrder } from "@/components/order/use-place-order";
-import { termsFor } from "@/config/order-terms";
+import { acceptedVersions, termsFor } from "@/config/order-terms";
 import { servicesForCard } from "@/lib/service-catalog";
 import type { CardOrderDraft } from "@/server/services/card-orders";
 
@@ -29,7 +29,8 @@ export function CardOrderForm({
     email: config.details.email,
     phone: config.details.phone,
   });
-  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [accepted, setAccepted] = useState<string[]>([]);
+  const terms = termsFor(servicesForCard(config.mode).map((key) => ({ key })));
   const { error, paying, place } = usePlaceOrder(submitCardOrder);
 
   function pay() {
@@ -38,7 +39,7 @@ export function CardOrderForm({
       cardId: draft.id,
       shownTotalKobo: priced.totalKobo,
       ...contact,
-      acceptTerms,
+      acceptedTerms: acceptedVersions(terms, accepted),
     });
   }
 
@@ -74,10 +75,10 @@ export function CardOrderForm({
           onChange={setContact}
         />
         <TermsBox
-          terms={termsFor(servicesForCard(config.mode).map((key) => ({ key })))}
-          accepted={acceptTerms}
-          errors={error?.fieldErrors?.acceptTerms}
-          onChange={setAcceptTerms}
+          terms={terms}
+          accepted={accepted}
+          errors={error?.fieldErrors?.acceptedTerms}
+          onChange={setAccepted}
         />
       </div>
       <aside className="flex min-w-0 flex-[1_1_340px] flex-col gap-4 max-sm:basis-full lg:sticky lg:top-4">

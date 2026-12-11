@@ -31,7 +31,7 @@ export function OrderCardBuilder({
   order: OrderCardStart;
 }) {
   const router = useRouter();
-  const [accepted, setAccepted] = useState(false);
+  const [accepted, setAccepted] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [sending, startSending] = useTransition();
   const [leaving, setLeaving] = useState(false);
@@ -44,7 +44,7 @@ export function OrderCardBuilder({
         token,
         config,
         shownTotalKobo,
-        acceptTerms: accepted,
+        acceptedTerms: accepted,
       });
       if (!result.ok) {
         setMessage(result.message);

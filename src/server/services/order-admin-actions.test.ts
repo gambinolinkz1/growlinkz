@@ -93,6 +93,17 @@ describe("changeOrderStatus", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it("never reopens an order whose customer was erased", async () => {
+    db.order.findUnique.mockResolvedValue(
+      order({ status: "CANCELLED", customerEmail: "deleted" }),
+    );
+    await expect(
+      changeOrderStatus(owner, { orderId, status: "PAID" }),
+    ).rejects.toThrow("details are erased");
+    expect(db.order.updateMany).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it("refuses unpaid orders and changes that lost a race", async () => {
     db.order.findUnique.mockResolvedValueOnce(
       order({ status: "PENDING_PAYMENT" }),

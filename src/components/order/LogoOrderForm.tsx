@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 
-import { LOGO_TERMS } from "@/config/order-terms";
+import { acceptedVersions, LOGO_TERMS } from "@/config/order-terms";
 import { logoQuery } from "@/lib/logo/links";
 import {
   priceOrder,
@@ -19,6 +19,7 @@ import { TrustList } from "./TrustList";
 import { usePlaceOrder } from "./use-place-order";
 
 const SERVICES: ServiceKey[] = ["LOGO"];
+const TERMS = [LOGO_TERMS];
 
 const textLink =
   "inline-flex min-h-11 items-center self-start text-sm font-semibold text-green hover:text-green-dark";
@@ -45,7 +46,7 @@ export function LogoOrderForm({
   // Next.js can keep this form while they change the logo, so the prefill is
   // read fresh: only a name they typed here is kept.
   const contact = { ...typed, businessName: typed.businessName ?? logo.name };
-  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [accepted, setAccepted] = useState<string[]>([]);
   const { error, paying, place } = usePlaceOrder();
 
   // Shown only: the server works the total out again from its own prices.
@@ -63,7 +64,7 @@ export function LogoOrderForm({
           logoDesignId: logo.id,
           shownTotalKobo: priced.totalKobo,
           ...contact,
-          acceptTerms,
+          acceptedTerms: acceptedVersions(TERMS, accepted),
         });
       }}
       className="flex flex-wrap items-start gap-6"
@@ -109,10 +110,10 @@ export function LogoOrderForm({
           }
         />
         <TermsBox
-          terms={LOGO_TERMS}
-          accepted={acceptTerms}
-          errors={error?.fieldErrors?.acceptTerms}
-          onChange={setAcceptTerms}
+          terms={TERMS}
+          accepted={accepted}
+          errors={error?.fieldErrors?.acceptedTerms}
+          onChange={setAccepted}
         />
       </div>
       <aside className="flex min-w-0 flex-[1_1_340px] flex-col gap-4 max-sm:basis-full lg:sticky lg:top-4">

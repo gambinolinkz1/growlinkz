@@ -8,7 +8,7 @@ import {
 } from "@/lib/cards/config";
 import { MAX_NAME } from "@/lib/logo/config";
 
-import { orderFields } from "./order";
+import { orderFields, termsVersions } from "./order";
 
 /** Made while they type, so it takes only what the code is made from. */
 export const cardQrRequestSchema = z
@@ -33,7 +33,7 @@ export const cardOrderSchema = z.object({
   name: orderFields.name,
   email: orderFields.email,
   phone: orderFields.phone,
-  acceptTerms: orderFields.acceptTerms,
+  acceptedTerms: orderFields.acceptedTerms,
   shownTotalKobo: orderFields.shownTotalKobo,
 });
 export type CardOrderInput = z.output<typeof cardOrderSchema>;
@@ -43,7 +43,7 @@ export const addCardSchema = z.object({
   config: cardConfigSchema,
   /** The total on the customer's screen. Only compared, never charged. */
   shownTotalKobo: z.number().int().nullable(),
-  acceptTerms: z.boolean(),
+  acceptedTerms: termsVersions,
 });
 
 export const replaceCardSchema = z.object({

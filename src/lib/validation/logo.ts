@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import { logoConfigSchema } from "@/lib/logo/config";
 
+import { termsVersions } from "./order";
+
 export const saveLogoSchema = z.object({
   id: z.uuid().nullable(),
   config: logoConfigSchema,
@@ -12,7 +14,7 @@ export const addLogoSchema = z.object({
   config: logoConfigSchema,
   /** The price on the customer's screen. Only compared, never charged. */
   shownPriceKobo: z.number().int().nullable(),
-  acceptTerms: z.boolean(),
+  acceptedTerms: termsVersions,
 });
 
 export const replaceLogoSchema = z.object({

@@ -25,7 +25,7 @@ vi.mock("@/server/integrations/paystack/initialize-transaction", () => ({
   initializeTransaction,
 }));
 
-import { CARD_TERMS, LOGO_AND_CARD_TERMS } from "@/config/order-terms";
+import { CARD_TERMS, joinVersions, LOGO_TERMS } from "@/config/order-terms";
 import { nameOnlyLogo } from "@/lib/cards/config";
 import { testCard } from "@/lib/cards/test-config";
 import { testLogo } from "@/lib/logo/test-config";
@@ -67,7 +67,7 @@ describe("placeCardOrder", () => {
     name: "Ada Okafor",
     email: "ada@example.com",
     phone: "+2348031234567",
-    acceptTerms: true as const,
+    acceptedTerms: [LOGO_TERMS.version, CARD_TERMS.version],
     shownTotalKobo: 2_000_000,
   };
   const draft = (config: object, status = "DRAFT") =>
@@ -98,7 +98,7 @@ describe("placeCardOrder", () => {
     await placeCardOrder({ ...input, shownTotalKobo: 5_000_000 }, context);
     expect(db.order.create.mock.calls[0][0].data).toMatchObject({
       items: [LOGO, CARD],
-      termsVersion: LOGO_AND_CARD_TERMS.version,
+      termsVersion: joinVersions(LOGO_TERMS.version, CARD_TERMS.version),
       totalKobo: 5_000_000,
       logoDesign: { create: { config: card.logo } },
     });
@@ -125,7 +125,7 @@ describe("addCardToOrder", () => {
     token: "f".repeat(64),
     config: card,
     shownTotalKobo: 2_000_000 as number | null,
-    acceptTerms: true,
+    acceptedTerms: [LOGO_TERMS.version, CARD_TERMS.version],
   };
   const ownLogo = testLogo({ icon: "car" });
   const order = {
@@ -167,7 +167,10 @@ describe("addCardToOrder", () => {
     await addCardToOrder({ ...input, shownTotalKobo: 5_000_000 }, context);
     expect(db.payment.create.mock.calls[0][0].data).toMatchObject({
       amountKobo: 5_000_000,
-      addOn: { items: [LOGO, CARD] },
+      addOn: {
+        items: [LOGO, CARD],
+        termsVersion: joinVersions(LOGO_TERMS.version, CARD_TERMS.version),
+      },
     });
   });
 
@@ -178,7 +181,7 @@ describe("addCardToOrder", () => {
     });
     await expect(
       addCardToOrder(
-        { ...input, shownTotalKobo: null, acceptTerms: false },
+        { ...input, shownTotalKobo: null, acceptedTerms: [] },
         context,
       ),
     ).resolves.toEqual({ status: "added" });
@@ -190,7 +193,7 @@ describe("addCardToOrder", () => {
 
   it("needs the terms, and a logo before a card with a logo", async () => {
     await expect(
-      addCardToOrder({ ...input, acceptTerms: false }, context),
+      addCardToOrder({ ...input, acceptedTerms: [] }, context),
     ).rejects.toThrow("accept the terms");
     db.order.findUnique.mockResolvedValue({ ...order, logoDesign: null });
     await expect(addCardToOrder(input, context)).rejects.toThrow(

@@ -1,6 +1,9 @@
 import type { NameDecision, OrderStatus } from "@/generated/prisma/client";
 import { hasRegistration } from "@/lib/service-catalog";
 
+/** Replaces the name, email and phone on an order that was never paid for. */
+export const ERASED = "deleted";
+
 /** What is on the order; branding-only orders skip every CAC step. */
 type Items = readonly { key: string }[];
 

@@ -9,7 +9,12 @@ const CAC = { key: "CAC_LTD", label: "CAC", priceKobo: 5_000_000 };
 const LOGO = { key: "LOGO", label: "Logo", priceKobo: 3_000_000 };
 
 let payment: Record<string, unknown>;
-let order: { status: string; items: unknown[]; totalKobo: number };
+let order: {
+  status: string;
+  items: unknown[];
+  totalKobo: number;
+  termsVersion: string;
+};
 const addUpdate = vi.fn();
 
 const tx = {
@@ -62,11 +67,16 @@ beforeEach(() => {
     amountKobo: 3_000_000,
     addOn: {
       items: [LOGO],
-      termsVersion: "2026-12-08",
+      termsVersion: "logo-1",
       termsAcceptedAt: NOW.toISOString(),
     },
   };
-  order = { status: "LAWYER_REVIEWING", items: [CAC], totalKobo: 5_000_000 };
+  order = {
+    status: "LAWYER_REVIEWING",
+    items: [CAC],
+    totalKobo: 5_000_000,
+    termsVersion: "2026-12-08",
+  };
 });
 
 describe("paying for a logo added to an order", () => {
@@ -80,6 +90,8 @@ describe("paying for a logo added to an order", () => {
       status: "LAWYER_REVIEWING",
       items: [CAC, LOGO],
       totalKobo: 8_000_000,
+      // Both sets they accepted: at the order, and for the logo.
+      termsVersion: "2026-12-08+logo-1",
     });
   });
 
