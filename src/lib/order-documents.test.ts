@@ -19,6 +19,11 @@ describe("requiredDocuments", () => {
   });
 });
 
+it("asks for nothing when nothing is registered", () => {
+  expect(requiredDocuments(null, ["LOGO"])).toEqual([]);
+  expect(requiredDocuments(null, ["BUSINESS_CARD"])).toEqual([]);
+});
+
 describe("sniffUploadType", () => {
   it("recognises JPG, PNG and PDF by their first bytes", () => {
     expect(sniffUploadType(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe(

@@ -93,6 +93,17 @@ describe("Paystack webhook", () => {
     expect(emitPaid).toHaveBeenCalledExactlyOnceWith("order_1", undefined);
   });
 
+  it("checks a logo-only order against its own, smaller total", async () => {
+    payment.amountKobo = order.totalKobo = 3_000_000;
+    await deliver({ amount: 6_000_000 });
+    expect(payment.status).toBe("MISMATCH");
+    expect(order.status).toBe("PENDING_PAYMENT");
+    payment.status = "PENDING";
+    await deliver({ amount: 3_000_000 });
+    expect(payment.status).toBe("PAID");
+    expect(order.status).toBe("PAID");
+  });
+
   it("never stores the reusable card token", async () => {
     await deliver();
     expect(JSON.stringify(payment.raw)).toContain("gl-1");

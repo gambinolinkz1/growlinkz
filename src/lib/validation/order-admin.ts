@@ -11,6 +11,7 @@ const message = (max: number) =>
 export const orderFiltersSchema = z.object({
   status: z.enum(ORDER_STATUSES).optional().catch(undefined),
   service: z.enum(SERVICE_KEYS).optional().catch(undefined),
+  type: z.enum(["registration", "branding"]).optional().catch(undefined),
   q: z.string().trim().max(100).optional().catch(undefined),
 });
 

@@ -38,6 +38,7 @@ const order = (overrides = {}) => ({
   backupName: "Keystone Homes",
   firstNameDecision: null,
   backupNameDecision: null,
+  items: [{ key: "CAC_BUSINESS_NAME", label: "CAC", priceKobo: 1 }],
   ...overrides,
 });
 
@@ -201,5 +202,38 @@ describe("addOrderUpdate", () => {
       db.orderUpdate.create.mock.calls.map(([arg]) => arg.data.public),
     ).toEqual([false, true]);
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("a branding-only order", () => {
+  beforeEach(() =>
+    db.order.findUnique.mockResolvedValue(
+      order({
+        status: "PAID",
+        assignedLawyerId: null,
+        nameCheckId: null,
+        backupName: null,
+        items: [{ key: "LOGO", label: "Logo", priceKobo: 1 }],
+      }),
+    ),
+  );
+
+  it("can't be moved to a CAC step or given to a lawyer", async () => {
+    for (const status of ["DOCUMENTS_NEEDED", "CERTIFICATE_READY"] as const) {
+      await expect(
+        changeOrderStatus(owner, { orderId, status }),
+      ).rejects.toThrow("with a registration");
+    }
+    await expect(
+      assignLawyer(owner, { orderId, lawyerId: "law_1" }),
+    ).rejects.toThrow("nothing for a lawyer");
+    expect(db.order.updateMany).not.toHaveBeenCalled();
+    expect(db.order.update).not.toHaveBeenCalled();
+  });
+
+  it("can be completed or refunded", async () => {
+    await changeOrderStatus(owner, { orderId, status: "COMPLETED" });
+    await changeOrderStatus(owner, { orderId, status: "REFUNDED" });
+    expect(send).toHaveBeenCalledTimes(2);
   });
 });

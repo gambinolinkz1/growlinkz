@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
-import { submitOrder, type PlaceOrderState } from "@/app/_actions/place-order";
 import { whatsappRegisterUrl } from "@/components/start/whatsapp";
 import {
   defaultSelection,
@@ -21,7 +19,9 @@ import { ContactFields } from "./ContactFields";
 import { PriceBreakdown } from "./PriceBreakdown";
 import { ServicePicker } from "./ServicePicker";
 import { TermsBox } from "./TermsBox";
+import { TestModeNote } from "./TestModeNote";
 import { TrustList } from "./TrustList";
+import { usePlaceOrder } from "./use-place-order";
 import { WhatYouReceive } from "./WhatYouReceive";
 
 export function OrderForm({
@@ -35,7 +35,6 @@ export function OrderForm({
   logoPreview: ReactNode;
 }) {
   const { type, offers } = draft;
-  const router = useRouter();
   const [selected, setSelected] = useState(() => {
     const usual = defaultSelection(type, offers, draft.scumlCategory !== null);
     const sellsLogo = offersFor(type, offers).some(({ key }) => key === "LOGO");
@@ -43,28 +42,21 @@ export function OrderForm({
   });
   const [contact, setContact] = useState({ name: "", email: "", phone: "" });
   const [acceptTerms, setAcceptTerms] = useState(false);
-  const [state, setState] = useState<PlaceOrderState | null>(null);
-  const [paying, startPaying] = useTransition();
+  const { error, paying, place } = usePlaceOrder();
 
   // Shown only: the server works the total out again from its own prices.
   const priced = priceOrder(type, selected, offers);
-  const error = state?.status === "error" ? state : null;
 
   function pay() {
     if (!priced.ok) return;
-    startPaying(async () => {
-      const next = await submitOrder({
-        checkId: draft.checkId,
-        services: selected,
-        logoDesignId: logoId,
-        shownTotalKobo: priced.totalKobo,
-        ...contact,
-        acceptTerms,
-      });
-      setState(next);
-      if (next.status === "redirect") window.location.assign(next.url);
-      // Prices may have changed since the page loaded.
-      else if (!next.fieldErrors) router.refresh();
+    place({
+      kind: "registration",
+      checkId: draft.checkId,
+      services: selected,
+      logoDesignId: logoId,
+      shownTotalKobo: priced.totalKobo,
+      ...contact,
+      acceptTerms,
     });
   }
 
@@ -128,18 +120,10 @@ export function OrderForm({
         <WhatYouReceive type={type} withScuml={selected.includes("SCUML")} />
       </div>
       <aside className="flex min-w-0 flex-[1_1_340px] flex-col gap-4 max-sm:basis-full lg:sticky lg:top-4">
-        {draft.paymentMode === "test" && (
-          <p
-            role="note"
-            className="rounded-[14px] border border-amber bg-amber-soft px-4 py-3 text-sm text-amber-text"
-          >
-            <strong>Test mode.</strong> Prices are samples and no real money is
-            taken. To order for real, use WhatsApp.
-          </p>
-        )}
+        {draft.paymentMode === "test" && <TestModeNote />}
         <PriceBreakdown
           priced={priced}
-          paying={paying || state?.status === "redirect"}
+          paying={paying}
           message={error?.message ?? null}
         />
         <a

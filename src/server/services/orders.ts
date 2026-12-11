@@ -5,12 +5,14 @@ import { randomUUID } from "node:crypto";
 import * as Sentry from "@sentry/nextjs";
 import { z } from "zod";
 
-import { ORDER_TERMS } from "@/config/order-terms";
+import { termsFor } from "@/config/order-terms";
 import { inngest } from "@/inngest/client";
 import { paymentState } from "@/lib/payment-state";
 import {
   formatOrderNumber,
+  hasRegistration,
   includesLogo,
+  offersFor,
   priceOrder,
 } from "@/lib/service-catalog";
 import type { OrderInput } from "@/lib/validation/order";
@@ -21,6 +23,7 @@ import { initializeTransaction } from "@/server/integrations/paystack/initialize
 import { isPaystackSignatureValid } from "@/server/integrations/paystack/signature";
 import { isPaymentUnsuccessful } from "@/server/integrations/paystack/verify-transaction";
 import { hashClientIp } from "@/server/services/ip-hash";
+import { orderItemsSchema } from "@/server/services/order-items";
 import {
   handlePaystackWebhook,
   recordCharge,
@@ -71,6 +74,42 @@ export async function getOrderDraft(checkId: string) {
 }
 export type OrderDraft = NonNullable<Awaited<ReturnType<typeof getOrderDraft>>>;
 
+/** What a branding-only order can have on it now, and how to pay for it. */
+export async function getBrandingSale() {
+  return {
+    offers: offersFor(null, await listOffers()),
+    paymentMode: paystackMode(),
+  };
+}
+
+/** Who and what the order is for: the saved name check, or just a name. */
+async function orderSubject(input: OrderInput) {
+  if (input.kind === "branding") {
+    return {
+      firstName: input.businessName,
+      backupName: null,
+      businessType: null,
+      description: "",
+      scumlCategoryId: null,
+      nameCheckId: null,
+    };
+  }
+  const check = await db.nameCheck.findUnique({ where: { id: input.checkId } });
+  if (!check) {
+    throw new ValidationError(
+      "We couldn’t find your name check. Please check your names again.",
+    );
+  }
+  return {
+    firstName: check.firstName,
+    backupName: check.backupName,
+    businessType: check.businessType,
+    description: check.description,
+    scumlCategoryId: check.scumlCategoryId,
+    nameCheckId: check.id,
+  };
+}
+
 /** Saves the order at our own prices and returns Paystack's checkout URL. */
 export async function placeOrder(
   input: OrderInput,
@@ -84,14 +123,9 @@ export async function placeOrder(
   }
   await consumeRateLimit(db, "start.order", hashClientIp(context.ip), now);
 
-  const check = await db.nameCheck.findUnique({ where: { id: input.checkId } });
-  if (!check) {
-    throw new ValidationError(
-      "We couldn’t find your name check. Please check your names again.",
-    );
-  }
+  const subject = await orderSubject(input);
   const priced = priceOrder(
-    check.businessType,
+    subject.businessType,
     input.services,
     await listOffers(),
   );
@@ -107,21 +141,23 @@ export async function placeOrder(
     input.logoDesignId && includesLogo(priced.items)
       ? await getLogoDraft(input.logoDesignId)
       : null;
+  // With a registration they can still design it from the tracker. On its
+  // own, the logo they saw is the whole order.
+  if (!logo && input.kind === "branding" && includesLogo(priced.items)) {
+    throw new ValidationError(
+      "We couldn’t find your logo. Please open the logo builder and add it again.",
+    );
+  }
   const reference = `gl-${randomUUID()}`;
   const order = await db.order.create({
     data: {
       customerName: input.name,
       customerEmail: input.email,
       customerPhone: input.phone,
-      firstName: check.firstName,
-      backupName: check.backupName,
-      businessType: check.businessType,
-      description: check.description,
-      scumlCategoryId: check.scumlCategoryId,
+      ...subject,
       items: priced.items,
       totalKobo: priced.totalKobo,
-      nameCheckId: check.id,
-      termsVersion: ORDER_TERMS.version,
+      termsVersion: termsFor(priced.items).version,
       termsAcceptedAt: now,
       payments: { create: { reference, amountKobo: priced.totalKobo } },
       ...(logo
@@ -186,6 +222,7 @@ async function findPayment(reference: string) {
           id: true,
           number: true,
           status: true,
+          items: true,
           nameCheckId: true,
           trackingToken: true,
           logoDesign: { select: { id: true } },
@@ -208,6 +245,9 @@ export async function getOrderConfirmation(reference: string) {
   const state = paymentState(payment.status, payment.order.status);
   return {
     ...payment.order,
+    hasRegistration: hasRegistration(
+      orderItemsSchema.parse(payment.order.items),
+    ),
     amountKobo: payment.amountKobo,
     isAddOn: payment.addOn !== null,
     // Paystack sends no webhook for a cancelled checkout, so ask once.

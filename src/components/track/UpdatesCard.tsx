@@ -1,9 +1,12 @@
 import { formatLagos } from "@/lib/lagos-time";
-import { ORDER_STATUS_LABELS } from "@/lib/order-status";
+import { customerStatusLabel } from "@/lib/order-status";
 import type { TrackedOrder } from "@/server/services/order-tracker";
 
 /** Public updates only: the service never loads internal notes for this page. */
-export function UpdatesCard({ updates }: { updates: TrackedOrder["updates"] }) {
+export function UpdatesCard({
+  updates,
+  items,
+}: Pick<TrackedOrder, "updates" | "items">) {
   return (
     <section
       aria-labelledby="updates-heading"
@@ -31,7 +34,7 @@ export function UpdatesCard({ updates }: { updates: TrackedOrder["updates"] }) {
               </time>
               {update.message ||
                 (update.status &&
-                  `Status: ${ORDER_STATUS_LABELS[update.status]}.`)}
+                  `Status: ${customerStatusLabel(update.status, items)}.`)}
             </li>
           ))}
         </ul>

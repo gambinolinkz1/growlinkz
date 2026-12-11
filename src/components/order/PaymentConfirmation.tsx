@@ -41,6 +41,7 @@ export function PaymentConfirmation({
   orderId,
   trackerHref,
   isAddOn,
+  hasRegistration,
   number,
   totalKobo,
   retryHref,
@@ -51,6 +52,8 @@ export function PaymentConfirmation({
   trackerHref: string;
   /** A logo added to an earlier order, not a new order. */
   isAddOn: boolean;
+  /** False for a logo (or cards) on its own. */
+  hasRegistration: boolean;
   number: string;
   totalKobo: number;
   retryHref: string;
@@ -101,6 +104,7 @@ export function PaymentConfirmation({
           trackerHref={trackerHref}
           number={number}
           totalKobo={totalKobo}
+          hasRegistration={hasRegistration}
           whatsapp={whatsapp}
         />
       )}
@@ -124,8 +128,9 @@ export function PaymentConfirmation({
         >
           <h1 className={confirmationTitle}>Your payment didn’t go through</h1>
           <p className="text-ink-3">
-            {isAddOn ? "Your logo is" : "Your names are"} saved, so you can try
-            again. If money left your account, message us before paying again.
+            {isAddOn || !hasRegistration ? "Your logo is" : "Your names are"}{" "}
+            saved, so you can try again. If money left your account, message us
+            before paying again.
           </p>
           <Link
             href={retryHref}

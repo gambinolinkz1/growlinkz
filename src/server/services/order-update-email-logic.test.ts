@@ -12,6 +12,7 @@ const order = {
   customerName: "Ada Obi",
   customerEmail: "ada@example.com",
   trackingToken: "tok_abc",
+  items: [{ key: "CAC_BUSINESS_NAME", label: "CAC", priceKobo: 1 }],
 };
 const update = (overrides = {}) => ({
   id: "upd_1",
@@ -54,6 +55,23 @@ describe("sendStatusEmail", () => {
       where: { id: "upd_1" },
       data: { emailedAt: new Date(0) },
     });
+  });
+
+  it("tells a logo-only customer their files are ready", async () => {
+    findUpdate.mockResolvedValue(
+      update({
+        status: "COMPLETED",
+        message: "Your logo files are ready to download.",
+        order: {
+          ...order,
+          items: [{ key: "LOGO", label: "Logo", priceKobo: 1 }],
+        },
+      }),
+    );
+    await sendStatusEmail(deps, "upd_1");
+    const email = send.mock.calls[0][0];
+    expect(email.subject).toBe("Order GL-0012: Files ready");
+    expect(email.text).toContain("ready to download");
   });
 
   it("never sends an internal note", async () => {

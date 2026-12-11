@@ -28,7 +28,18 @@ const FIELDS = [
   },
 ] as const;
 
-export type Contact = Record<(typeof FIELDS)[number]["id"], string>;
+/** Only asked for when there is no name check to take it from. */
+const BUSINESS_NAME = {
+  id: "businessName",
+  label: "Business name",
+  type: "text",
+  autoComplete: "organization",
+  placeholder: "Crestgate Homes",
+} as const;
+
+export type Contact = Record<(typeof FIELDS)[number]["id"], string> & {
+  businessName?: string;
+};
 
 export function ContactFields({
   contact,
@@ -39,6 +50,15 @@ export function ContactFields({
   errors?: Partial<Record<string, string[]>>;
   onChange: (contact: Contact) => void;
 }) {
+  const fields =
+    contact.businessName === undefined
+      ? FIELDS
+      : [
+          BUSINESS_NAME,
+          ...FIELDS.map((field) =>
+            field.id === "name" ? { ...field, label: "Contact name" } : field,
+          ),
+        ];
   return (
     <section className="flex flex-col gap-3 rounded-[18px] border border-border bg-white p-5">
       <div>
@@ -47,7 +67,7 @@ export function ContactFields({
           No account needed. We send your receipt and updates here.
         </p>
       </div>
-      {FIELDS.map(({ id, label, ...input }) => (
+      {fields.map(({ id, label, ...input }) => (
         <div key={id} className="flex flex-col gap-1.5">
           <label htmlFor={`order-${id}`} className={labelClass}>
             {label}
@@ -55,7 +75,7 @@ export function ContactFields({
           <input
             {...input}
             id={`order-${id}`}
-            value={contact[id]}
+            value={contact[id] ?? ""}
             maxLength={200}
             onChange={(e) => onChange({ ...contact, [id]: e.target.value })}
             aria-invalid={errors?.[id] ? true : undefined}

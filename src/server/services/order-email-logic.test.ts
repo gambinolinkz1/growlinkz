@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ORDER_TERMS } from "@/config/order-terms";
+import { LOGO_TERMS, ORDER_TERMS } from "@/config/order-terms";
 import type { Order } from "@/generated/prisma/client";
 
 import {
   buildAddOnEmail,
+  buildOwnerNotice,
   buildReceipt,
   sendOrderEmail,
   type OrderEmailDeps,
@@ -20,7 +21,10 @@ const order = {
   backupName: "Crumbly Bakes",
   businessType: "BUSINESS_NAME",
   description: "We bake cakes",
-  items: [{ key: "SCUML", label: "SCUML filing", priceKobo: 2_500_000 }],
+  items: [
+    { key: "CAC_BUSINESS_NAME", label: "CAC", priceKobo: 0 },
+    { key: "SCUML", label: "SCUML filing", priceKobo: 2_500_000 },
+  ],
   totalKobo: 2_500_000,
   receiptSentAt: null,
   ownerNotifiedAt: null,
@@ -49,6 +53,25 @@ it("builds a receipt with the number, total, link and refund policy", () => {
   expect(email.text).toContain("https://growlinkz.test/o/1");
   expect(email.text).toContain(ORDER_TERMS.refundPolicy);
   expect(email.html).toContain("Ada &lt;b&gt;Obi&lt;/b&gt;");
+});
+
+it("says nothing about CAC on a logo-only order", () => {
+  const logoOnly = {
+    ...order,
+    backupName: null,
+    businessType: null,
+    description: "",
+    items: [{ key: "LOGO", label: "Logo", priceKobo: 2_500_000 }],
+  };
+  const receipt = buildReceipt(logoOnly, "https://growlinkz.test/o/1");
+  expect(receipt.text).toContain("Business name: Sweetcrumb Bakes");
+  expect(receipt.text).toContain("Logo: ₦25,000");
+  expect(receipt.text).toContain(LOGO_TERMS.refundPolicy);
+  const notice = buildOwnerNotice(logoOnly);
+  expect(notice.text).toContain("Phone: 08031234567");
+  for (const { text } of [receipt, notice]) {
+    expect(text).not.toMatch(/CAC|backup|documents|business type|null|do:/i);
+  }
 });
 
 describe("sendOrderEmail", () => {

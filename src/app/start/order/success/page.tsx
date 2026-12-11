@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 
 import { ConfirmingCard } from "@/components/order/ConfirmationCard";
 import { OrderMessage, primaryLink } from "@/components/order/OrderMessage";
@@ -17,14 +17,29 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+/** Once per request: it may ask Paystack. */
+const loadConfirmation = cache(async (reference: string) =>
+  reference && reference.length <= 100 ? getOrderConfirmation(reference) : null,
+);
+
+// Paystack adds ?reference= when it sends the customer back.
+async function readReference(
+  searchParams: PageProps<"/start/order/success">["searchParams"],
+) {
+  return String((await searchParams).reference ?? "");
+}
+
+/** Ticks off the name check only if the order had one. */
+async function ResultHeader({
+  searchParams,
+}: PageProps<"/start/order/success">) {
+  const order = await loadConfirmation(await readReference(searchParams));
+  return <SetupHeader current={2} showDone={order?.hasRegistration ?? false} />;
+}
+
 async function Result({ searchParams }: PageProps<"/start/order/success">) {
-  // Paystack adds ?reference= when it sends the customer back.
-  const params = await searchParams;
-  const reference = String(params.reference ?? "");
-  const order =
-    reference && reference.length <= 100
-      ? await getOrderConfirmation(reference)
-      : null;
+  const reference = await readReference(searchParams);
+  const order = await loadConfirmation(reference);
 
   if (!order) {
     return (
@@ -50,10 +65,16 @@ async function Result({ searchParams }: PageProps<"/start/order/success">) {
   if (order.state === "paid" && (order.status !== "PAID" || order.isAddOn)) {
     redirect(tracker);
   }
-  const orderPage = `/start/order?${logoQuery({
-    check: order.nameCheckId,
-    logo: order.logoDesign?.id,
-  })}`;
+  const logo = order.logoDesign?.id;
+  const retryHref = order.isAddOn
+    ? `${tracker}/logo`
+    : order.nameCheckId
+      ? `/start/order?${logoQuery({ check: order.nameCheckId, logo })}`
+      : order.hasRegistration
+        ? "/start"
+        : logo
+          ? `/start/order?${logoQuery({ logo })}`
+          : "/start/logo";
 
   return (
     <PaymentConfirmation
@@ -62,15 +83,10 @@ async function Result({ searchParams }: PageProps<"/start/order/success">) {
       orderId={order.id}
       trackerHref={tracker}
       isAddOn={order.isAddOn}
+      hasRegistration={order.hasRegistration}
       number={formatOrderNumber(order.number)}
       totalKobo={order.amountKobo}
-      retryHref={
-        order.isAddOn
-          ? `${tracker}/logo`
-          : order.nameCheckId
-            ? orderPage
-            : "/start"
-      }
+      retryHref={retryHref}
     />
   );
 }
@@ -80,7 +96,9 @@ export default function OrderSuccessPage(
 ) {
   return (
     <>
-      <SetupHeader current={2} />
+      <Suspense fallback={<SetupHeader current={2} showDone={false} />}>
+        <ResultHeader {...props} />
+      </Suspense>
       <main id="main" className="mx-auto max-w-[1248px] px-4 py-8 sm:px-6">
         <Suspense fallback={<ConfirmingCard />}>
           <Result {...props} />

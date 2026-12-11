@@ -1,11 +1,13 @@
-import { ORDER_TERMS } from "@/config/order-terms";
+import { ORDER_TERMS, type Terms } from "@/config/order-terms";
 import { FieldError } from "@/components/start/form-fields";
 
 export function TermsBox({
+  terms = ORDER_TERMS,
   accepted,
   errors,
   onChange,
 }: {
+  terms?: Terms;
   accepted: boolean;
   errors?: string[];
   onChange: (accepted: boolean) => void;
@@ -13,9 +15,9 @@ export function TermsBox({
   return (
     <section className="flex flex-col gap-2.5 rounded-[18px] border border-border bg-white p-5">
       <h2 className="text-[19px] font-bold">Terms and refunds</h2>
-      <p className="text-sm text-ink-3">{ORDER_TERMS.refundPolicy}</p>
+      <p className="text-sm text-ink-3">{terms.refundPolicy}</p>
       <ul className="list-disc pl-5 text-sm text-ink-3">
-        {ORDER_TERMS.points.map((point) => (
+        {terms.points.map((point) => (
           <li key={point}>{point}</li>
         ))}
       </ul>

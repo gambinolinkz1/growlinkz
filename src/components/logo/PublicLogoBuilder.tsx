@@ -47,12 +47,9 @@ export function PublicLogoBuilder({
         "",
         `/start/logo?${logoQuery({ check: checkId, design: id })}`,
       );
-      // An order always starts from a name check.
-      router.push(
-        checkId
-          ? `/start/order?${logoQuery({ check: checkId, logo: id })}`
-          : `/start?${logoQuery({ logo: id })}`,
-      );
+      // With a name check it joins that registration; otherwise it's ordered
+      // on its own.
+      router.push(`/start/order?${logoQuery({ check: checkId, logo: id })}`);
     });
   }
 
