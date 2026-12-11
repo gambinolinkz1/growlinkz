@@ -5,7 +5,6 @@ const { db, send } = vi.hoisted(() => ({
     $transaction: vi.fn(),
     order: {
       findUnique: vi.fn(),
-      findMany: vi.fn(),
       findUniqueOrThrow: vi.fn(),
     },
     logoDesign: { upsert: vi.fn() },
@@ -21,7 +20,7 @@ import { testLogo } from "@/lib/logo/test-config";
 import type { AgencyRole } from "@/server/access-policy";
 import { NotFoundError } from "@/server/errors";
 
-import { getOrderLogo, listLogoOrders, replaceOrderLogo } from "./logo-admin";
+import { getOrderLogo, replaceOrderLogo } from "./logo-admin";
 
 const viewer = (agencyRole: AgencyRole | null) => ({ id: "u1", agencyRole });
 const ALLOWED = ["OWNER", "DESIGNER"] as const;
@@ -46,7 +45,6 @@ beforeEach(() => {
   vi.resetAllMocks();
   db.$transaction.mockImplementation((run) => run(db));
   db.order.findUnique.mockResolvedValue(paidOrder);
-  db.order.findMany.mockResolvedValue([paidOrder]);
   db.order.findUniqueOrThrow.mockResolvedValue({ customerEmail: "a@b.co" });
   db.logoDesign.upsert.mockResolvedValue({ id: "design_1", version: 2 });
 });
@@ -73,9 +71,7 @@ describe("who can work on an order's logo", () => {
     await expect(replaceOrderLogo(viewer(role), input)).rejects.toThrow(
       NotFoundError,
     );
-    await expect(listLogoOrders(viewer(role))).resolves.toEqual([]);
     expect(db.logoDesign.upsert).not.toHaveBeenCalled();
-    expect(db.order.findMany).not.toHaveBeenCalled();
   });
 
   it("not before the order is paid, whatever the role", async () => {
@@ -90,20 +86,16 @@ describe("who can work on an order's logo", () => {
 
   it("never loads contact details, payments or documents", async () => {
     await getOrderLogo(viewer("DESIGNER"), "o1");
-    await listLogoOrders(viewer("DESIGNER"));
-    for (const call of [
-      db.order.findUnique.mock.calls[0][0],
-      db.order.findMany.mock.calls[0][0],
+    const [call] = db.order.findUnique.mock.calls[0];
+    for (const secret of [
+      "customerName",
+      "customerEmail",
+      "customerPhone",
+      "trackingToken",
+      "payments",
+      "documents",
+      "updates",
     ])
-      for (const secret of [
-        "customerName",
-        "customerEmail",
-        "customerPhone",
-        "trackingToken",
-        "payments",
-        "documents",
-        "updates",
-      ])
-        expect(call.select).not.toHaveProperty(secret);
+      expect(call.select).not.toHaveProperty(secret);
   });
 });

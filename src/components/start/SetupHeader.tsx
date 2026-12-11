@@ -8,7 +8,7 @@ const STEPS = [
   { n: 2, label: "Order & pay" },
   { n: 3, label: "Track" },
   { n: 4, label: "Logo", href: "/start/logo" },
-  { n: 5, label: "Business card" },
+  { n: 5, label: "Business card", href: "/start/cards" },
 ];
 
 export function SetupHeader({

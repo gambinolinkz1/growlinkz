@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { SetupHeader } from "@/components/start/SetupHeader";
+import { CardsCard } from "@/components/track/CardsCard";
 import { CheckOnCac } from "@/components/track/CheckOnCac";
 import { DocumentsCard } from "@/components/track/DocumentsCard";
 import { LogoCard } from "@/components/track/LogoCard";
@@ -73,11 +74,12 @@ async function Tracker({ params }: PageProps<"/start/track/[token]">) {
         <aside className="flex min-w-0 flex-[1_1_340px] flex-col gap-4">
           <DocumentsCard order={order} orderNumber={number} />
           <LogoCard order={order} orderNumber={number} />
+          <CardsCard order={order} orderNumber={number} />
           <UpdatesCard updates={order.updates} />
         </aside>
       </div>
 
-      <CheckOnCac />
+      {!order.brandingOnly && <CheckOnCac />}
     </>
   );
 }

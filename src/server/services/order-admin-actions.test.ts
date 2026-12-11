@@ -32,6 +32,7 @@ const orderId = "8b0c6a64-0a51-4f39-9c55-3f9f1f0f1d11";
 const order = (overrides = {}) => ({
   id: orderId,
   status: "LAWYER_REVIEWING",
+  items: [{ key: "CAC_BUSINESS_NAME", label: "CAC", priceKobo: 1 }],
   assignedLawyerId: "law_1",
   nameCheckId: "check_1",
   firstName: "Crestgate Homes",
@@ -89,6 +90,16 @@ describe("changeOrderStatus", () => {
       changeOrderStatus(lawyer, { orderId, status: "REFUNDED" }),
     ).rejects.toMatchObject({ name: "ForbiddenError" });
     await changeOrderStatus(owner, { orderId, status: "REFUNDED" });
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("has no CAC steps for an order of cards alone", async () => {
+    const items = [{ key: "BUSINESS_CARD", label: "Cards", priceKobo: 1 }];
+    db.order.findUnique.mockResolvedValue(order({ status: "PAID", items }));
+    await expect(
+      changeOrderStatus(owner, { orderId, status: "NAME_FILED" }),
+    ).rejects.toThrow("nothing to register");
+    await changeOrderStatus(owner, { orderId, status: "COMPLETED" });
     expect(send).toHaveBeenCalledTimes(1);
   });
 

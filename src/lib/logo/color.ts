@@ -22,7 +22,7 @@ export function contrast(a: string, b: string) {
 }
 
 /** `amount` of `b` mixed into `a`, 0 to 1. */
-function mix(a: string, b: string, amount: number) {
+export function mix(a: string, b: string, amount: number) {
   const to = toRgb(b);
   return `#${toRgb(a)
     .map((c, i) => Math.round(c + (to[i] - c) * amount))

@@ -12,6 +12,7 @@ import {
   NamesCard,
   PaymentCard,
 } from "@/components/admin/orders/OrderInfoCards";
+import { OrderCardsCard } from "@/components/admin/orders/OrderCardsCard";
 import { OrderLogoCard } from "@/components/admin/orders/OrderLogoCard";
 import { ScumlCard } from "@/components/admin/orders/ScumlCard";
 import { StatusForm } from "@/components/admin/orders/StatusForm";
@@ -21,6 +22,7 @@ import { formatLagos } from "@/lib/lagos-time";
 import {
   activeName,
   bothNamesRejected,
+  BRANDING_STATUSES,
   OWNER_ONLY_STATUSES,
   SETTABLE_STATUSES,
 } from "@/lib/order-status";
@@ -30,6 +32,9 @@ import { requireAdminSection } from "@/server/access";
 import { ForbiddenError, NotFoundError } from "@/server/errors";
 import { canEditOrderLogo } from "@/server/services/logo-access-logic";
 import { getOrderLogo } from "@/server/services/logo-admin";
+import { canEditOrderCard } from "@/server/services/card-access-logic";
+import { getOrderCard } from "@/server/services/card-admin";
+import type { OrderViewer } from "@/server/services/order-access-logic";
 import {
   getAdminOrder,
   getOrderFormOptions,
@@ -40,21 +45,34 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
+/** The logo page, unless the order has cards and no logo. */
+async function designerPage(viewer: OrderViewer, orderId: string) {
+  try {
+    await getOrderLogo(viewer, orderId);
+    return "logo";
+  } catch (error) {
+    if (error instanceof NotFoundError) return "cards";
+    throw error;
+  }
+}
+
 async function load(orderId: string) {
   try {
     const viewer = await requireAdminSection("orders");
-    // A DESIGNER works on the logo only: no contacts, payments or documents.
+    // A DESIGNER works on the designs only: no contacts, payments or documents.
     if (viewer.agencyRole === "DESIGNER") {
-      redirect(`/admin/orders/${orderId}/logo`);
+      const design = await designerPage(viewer, orderId);
+      redirect(`/admin/orders/${orderId}/${design}`);
     }
     const [order, options] = await Promise.all([
       getAdminOrder(viewer, orderId),
       getOrderFormOptions(viewer),
     ]);
-    const logo = canEditOrderLogo(viewer, order)
-      ? await getOrderLogo(viewer, orderId)
-      : null;
-    return { viewer, order, options, logo };
+    const [logo, card] = await Promise.all([
+      canEditOrderLogo(viewer, order) ? getOrderLogo(viewer, orderId) : null,
+      canEditOrderCard(viewer, order) ? getOrderCard(viewer, orderId) : null,
+    ]);
+    return { viewer, order, options, logo, card };
   } catch (error) {
     // Unassigned orders look the same as missing ones to a lawyer.
     if (error instanceof ForbiddenError || error instanceof NotFoundError) {
@@ -68,11 +86,13 @@ export default async function OrderDetailPage({
   params,
 }: PageProps<"/admin/orders/[orderId]">) {
   const { orderId } = await params;
-  const { viewer, order, options, logo } = await load(orderId);
+  const { viewer, order, options, logo, card } = await load(orderId);
   const paid = order.status !== "PENDING_PAYMENT";
   const statusOptions = SETTABLE_STATUSES.filter(
     (status) =>
-      viewer.agencyRole === "OWNER" || !OWNER_ONLY_STATUSES.includes(status),
+      (viewer.agencyRole === "OWNER" ||
+        !OWNER_ONLY_STATUSES.includes(status)) &&
+      (!order.brandingOnly || BRANDING_STATUSES.includes(status)),
   );
 
   return (
@@ -112,11 +132,16 @@ export default async function OrderDetailPage({
       <div className="grid gap-[18px] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-[18px]">
           <CustomerCard order={order} />
-          <NamesCard order={order} />
-          <ScumlCard order={order} categories={options.scumlCategories} />
+          {!order.brandingOnly && (
+            <>
+              <NamesCard order={order} />
+              <ScumlCard order={order} categories={options.scumlCategories} />
+            </>
+          )}
           <PaymentCard order={order} />
           {logo && <OrderLogoCard order={logo} />}
-          <DocumentsList order={order} />
+          {card && <OrderCardsCard order={card} />}
+          {!order.brandingOnly && <DocumentsList order={order} />}
         </div>
         <div className="flex min-w-0 flex-col gap-[18px]">
           <Card title="Actions">
@@ -127,7 +152,7 @@ export default async function OrderDetailPage({
                     orderId={order.id}
                     name={activeName(order)}
                     isBackup={order.firstNameDecision === "REJECTED"}
-                    backupName={order.backupName}
+                    backupName={order.backupName ?? "None"}
                   />
                 )}
                 <StatusForm
@@ -135,7 +160,7 @@ export default async function OrderDetailPage({
                   status={order.status}
                   options={statusOptions}
                 />
-                {order.canAssignLawyer ? (
+                {order.brandingOnly ? null : order.canAssignLawyer ? (
                   <AssignLawyerForm
                     orderId={order.id}
                     current={order.assignedLawyer?.id ?? null}

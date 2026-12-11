@@ -41,9 +41,13 @@ export function render(
 
 function orderRows(order: Order): Row[] {
   return [
-    ["First choice", order.firstName],
-    ["Backup name", order.backupName],
-    ["Business type", BUSINESS_TYPES[order.businessType]],
+    ...(order.businessType
+      ? ([
+          ["First choice", order.firstName],
+          ["Backup name", order.backupName ?? "None"],
+          ["Business type", BUSINESS_TYPES[order.businessType]],
+        ] satisfies Row[])
+      : ([["Business", order.firstName]] satisfies Row[])),
     ...orderItemsSchema
       .parse(order.items)
       .map((item): Row => [item.label, formatNaira(item.priceKobo)]),
@@ -60,7 +64,9 @@ export function buildReceipt(order: Order, trackerUrl: string): Content {
     [
       `Track your order: ${trackerUrl}`,
       "Keep this link private: anyone who has it can see your order.",
-      "We’ll contact you about the documents we need.",
+      order.businessType
+        ? "We’ll contact you about the documents we need."
+        : "Your files will be there to download, usually within a few minutes.",
       `Refund policy: ${ORDER_TERMS.refundPolicy}`,
     ],
   );
@@ -74,7 +80,9 @@ export function buildOwnerNotice(order: Order): Content {
     [
       ["Email", order.customerEmail],
       ["Phone", order.customerPhone],
-      ["What they do", order.description],
+      ...(order.description
+        ? ([["What they do", order.description]] satisfies Row[])
+        : []),
       ...orderRows(order),
     ],
     [],

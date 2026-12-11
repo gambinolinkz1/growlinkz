@@ -40,7 +40,8 @@ export function PaymentConfirmation({
   initialState,
   orderId,
   trackerHref,
-  isAddOn,
+  addOn,
+  brandingOnly,
   number,
   totalKobo,
   retryHref,
@@ -49,8 +50,10 @@ export function PaymentConfirmation({
   initialState: PaymentState;
   orderId: string;
   trackerHref: string;
-  /** A logo added to an earlier order, not a new order. */
-  isAddOn: boolean;
+  /** Added to an earlier order, not a new order. */
+  addOn: "logo" | "cards" | null;
+  /** Just cards (and maybe a logo): no names or documents. */
+  brandingOnly: boolean;
   number: string;
   totalKobo: number;
   retryHref: string;
@@ -68,11 +71,11 @@ export function PaymentConfirmation({
     ).then((next) => {
       if (!next) return;
       // The order already has its tracker, so that's where the news is.
-      if (next === "paid" && isAddOn) router.replace(trackerHref);
+      if (next === "paid" && addOn) router.replace(trackerHref);
       else setState(next === "confirming" ? "slow" : next);
     });
     return () => controller.abort();
-  }, [initialState, isAddOn, reference, router, trackerHref]);
+  }, [initialState, addOn, reference, router, trackerHref]);
 
   const whatsapp = (
     <a
@@ -101,6 +104,7 @@ export function PaymentConfirmation({
           trackerHref={trackerHref}
           number={number}
           totalKobo={totalKobo}
+          brandingOnly={brandingOnly}
           whatsapp={whatsapp}
         />
       )}
@@ -124,8 +128,13 @@ export function PaymentConfirmation({
         >
           <h1 className={confirmationTitle}>Your payment didn’t go through</h1>
           <p className="text-ink-3">
-            {isAddOn ? "Your logo is" : "Your names are"} saved, so you can try
-            again. If money left your account, message us before paying again.
+            {addOn === "logo"
+              ? "Your logo is"
+              : addOn || brandingOnly
+                ? "Your card is"
+                : "Your names are"}{" "}
+            saved, so you can try again. If money left your account, message us
+            before paying again.
           </p>
           <Link
             href={retryHref}

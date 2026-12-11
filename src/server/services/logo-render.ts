@@ -72,6 +72,9 @@ export function pathData(commands: opentype.PathCommand[]) {
 }
 
 async function itemMarkup(item: DrawingItem) {
+  if (item.kind === "path") {
+    return `<path transform="translate(${n(item.x)} ${n(item.y)}) scale(${item.scale})" d="${item.d}" fill="${item.color}"/>`;
+  }
   if (item.kind === "shape") {
     return `<path transform="translate(${n(item.x)} ${n(item.y)}) scale(${n(item.size / 100)})" d="${SHAPE_PATHS[item.shape]}" fill="${item.color}"/>`;
   }
@@ -88,8 +91,15 @@ async function itemMarkup(item: DrawingItem) {
       .join("");
     return `<g transform="translate(${n(item.x)} ${n(item.y)}) scale(${item.size / 24})" fill="none" stroke="${item.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${nodes}</g>`;
   }
+  return `<path d="${await textOutline(item)}" fill="${item.color}"/>`;
+}
+
+/** Text as letter shapes, where it sits in the drawing. */
+export async function textOutline(
+  item: Extract<DrawingItem, { kind: "text" }>,
+) {
   const files = await loadFont(item.font);
-  const d = placeText(item.font, item.text, item.letterSpacing)
+  return placeText(item.font, item.text, item.letterSpacing)
     .placed.map(({ char, x }) => {
       const file = files.find((font) => font.charToGlyphIndex(char) > 0);
       if (!file) throw new Error(`${item.font} has no glyph for "${char}"`);
@@ -100,12 +110,12 @@ async function itemMarkup(item: DrawingItem) {
       );
     })
     .join("");
-  return `<path d="${d}" fill="${item.color}"/>`;
 }
 
 /**
  * A finished SVG: text becomes outlines, so it looks right on any computer.
- * Clean files, so only logo-files.ts may call this, after its paid check.
+ * Clean files, so only logo-files.ts and card-files.ts may have them made,
+ * after their paid checks.
  */
 export async function drawingToSvg(
   drawing: Drawing & { background?: string },
@@ -130,12 +140,16 @@ async function toPng(svg: string, drawing: Drawing, longest: number) {
   const [width, height] = [drawing.width, drawing.height].map((side) =>
     Math.max(1, Math.round(side * scale)),
   );
-  // Sized in the SVG itself, so it is drawn at full size, not scaled up.
+  return svgToPng(svg, width, height).toBuffer();
+}
+
+/** Sized in the SVG itself, so it is drawn at full size, not scaled up. */
+export function svgToPng(svg: string, width: number, height: number) {
   const sized = svg.replace(
     / width="[^"]+" height="[^"]+"/,
     ` width="${width}" height="${height}"`,
   );
-  return sharp(Buffer.from(sized)).png().toBuffer();
+  return sharp(Buffer.from(sized)).png();
 }
 
 /** An .ico holding PNGs, which every current browser reads. */

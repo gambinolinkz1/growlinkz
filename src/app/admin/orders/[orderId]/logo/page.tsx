@@ -4,9 +4,10 @@ import { notFound } from "next/navigation";
 
 import { Card } from "@/components/admin/orders/Card";
 import { AdminLogoEditor } from "@/components/logo/AdminLogoEditor";
-import { LogoFileList } from "@/components/logo/LogoFileList";
+import { FileList } from "@/components/logo/FileList";
 import { LogoFonts } from "@/components/logo/LogoFonts";
 import { formatLagos } from "@/lib/lagos-time";
+import { LOGO_FILES } from "@/lib/logo/files";
 import { formatOrderNumber } from "@/lib/service-catalog";
 import { requireAdminSection } from "@/server/access";
 import { ForbiddenError, NotFoundError } from "@/server/errors";
@@ -45,7 +46,7 @@ export default async function OrderLogoAdminPage({
         href={owner ? `/admin/orders/${order.id}` : "/admin/orders"}
         className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-green hover:text-green-dark"
       >
-        ← {owner ? `Order ${formatOrderNumber(order.number)}` : "Logo orders"}
+        ← {owner ? `Order ${formatOrderNumber(order.number)}` : "Design orders"}
       </Link>
       <div>
         <p className="text-[13px] font-bold text-green uppercase">
@@ -62,7 +63,10 @@ export default async function OrderLogoAdminPage({
             Made {formatLagos(design.updatedAt)}. The customer downloads these
             from their tracker.
           </p>
-          <LogoFileList basePath={`/admin/orders/${order.id}/logo`} />
+          <FileList
+            files={LOGO_FILES}
+            basePath={`/admin/orders/${order.id}/logo`}
+          />
         </Card>
       ) : (
         <p

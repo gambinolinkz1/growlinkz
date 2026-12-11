@@ -12,6 +12,7 @@ export const RATE_LIMITS = {
   "start.document-upload": { max: 30, windowMs: HOUR },
   "start.logo-brief": { max: 5, windowMs: HOUR },
   "start.logo-save": { max: 60, windowMs: HOUR },
+  "start.card-save": { max: 60, windowMs: HOUR },
 } as const;
 export type RateLimitBucket = keyof typeof RATE_LIMITS;
 

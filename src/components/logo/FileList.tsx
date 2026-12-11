@@ -1,10 +1,14 @@
-import { LOGO_FILES } from "@/lib/logo/files";
-
 /** Download rows. `basePath` is the route that signs each link. */
-export function LogoFileList({ basePath }: { basePath: string }) {
+export function FileList({
+  files,
+  basePath,
+}: {
+  files: readonly { kind: string; label: string; hint: string }[];
+  basePath: string;
+}) {
   return (
     <ul>
-      {LOGO_FILES.map((file) => (
+      {files.map((file) => (
         <li
           key={file.kind}
           className="flex items-center justify-between gap-2.5 border-t border-track py-1.5"

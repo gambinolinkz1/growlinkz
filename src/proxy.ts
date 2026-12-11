@@ -4,8 +4,8 @@ import { NextResponse } from "next/server";
 
 import { trackingTokenExists } from "@/server/services/tracking-tokens";
 
-/** The tracker and the order's logo builder. */
-const TRACKER = /^\/start\/track\/([^/]+)(?:\/logo)?\/?$/;
+/** The tracker and the order's logo and card builders. */
+const TRACKER = /^\/start\/track\/([^/]+)(?:\/(?:logo|cards))?\/?$/;
 
 /**
  * With Cache Components the page's notFound() runs after the shell has been

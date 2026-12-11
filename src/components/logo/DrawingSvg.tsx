@@ -9,6 +9,15 @@ import { cssFontFamily, getFont } from "@/lib/logo/fonts";
 import { getIcon } from "@/lib/logo/icons";
 
 function Item({ item }: { item: DrawingItem }) {
+  if (item.kind === "path") {
+    return (
+      <path
+        transform={`translate(${item.x} ${item.y}) scale(${item.scale})`}
+        d={item.d}
+        fill={item.color}
+      />
+    );
+  }
   if (item.kind === "shape") {
     return (
       <path
@@ -90,7 +99,7 @@ function Watermark({ drawing, dark }: { drawing: Drawing; dark: boolean }) {
 }
 
 /**
- * Draws a logo in the page. Text is live text in the web font, never the
+ * Draws a logo or one side of a card in the page. Text is live text in the web font, never the
  * outlines we sell, and it carries a watermark unless a caller that knows the
  * logo is paid for (or is our own team) turns it off.
  */

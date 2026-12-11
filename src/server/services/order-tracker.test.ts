@@ -4,6 +4,7 @@ const { db, send } = vi.hoisted(() => ({
   db: {
     order: { findUnique: vi.fn() },
     servicePrice: { findMany: vi.fn() },
+    businessCardDesign: { findFirst: vi.fn() },
     rateLimitEvent: { count: vi.fn(), create: vi.fn() },
   },
   send: vi.fn(),
@@ -11,6 +12,8 @@ const { db, send } = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", () => ({ db }));
 vi.mock("@/inngest/client", () => ({ inngest: { send } }));
+
+import { testCard } from "@/lib/cards/test-config";
 
 import {
   getTrackedOrder,
@@ -25,6 +28,7 @@ beforeEach(() => {
   vi.stubEnv("IP_HASH_SECRET", "test-secret");
   vi.stubEnv("PAYSTACK_SECRET_KEY", "");
   db.rateLimitEvent.count.mockResolvedValue(0);
+  db.businessCardDesign.findFirst.mockResolvedValue(null);
   return () => vi.unstubAllEnvs();
 });
 
@@ -164,6 +168,64 @@ describe("the logo on the tracker", () => {
       ).toBeNull();
     },
   );
+});
+
+describe("an order for cards alone", () => {
+  const CARD = { key: "BUSINESS_CARD", label: "Card files", priceKobo: 1 };
+  const track = (card: object | null, order = {}) => {
+    db.order.findUnique.mockResolvedValue({
+      trackingToken: token,
+      number: 13,
+      status: "PAID",
+      firstName: "Crestgate",
+      backupName: null,
+      firstNameDecision: null,
+      backupNameDecision: null,
+      businessType: null,
+      items: [CARD],
+      assignedLawyer: null,
+      payments: [{ paidAt: new Date("2026-12-11T09:00:00Z") }],
+      updates: [],
+      documents: [],
+      logoDesign: null,
+      ...order,
+    });
+    db.businessCardDesign.findFirst.mockResolvedValue(card);
+    return getTrackedOrder(token);
+  };
+
+  it("has no CAC steps or documents, and ends when the files are ready", async () => {
+    const making = await track({ config: testCard(), status: "PAID" });
+    expect(making).toMatchObject({
+      brandingOnly: true,
+      documents: [],
+      logo: null,
+      cards: {
+        state: "making",
+        preview: { code: { modules: expect.any(Number) } },
+      },
+    });
+    expect(making?.timeline?.map(({ title, state }) => [title, state])).toEqual(
+      [
+        ["Paid", "done"],
+        ["Making your files", "current"],
+      ],
+    );
+    const ready = await track({ config: testCard(), status: "DELIVERED" });
+    expect(ready?.cards?.state).toBe("ready");
+    expect(ready?.timeline?.at(-1)).toMatchObject({
+      title: "Files ready",
+      state: "done",
+    });
+  });
+
+  it("shows no card once refunded", async () => {
+    const order = await track(
+      { config: testCard(), status: "DELIVERED" },
+      { status: "REFUNDED" },
+    );
+    expect(order).toMatchObject({ cards: null, timeline: null });
+  });
 });
 
 describe("requestTrackerLink", () => {

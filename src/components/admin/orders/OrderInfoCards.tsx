@@ -34,8 +34,12 @@ export function CustomerCard({ order }: { order: AdminOrder }) {
               {order.customerPhone}
             </a>,
           ],
-          ["Business type", BUSINESS_TYPES[order.businessType]],
-          ["What they do", order.description],
+          ...(order.businessType
+            ? ([
+                ["Business type", BUSINESS_TYPES[order.businessType]],
+                ["What they do", order.description],
+              ] satisfies [string, string][])
+            : []),
         ]}
       />
     </Card>
@@ -53,7 +57,12 @@ export function NamesCard({ order }: { order: AdminOrder }) {
       <Facts
         rows={[
           ["First choice", label(order.firstName, order.firstNameDecision)],
-          ["Backup", label(order.backupName, order.backupNameDecision)],
+          [
+            "Backup",
+            order.backupName
+              ? label(order.backupName, order.backupNameDecision)
+              : "None",
+          ],
         ]}
       />
     </Card>

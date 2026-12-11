@@ -2,7 +2,12 @@ import "server-only";
 
 import type { NameDecision, OrderStatus } from "@/generated/prisma/client";
 import { inngest } from "@/inngest/client";
-import { bothNamesRejected, type SettableStatus } from "@/lib/order-status";
+import {
+  bothNamesRejected,
+  BRANDING_STATUSES,
+  type SettableStatus,
+} from "@/lib/order-status";
+import { isBrandingOnly } from "@/lib/service-catalog";
 import { db } from "@/server/db";
 import {
   ForbiddenError,
@@ -15,6 +20,7 @@ import {
   canSetStatus,
   type OrderViewer,
 } from "@/server/services/order-access-logic";
+import { orderItemsSchema } from "@/server/services/order-items";
 
 export const ORDER_STATUS_CHANGED_EVENT = "order/status-changed";
 
@@ -27,6 +33,7 @@ export async function loadOrder(viewer: OrderViewer, orderId: string) {
     select: {
       id: true,
       status: true,
+      items: true,
       assignedLawyerId: true,
       nameCheckId: true,
       firstName: true,
@@ -59,6 +66,12 @@ export async function changeOrderStatus(
   if (!canSetStatus(viewer, input.status)) {
     throw new ForbiddenError("Only the owner can refund or cancel an order.");
   }
+  if (
+    isBrandingOnly(orderItemsSchema.parse(order.items)) &&
+    !BRANDING_STATUSES.includes(input.status)
+  ) {
+    throw new ValidationError("This order has nothing to register with CAC.");
+  }
   if (order.status === input.status) {
     throw new ValidationError("The order is already at that step.");
   }
@@ -84,7 +97,7 @@ export async function changeOrderStatus(
 }
 
 function decisionMessage(
-  order: { firstName: string; backupName: string },
+  order: { firstName: string; backupName: string | null },
   which: "first" | "backup",
   decision: NameDecision,
 ) {

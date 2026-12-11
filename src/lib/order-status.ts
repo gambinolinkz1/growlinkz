@@ -34,6 +34,14 @@ export const SETTABLE_STATUSES = [
 ] as const satisfies readonly OrderStatus[];
 export type SettableStatus = (typeof SETTABLE_STATUSES)[number];
 
+/** An order for just a logo or cards has none of the CAC steps. */
+export const BRANDING_STATUSES: readonly OrderStatus[] = [
+  "PAID",
+  "COMPLETED",
+  "REFUNDED",
+  "CANCELLED",
+];
+
 /** They are about money, so only the OWNER sets them. */
 export const OWNER_ONLY_STATUSES: readonly OrderStatus[] = [
   "REFUNDED",
@@ -54,16 +62,18 @@ export function isPaidOrder(status: OrderStatus) {
 
 export type OrderNames = {
   firstName: string;
-  backupName: string;
+  /** Null on branding-only orders. */
+  backupName: string | null;
   firstNameDecision: NameDecision | null;
   backupNameDecision: NameDecision | null;
 };
 
 /** The name being filed: the backup once CAC rejects the first choice. */
 export function activeName(order: OrderNames) {
-  return order.firstNameDecision === "REJECTED"
-    ? order.backupName
-    : order.firstName;
+  return (
+    (order.firstNameDecision === "REJECTED" && order.backupName) ||
+    order.firstName
+  );
 }
 
 /** True when CAC has turned down both names: the customer must pick again. */
@@ -200,4 +210,33 @@ export function buildTimeline(
       at,
     };
   });
+}
+
+/** The tracker's steps when there is nothing to register, or null. */
+export function buildBrandingTimeline(
+  order: { status: OrderStatus; paidAt: Date | null },
+  files: "choose" | "making" | "ready",
+): TimelineStep[] | null {
+  if (!isPaidOrder(order.status)) return null;
+  const finished = files === "ready" || order.status === "COMPLETED";
+  return [
+    {
+      key: "paid",
+      title: "Paid",
+      detail: "Payment confirmed. Receipt sent to your email.",
+      state: "done",
+      at: order.paidAt,
+    },
+    {
+      key: "files",
+      title: finished ? "Files ready" : "Making your files",
+      detail: finished
+        ? "Download them on this page, any time."
+        : files === "choose"
+          ? "Finish your design on this page and we’ll make the files."
+          : "They’ll show on this page, usually within a few minutes.",
+      state: finished ? "done" : "current",
+      at: null,
+    },
+  ];
 }

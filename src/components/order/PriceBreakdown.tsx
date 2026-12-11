@@ -5,10 +5,12 @@ export function PriceBreakdown({
   priced,
   paying,
   message,
+  note = "CAC’s own fees are included.",
 }: {
   priced: PricedOrder;
   paying: boolean;
   message: string | null;
+  note?: string;
 }) {
   return (
     <section
@@ -41,7 +43,7 @@ export function PriceBreakdown({
           </div>
         </dl>
       )}
-      <p className="text-xs">CAC’s own fees are included.</p>
+      <p className="text-xs">{note}</p>
       <button
         type="submit"
         disabled={paying || !priced.ok}

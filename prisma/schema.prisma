@@ -304,45 +304,48 @@ enum NameDecision {
 /// A business setup order. No account: the customer is known by email.
 model Order {
   /// Random, because it is the only key to the public order page.
-  id                 String          @id @default(uuid(4))
+  id                 String              @id @default(uuid(4))
   /// Shown as GL-0001 (formatOrderNumber).
-  number             Int             @unique @default(autoincrement())
+  number             Int                 @unique @default(autoincrement())
   customerName       String
   customerEmail      String
   /// E.164.
   customerPhone      String
+  /// On a branding-only order, the business name on the card.
   firstName          String
-  backupName         String
-  businessType       BusinessType
+  /// Null on branding-only orders (logo or cards, nothing to register).
+  backupName         String?
+  businessType       BusinessType?
   description        String
   scumlCategoryId    String?
-  scumlCategory      ScumlCategory?  @relation(fields: [scumlCategoryId], references: [id], onDelete: SetNull)
+  scumlCategory      ScumlCategory?      @relation(fields: [scumlCategoryId], references: [id], onDelete: SetNull)
   /// [{ key, label, priceKobo }] as sold; later price edits don't change it.
   items              Json
   totalKobo          Int
-  status             OrderStatus     @default(PENDING_PAYMENT)
+  status             OrderStatus         @default(PENDING_PAYMENT)
   nameCheckId        String?
-  nameCheck          NameCheck?      @relation(fields: [nameCheckId], references: [id], onDelete: SetNull)
+  nameCheck          NameCheck?          @relation(fields: [nameCheckId], references: [id], onDelete: SetNull)
   termsVersion       String
   termsAcceptedAt    DateTime
   receiptSentAt      DateTime?
   ownerNotifiedAt    DateTime?
   /// The only key to the public tracker (/start/track/<token>): 256 random
   /// bits from Postgres, so rows inserted anywhere get one.
-  trackingToken      String          @unique @default(dbgenerated("replace(((gen_random_uuid())::text || (gen_random_uuid())::text), '-'::text, ''::text)"))
+  trackingToken      String              @unique @default(dbgenerated("replace(((gen_random_uuid())::text || (gen_random_uuid())::text), '-'::text, ''::text)"))
   /// CAC's answer on each name. A rejected first choice switches the order
   /// to the backup name (activeName in lib/order-status).
   firstNameDecision  NameDecision?
   backupNameDecision NameDecision?
   /// The LAWYER handling it; only they (and the OWNER) see the order.
   assignedLawyerId   String?
-  assignedLawyer     User?           @relation(fields: [assignedLawyerId], references: [id], onDelete: SetNull)
+  assignedLawyer     User?               @relation(fields: [assignedLawyerId], references: [id], onDelete: SetNull)
   payments           Payment[]
   documents          OrderDocument[]
   updates            OrderUpdate[]
   logoDesign         LogoDesign?
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
+  cardDesign         BusinessCardDesign?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
 
   @@index([customerEmail])
   @@index([status, createdAt])
@@ -458,6 +461,25 @@ model LogoDesign {
   /// From the order. Drafts never ask for it.
   customerEmail String?
   /// logoConfigSchema in lib/logo/config: the preview and files are drawn from it.
+  config        Json
+  status        LogoDesignStatus @default(DRAFT)
+  /// Goes up with each change after payment; part of the R2 file keys.
+  version       Int              @default(1)
+  /// { version, files: [{ kind, key, sizeBytes }] } once DELIVERED.
+  files         Json?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([status, createdAt])
+}
+
+/// Like LogoDesign: a card someone designed, then the one on their order.
+model BusinessCardDesign {
+  id            String           @id @default(uuid(4))
+  orderId       String?          @unique
+  order         Order?           @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  customerEmail String?
+  /// cardConfigSchema in lib/cards/config: the preview and files are drawn from it.
   config        Json
   status        LogoDesignStatus @default(DRAFT)
   /// Goes up with each change after payment; part of the R2 file keys.

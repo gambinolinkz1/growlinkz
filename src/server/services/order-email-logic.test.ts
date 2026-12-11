@@ -5,6 +5,7 @@ import type { Order } from "@/generated/prisma/client";
 
 import {
   buildAddOnEmail,
+  buildOwnerNotice,
   buildReceipt,
   sendOrderEmail,
   type OrderEmailDeps,
@@ -49,6 +50,23 @@ it("builds a receipt with the number, total, link and refund policy", () => {
   expect(email.text).toContain("https://growlinkz.test/o/1");
   expect(email.text).toContain(ORDER_TERMS.refundPolicy);
   expect(email.html).toContain("Ada &lt;b&gt;Obi&lt;/b&gt;");
+});
+
+it("says nothing about names or documents for an order of cards alone", () => {
+  const cards = {
+    ...order,
+    firstName: "Crestgate",
+    backupName: null,
+    businessType: null,
+    description: "",
+  } as Order;
+  const receipt = buildReceipt(cards, "https://growlinkz.test/o/1").text;
+  expect(receipt).toContain("Business: Crestgate");
+  expect(receipt).toContain("Your files will be there");
+  for (const text of [receipt, buildOwnerNotice(cards).text])
+    expect(text).not.toMatch(
+      /backup name:|documents we need|null|What they do/i,
+    );
 });
 
 describe("sendOrderEmail", () => {

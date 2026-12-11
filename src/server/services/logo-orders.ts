@@ -1,8 +1,5 @@
 import "server-only";
 
-import { randomUUID } from "node:crypto";
-
-import { ORDER_TERMS } from "@/config/order-terms";
 import { inngest } from "@/inngest/client";
 import {
   brandName,
@@ -11,15 +8,14 @@ import {
 } from "@/lib/logo/config";
 import { matchIndustry } from "@/lib/logo/brief";
 import { activeName, isPaidOrder } from "@/lib/order-status";
-import { formatOrderNumber } from "@/lib/service-catalog";
 import { isTrackingToken } from "@/lib/tracker-link";
 import { db } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { paystackMode } from "@/server/integrations/paystack/config";
 import { hashClientIp } from "@/server/services/ip-hash";
 import { hasPaidLogo } from "@/server/services/logo-access-logic";
-import { orderItemsSchema, type AddOn } from "@/server/services/order-items";
-import { openCheckout } from "@/server/services/orders";
+import { startAddOnPayment } from "@/server/services/add-on-payments";
+import { orderItemsSchema } from "@/server/services/order-items";
 import { consumeRateLimit } from "@/server/services/rate-limit-logic";
 import { listOffers } from "@/server/services/service-prices";
 
@@ -150,27 +146,12 @@ export async function addLogoToOrder(
     return { status: "added" };
   }
 
-  const reference = `gl-${randomUUID()}`;
-  const addOn: AddOn = {
-    items: [{ key: offer.key, label: offer.label, priceKobo: offer.priceKobo }],
-    termsVersion: ORDER_TERMS.version,
-    termsAcceptedAt: new Date().toISOString(),
-  };
-  await db.payment.create({
-    data: {
-      orderId: order.id,
-      reference,
-      amountKobo: offer.priceKobo,
-      addOn,
-    },
-  });
-  const url = await openCheckout({
-    email: order.customerEmail,
-    amountKobo: offer.priceKobo,
-    reference,
-    orderNumber: formatOrderNumber(order.number),
-    origin: context.origin,
-  });
+  const { key, label, priceKobo } = offer;
+  const url = await startAddOnPayment(
+    order,
+    [{ key, label, priceKobo }],
+    context.origin,
+  );
   return { status: "pay", url };
 }
 

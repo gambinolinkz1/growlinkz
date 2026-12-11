@@ -1,5 +1,5 @@
 import metrics from "./data/font-metrics.json";
-import { LOGO_FONTS, type FontId, type FontSubset } from "./font-list";
+import { ALL_FONTS, type FontId, type FontSubset } from "./font-list";
 
 type Metrics = {
   /** All in thousandths of the font size. */
@@ -24,7 +24,7 @@ function advancesOf(font: FontId) {
 }
 
 export function getFont(id: FontId) {
-  return LOGO_FONTS.find((font) => font.id === id) ?? LOGO_FONTS[0];
+  return ALL_FONTS.find((font) => font.id === id) ?? ALL_FONTS[0];
 }
 
 /** Height of capitals and depth of "g", in ems. */
@@ -78,7 +78,7 @@ const UNICODE_RANGE: Record<FontSubset, string> = {
 
 /** @font-face rules for every logo font. Files load only once used. */
 export function logoFontCss() {
-  return LOGO_FONTS.flatMap((font) =>
+  return ALL_FONTS.flatMap((font) =>
     font.subsets.map(
       (subset) =>
         `@font-face{font-family:"${cssFontFamily(font.id)}";font-weight:${font.weight};font-display:swap;src:url(/logo-fonts/${font.id}-${subset}.woff) format("woff");unicode-range:${UNICODE_RANGE[subset]}}`,

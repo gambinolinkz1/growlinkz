@@ -45,15 +45,21 @@ async function Result({ searchParams }: PageProps<"/start/order/success">) {
   }
 
   const tracker = trackerPath(order.trackingToken);
-  // Work has started (or it was refunded), or they added a logo to an order
-  // they already had: the order page has the news.
-  if (order.state === "paid" && (order.status !== "PAID" || order.isAddOn)) {
+  // Work has started (or it was refunded), or they added a logo or cards to
+  // an order they already had: the order page has the news.
+  if (order.state === "paid" && (order.status !== "PAID" || order.addOn)) {
     redirect(tracker);
   }
-  const orderPage = `/start/order?${logoQuery({
-    check: order.nameCheckId,
-    logo: order.logoDesign?.id,
-  })}`;
+  const retryHref = order.addOn
+    ? `${tracker}/${order.addOn}`
+    : order.brandingOnly
+      ? `/start/cards${order.cardId ? `/order?card=${order.cardId}` : ""}`
+      : order.nameCheckId
+        ? `/start/order?${logoQuery({
+            check: order.nameCheckId,
+            logo: order.logoDesign?.id,
+          })}`
+        : "/start";
 
   return (
     <PaymentConfirmation
@@ -61,16 +67,11 @@ async function Result({ searchParams }: PageProps<"/start/order/success">) {
       initialState={order.state}
       orderId={order.id}
       trackerHref={tracker}
-      isAddOn={order.isAddOn}
+      addOn={order.addOn}
+      brandingOnly={order.brandingOnly}
       number={formatOrderNumber(order.number)}
       totalKobo={order.amountKobo}
-      retryHref={
-        order.isAddOn
-          ? `${tracker}/logo`
-          : order.nameCheckId
-            ? orderPage
-            : "/start"
-      }
+      retryHref={retryHref}
     />
   );
 }

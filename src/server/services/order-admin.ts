@@ -2,6 +2,7 @@ import "server-only";
 
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
 import { requiredDocuments } from "@/lib/order-documents";
+import { isBrandingOnly } from "@/lib/service-catalog";
 import { db } from "@/server/db";
 import { NotFoundError } from "@/server/errors";
 import {
@@ -125,6 +126,7 @@ export async function getAdminOrder(viewer: OrderViewer, orderId: string) {
   return {
     ...order,
     items,
+    brandingOnly: isBrandingOnly(items),
     requiredDocuments: requiredDocuments(
       order.businessType,
       items.map((item) => item.key),

@@ -72,8 +72,21 @@ export const logoConfigSchema = z
   });
 export type LogoConfig = z.output<typeof logoConfigSchema>;
 
+/**
+ * Letters like ọ̀ are a letter plus a separate tone mark. None of our fonts
+ * can place those marks yet, so say what to type, not "try another font".
+ */
+export function toneMarkProblem(text: string) {
+  const marked = text.normalize("NFC").match(/\p{L}\p{M}+/u)?.[0];
+  return marked
+    ? `We can’t print “${marked}” yet. Use “${[...marked][0]}” instead.`
+    : null;
+}
+
 /** Why this font can't set this text, or null. Both cases are checked. */
 export function fontProblem(font: FontId, text: string) {
+  const marked = toneMarkProblem(text);
+  if (marked) return marked;
   const missing = missingChars(font, text + text.toUpperCase());
   return missing.length === 0
     ? null

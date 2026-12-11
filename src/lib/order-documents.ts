@@ -17,12 +17,14 @@ export const DOCUMENT_KINDS = Object.keys(
 /**
  * What the lawyer needs for an order. Placeholder until the lawyer confirms:
  * every registration needs ID, photo and signature; a company or a SCUML
- * filing also needs proof of address.
+ * filing also needs proof of address. Orders for just a logo or cards
+ * (no business type) need nothing.
  */
 export function requiredDocuments(
-  businessType: BusinessType,
+  businessType: BusinessType | null,
   serviceKeys: readonly string[],
 ): OrderDocumentKind[] {
+  if (!businessType) return [];
   const needsAddress =
     businessType !== "BUSINESS_NAME" || serviceKeys.includes("SCUML");
   return needsAddress

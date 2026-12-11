@@ -1,7 +1,6 @@
 import "server-only";
 
 import * as Sentry from "@sentry/nextjs";
-import { z } from "zod";
 
 import { logoConfigSchema } from "@/lib/logo/config";
 import { getLogoFile, LOGO_FILES } from "@/lib/logo/files";
@@ -18,17 +17,12 @@ import {
 } from "@/server/services/logo-access-logic";
 import { renderLogoFiles } from "@/server/services/logo-render";
 import type { OrderViewer } from "@/server/services/order-access-logic";
-import { orderItemsSchema } from "@/server/services/order-items";
+import {
+  orderItemsSchema,
+  storedFilesSchema,
+} from "@/server/services/order-items";
 
 const DOWNLOAD_URL_SECONDS = 5 * 60;
-
-/** LogoDesign.files */
-const storedFilesSchema = z.object({
-  version: z.number().int(),
-  files: z.array(
-    z.object({ kind: z.string(), key: z.string(), sizeBytes: z.number() }),
-  ),
-});
 
 /**
  * Makes the clean files of a paid logo and stores them in the private

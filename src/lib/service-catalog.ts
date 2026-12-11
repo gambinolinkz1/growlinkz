@@ -93,6 +93,33 @@ export function includesLogo(items: readonly { key: string }[]) {
   return items.some(({ key }) => key === "LOGO" || key === "STARTER");
 }
 
+/** True when the order's items include a business card. */
+export function includesCard(items: readonly { key: string }[]) {
+  return items.some(({ key }) => key === "BUSINESS_CARD" || key === "STARTER");
+}
+
+/** Only a logo or cards: no names, documents, lawyer or CAC steps. */
+export function isBrandingOnly(items: readonly { key: string }[]) {
+  return (
+    items.length > 0 &&
+    items.every(({ key }) => key === "LOGO" || key === "BUSINESS_CARD")
+  );
+}
+
+/**
+ * What a card needs paying for. Its print file holds the clean logo, so a
+ * card with a logo also needs that logo paid for; a name-only card doesn't.
+ */
+export function servicesForCard(
+  mode: "logo" | "name",
+  paid: readonly { key: string }[] = [],
+): ServiceKey[] {
+  return [
+    ...(mode === "logo" && !includesLogo(paid) ? (["LOGO"] as const) : []),
+    ...(includesCard(paid) ? [] : (["BUSINESS_CARD"] as const)),
+  ];
+}
+
 export type PricedOrder =
   | { ok: true; items: OrderItem[]; totalKobo: number }
   | { ok: false; problem: string };
@@ -127,6 +154,25 @@ export function priceOrder(
     items,
     totalKobo: items.reduce((sum, item) => sum + item.priceKobo, 0),
   };
+}
+
+/** The price of branding bought without a registration. */
+export function priceBranding(
+  keys: readonly ServiceKey[],
+  offers: readonly ServiceOffer[],
+): PricedOrder {
+  const items = keys.flatMap((key) =>
+    offers
+      .filter((offer) => offer.key === key)
+      .map(({ label, priceKobo }) => ({ key, label, priceKobo })),
+  );
+  return items.length === keys.length && keys.length > 0
+    ? {
+        ok: true,
+        items,
+        totalKobo: items.reduce((sum, item) => sum + item.priceKobo, 0),
+      }
+    : { ok: false, problem: "We can’t take payment for this here yet." };
 }
 
 /** 1 → "GL-0001". */

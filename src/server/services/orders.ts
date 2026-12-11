@@ -10,7 +10,9 @@ import { inngest } from "@/inngest/client";
 import { paymentState } from "@/lib/payment-state";
 import {
   formatOrderNumber,
+  includesCard,
   includesLogo,
+  isBrandingOnly,
   priceOrder,
 } from "@/lib/service-catalog";
 import type { OrderInput } from "@/lib/validation/order";
@@ -25,7 +27,9 @@ import {
   handlePaystackWebhook,
   recordCharge,
 } from "@/server/services/paystack-webhook-logic";
+import { findOrderCard } from "@/server/services/card-store";
 import { getLogoDraft } from "@/server/services/logo-drafts";
+import { addOnSchema, orderItemsSchema } from "@/server/services/order-items";
 import { consumeRateLimit } from "@/server/services/rate-limit-logic";
 import { listOffers } from "@/server/services/service-prices";
 
@@ -188,6 +192,7 @@ async function findPayment(reference: string) {
           status: true,
           nameCheckId: true,
           trackingToken: true,
+          items: true,
           logoDesign: { select: { id: true } },
         },
       },
@@ -206,10 +211,20 @@ export async function getOrderConfirmation(reference: string) {
   const payment = await findPayment(reference);
   if (!payment) return null;
   const state = paymentState(payment.status, payment.order.status);
+  const items = orderItemsSchema.parse(payment.order.items);
+  const addOn = payment.addOn ? addOnSchema.parse(payment.addOn).items : null;
+  const brandingOnly = isBrandingOnly(items);
   return {
     ...payment.order,
     amountKobo: payment.amountKobo,
-    isAddOn: payment.addOn !== null,
+    /** What was added to an order they already had, if anything. */
+    addOn:
+      addOn && (includesCard(addOn) ? ("cards" as const) : ("logo" as const)),
+    brandingOnly,
+    /** To open the same card again after a payment that didn't go through. */
+    cardId: brandingOnly
+      ? ((await findOrderCard(payment.order.id))?.id ?? null)
+      : null,
     // Paystack sends no webhook for a cancelled checkout, so ask once.
     state:
       state === "confirming" && (await isPaymentUnsuccessful(reference))

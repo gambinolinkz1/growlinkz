@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-import { LogoFileList } from "@/components/logo/LogoFileList";
+import { FileList } from "@/components/logo/FileList";
 import { LogoFonts } from "@/components/logo/LogoFonts";
 import { LogoPreview } from "@/components/logo/LogoPreview";
+import { LOGO_FILES } from "@/lib/logo/files";
 import type { OrderLogo } from "@/server/services/logo-admin";
 
 import { Card } from "./Card";
@@ -43,7 +44,9 @@ export function OrderLogoCard({ order }: { order: OrderLogo }) {
           />
         </>
       )}
-      {design?.status === "DELIVERED" && <LogoFileList basePath={base} />}
+      {design?.status === "DELIVERED" && (
+        <FileList files={LOGO_FILES} basePath={base} />
+      )}
     </Card>
   );
 }
