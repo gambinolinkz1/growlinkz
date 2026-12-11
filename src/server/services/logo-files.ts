@@ -18,6 +18,7 @@ import {
 } from "@/server/services/logo-access-logic";
 import { renderLogoFiles } from "@/server/services/logo-render";
 import type { OrderViewer } from "@/server/services/order-access-logic";
+import { emitStatusChanged } from "@/server/services/order-admin-actions";
 import { orderItemsSchema } from "@/server/services/order-items";
 
 const DOWNLOAD_URL_SECONDS = 5 * 60;
@@ -79,6 +80,11 @@ export async function makeLogoFiles(
       return { kind, key, sizeBytes: body.byteLength };
     }),
   );
+  // Nothing else to do on the order, so the files finish it. Business cards
+  // or a registration would still be open.
+  const logoOnly = orderItemsSchema
+    .parse(order.items)
+    .every(({ key }) => key === "LOGO");
   return db.$transaction(async (tx) => {
     // If a designer saved a newer version meanwhile, its own run finishes.
     const { count } = await tx.logoDesign.updateMany({
@@ -89,10 +95,20 @@ export async function makeLogoFiles(
       },
     });
     if (count === 0) return "stale";
+    const completed =
+      logoOnly &&
+      (
+        await tx.order.updateMany({
+          where: { id: orderId, status: "PAID" },
+          data: { status: "COMPLETED" },
+        })
+      ).count === 1;
     await tx.orderUpdate.create({
       data: {
         orderId,
-        kind: "NOTE",
+        ...(completed
+          ? { kind: "STATUS", status: "COMPLETED" }
+          : { kind: "NOTE" }),
         message:
           design.version === 1
             ? "Your logo files are ready to download."
@@ -102,6 +118,25 @@ export async function makeLogoFiles(
     });
     return "delivered";
   });
+}
+
+/**
+ * Queues the "Files ready" email when makeLogoFiles completed the order. Its
+ * own step, so a retry after the files were saved still sends it, once.
+ */
+export async function announceLogoFiles(orderId: string) {
+  const update = await db.orderUpdate.findFirst({
+    where: {
+      orderId,
+      kind: "STATUS",
+      status: "COMPLETED",
+      // Set by us, not by a person: theirs is already queued.
+      authorUserId: null,
+      emailedAt: null,
+    },
+    select: { id: true },
+  });
+  if (update) await emitStatusChanged(orderId, update.id);
 }
 
 type OrderForDownload = {

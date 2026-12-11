@@ -105,6 +105,31 @@ describe("getTrackedOrder", () => {
   });
 });
 
+it("a logo-only order has two steps and asks for no documents", async () => {
+  db.order.findUnique.mockResolvedValue({
+    trackingToken: token,
+    number: 12,
+    status: "PAID",
+    firstName: "Crestgate Homes",
+    backupName: null,
+    firstNameDecision: null,
+    backupNameDecision: null,
+    businessType: null,
+    items: [{ key: "LOGO", label: "Logo", priceKobo: 1 }],
+    assignedLawyer: null,
+    payments: [{ paidAt: new Date("2026-12-04T09:00:00Z") }],
+    updates: [],
+    documents: [],
+    logoDesign: null,
+  });
+  const order = await getTrackedOrder(token);
+  expect(order).toMatchObject({ hasRegistration: false, documents: [] });
+  expect(order?.timeline?.map((step) => step.title)).toEqual([
+    "Paid",
+    "Files ready",
+  ]);
+});
+
 describe("the logo on the tracker", () => {
   const CAC = { key: "CAC_BUSINESS_NAME", label: "CAC", priceKobo: 1 };
   const LOGO = { key: "LOGO", label: "Logo", priceKobo: 1 };

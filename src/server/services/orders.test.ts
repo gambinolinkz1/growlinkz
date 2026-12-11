@@ -21,10 +21,13 @@ vi.mock("@/server/integrations/paystack/initialize-transaction", () => ({
 
 import { testLogo } from "@/lib/logo/test-config";
 
+import { LOGO_TERMS, ORDER_TERMS } from "@/config/order-terms";
+
 import { placeOrder } from "./orders";
 
 const context = { ip: "10.0.0.1", origin: "https://growlinkz.test" };
 const input = {
+  kind: "registration" as const,
   checkId: "check_1",
   services: ["CAC_BUSINESS_NAME" as const, "SCUML" as const],
   shownTotalKobo: 6_000_000,
@@ -68,6 +71,7 @@ describe("placeOrder", () => {
     const { data } = db.order.create.mock.calls[0][0];
     expect(data).toMatchObject({
       firstName: "Sweetcrumb Bakes",
+      termsVersion: ORDER_TERMS.version,
       totalKobo: 6_000_000,
       payments: { create: { amountKobo: 6_000_000 } },
     });
@@ -157,5 +161,91 @@ describe("placeOrder with a logo", () => {
     expect(db.order.create.mock.calls[0][0].data).not.toHaveProperty(
       "logoDesign",
     );
+  });
+});
+
+describe("placeOrder for a logo on its own", () => {
+  const logoDesignId = "8b0c6a64-0a51-4c5e-9b1e-0a51c6a64b0c";
+  const logoOnly = {
+    kind: "branding" as const,
+    businessName: "Mama Ola Kitchen",
+    services: ["LOGO" as const],
+    logoDesignId,
+    shownTotalKobo: 3_000_000,
+    name: "Ada Obi",
+    email: "ada@example.com",
+    phone: "+2348031234567",
+    acceptTerms: true as const,
+  };
+
+  beforeEach(() => {
+    db.servicePrice.findMany.mockResolvedValue([
+      { key: "CAC_BUSINESS_NAME", label: "CAC", priceKobo: 3_500_000 },
+      { key: "LOGO", label: "Logo", priceKobo: 3_000_000 },
+      { key: "BUSINESS_CARD", label: "Cards", priceKobo: 2_000_000 },
+    ]);
+    db.logoDesign.findUnique.mockResolvedValue({
+      id: logoDesignId,
+      config: testLogo(),
+      status: "DRAFT",
+    });
+  });
+
+  it("needs no name check, and charges for the logo only", async () => {
+    await placeOrder(logoOnly, context);
+    expect(db.nameCheck.findUnique).not.toHaveBeenCalled();
+    expect(db.order.create.mock.calls[0][0].data).toMatchObject({
+      firstName: "Mama Ola Kitchen",
+      backupName: null,
+      businessType: null,
+      nameCheckId: null,
+      scumlCategoryId: null,
+      items: [{ key: "LOGO", label: "Logo", priceKobo: 3_000_000 }],
+      totalKobo: 3_000_000,
+      termsVersion: LOGO_TERMS.version,
+      payments: { create: { amountKobo: 3_000_000 } },
+      logoDesign: { create: { config: testLogo() } },
+    });
+    expect(initializeTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ amountKobo: 3_000_000 }),
+    );
+  });
+
+  it("refuses a registration, a wrong total and a logo that's gone", async () => {
+    await expect(
+      placeOrder(
+        {
+          ...logoOnly,
+          services: ["CAC_BUSINESS_NAME"],
+          shownTotalKobo: 3_500_000,
+        },
+        context,
+      ),
+    ).rejects.toThrow("isn’t available");
+    await expect(
+      placeOrder({ ...logoOnly, shownTotalKobo: 1 }, context),
+    ).rejects.toThrow("prices just changed");
+    db.logoDesign.findUnique.mockResolvedValue(null);
+    await expect(placeOrder(logoOnly, context)).rejects.toThrow(
+      "find your logo",
+    );
+    expect(db.order.create).not.toHaveBeenCalled();
+  });
+
+  it("allows business cards on their own", async () => {
+    await placeOrder(
+      {
+        ...logoOnly,
+        services: ["BUSINESS_CARD"],
+        logoDesignId: null,
+        shownTotalKobo: 2_000_000,
+      },
+      context,
+    );
+    const { data } = db.order.create.mock.calls[0][0];
+    expect(data.items.map((item: { key: string }) => item.key)).toEqual([
+      "BUSINESS_CARD",
+    ]);
+    expect(data).not.toHaveProperty("logoDesign");
   });
 });

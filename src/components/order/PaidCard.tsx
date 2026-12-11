@@ -17,6 +17,7 @@ export function PaidCard({
   trackerHref,
   number,
   totalKobo,
+  hasRegistration,
   whatsapp,
 }: {
   orderId: string;
@@ -24,6 +25,7 @@ export function PaidCard({
   trackerHref: string;
   number: string;
   totalKobo: number;
+  hasRegistration: boolean;
   whatsapp: ReactNode;
 }) {
   const circle = useRef<HTMLSpanElement>(null);
@@ -83,10 +85,12 @@ export function PaidCard({
             className="mb-3 animate-fade-up text-sm text-ink-3"
             style={{ animationDelay: "900ms" }}
           >
-            We’re emailing your receipt with your private tracking link. We’ll
-            ask for your documents on that page.
+            We’re emailing your receipt with your private tracking link.{" "}
+            {hasRegistration
+              ? "We’ll ask for your documents on that page."
+              : "Your files will be on that page, usually within a few minutes."}
           </p>
-          <NextSteps startMs={1000} />
+          <NextSteps startMs={1000} hasRegistration={hasRegistration} />
           <div
             className="mt-4 flex w-full animate-fade-up flex-col items-center gap-2"
             style={{ animationDelay: "1000ms" }}

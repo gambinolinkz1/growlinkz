@@ -1,4 +1,8 @@
 import type { NameDecision, OrderStatus } from "@/generated/prisma/client";
+import { hasRegistration } from "@/lib/service-catalog";
+
+/** What is on the order; branding-only orders skip every CAC step. */
+type Items = readonly { key: string }[];
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Waiting for payment",
@@ -14,6 +18,13 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   REFUNDED: "Refunded",
   CANCELLED: "Cancelled",
 };
+
+/** The status as the customer sees it. */
+export function customerStatusLabel(status: OrderStatus, items: Items) {
+  return status === "COMPLETED" && !hasRegistration(items)
+    ? "Files ready"
+    : ORDER_STATUS_LABELS[status];
+}
 
 export const ORDER_STATUSES = Object.keys(ORDER_STATUS_LABELS) as OrderStatus[];
 
@@ -33,6 +44,18 @@ export const SETTABLE_STATUSES = [
   "CANCELLED",
 ] as const satisfies readonly OrderStatus[];
 export type SettableStatus = (typeof SETTABLE_STATUSES)[number];
+
+const BRANDING_STATUSES: readonly SettableStatus[] = [
+  "PAID",
+  "COMPLETED",
+  "REFUNDED",
+  "CANCELLED",
+];
+
+/** The statuses that make sense for what is on the order. */
+export function settableStatuses(items: Items) {
+  return hasRegistration(items) ? SETTABLE_STATUSES : BRANDING_STATUSES;
+}
 
 /** They are about money, so only the OWNER sets them. */
 export const OWNER_ONLY_STATUSES: readonly OrderStatus[] = [
@@ -54,14 +77,15 @@ export function isPaidOrder(status: OrderStatus) {
 
 export type OrderNames = {
   firstName: string;
-  backupName: string;
+  /** null on a branding-only order, where firstName is just the business. */
+  backupName: string | null;
   firstNameDecision: NameDecision | null;
   backupNameDecision: NameDecision | null;
 };
 
 /** The name being filed: the backup once CAC rejects the first choice. */
 export function activeName(order: OrderNames) {
-  return order.firstNameDecision === "REJECTED"
+  return order.firstNameDecision === "REJECTED" && order.backupName !== null
     ? order.backupName
     : order.firstName;
 }
@@ -81,13 +105,26 @@ type StepDefinition = {
   detail: (order: OrderNames) => string;
 };
 
-const STEPS: StepDefinition[] = [
+const PAID_STEP: StepDefinition = {
+  key: "paid",
+  statuses: ["PAID"],
+  title: "Paid",
+  detail: () => "Payment confirmed. Receipt sent to your email.",
+};
+
+/** A logo or business cards on their own: nothing goes to CAC. */
+const BRANDING_STEPS: StepDefinition[] = [
+  PAID_STEP,
   {
-    key: "paid",
-    statuses: ["PAID"],
-    title: "Paid",
-    detail: () => "Payment confirmed. Receipt sent to your email.",
+    key: "files",
+    statuses: ["COMPLETED"],
+    title: "Files ready",
+    detail: () => "Download your files on this page.",
   },
+];
+
+const REGISTRATION_STEPS: StepDefinition[] = [
+  PAID_STEP,
   {
     key: "documents",
     statuses: ["DOCUMENTS_NEEDED"],
@@ -165,16 +202,23 @@ export type StatusChange = { status: OrderStatus; at: Date };
  * (unpaid, refunded or cancelled). Dates come from the status history.
  */
 export function buildTimeline(
-  order: OrderNames & { status: OrderStatus; paidAt: Date | null },
+  order: OrderNames & {
+    status: OrderStatus;
+    paidAt: Date | null;
+    items: Items;
+  },
   history: StatusChange[],
 ): TimelineStep[] | null {
-  const current = STEPS.findIndex((step) =>
+  const steps = hasRegistration(order.items)
+    ? REGISTRATION_STEPS
+    : BRANDING_STEPS;
+  const current = steps.findIndex((step) =>
     step.statuses.includes(order.status),
   );
   if (current === -1) return null;
   const finished = order.status === "COMPLETED";
 
-  return STEPS.map((step, index) => {
+  return steps.map((step, index) => {
     const state =
       index < current || finished
         ? "done"

@@ -4,6 +4,8 @@ import {
   canOrder,
   defaultSelection,
   formatOrderNumber,
+  hasRegistration,
+  offersFor,
   priceOrder,
   SERVICE_KEYS,
   toggleService,
@@ -57,6 +59,47 @@ describe("priceOrder", () => {
     ["a trustee registration", "TRUSTEE", ["CAC_LTD"], offers],
   ] as const)("refuses %s", (_name, type, selected, onSale) => {
     expect(priceOrder(type, [...selected], onSale).ok).toBe(false);
+  });
+});
+
+describe("a branding-only order", () => {
+  it.each([
+    ["a logo", ["LOGO"], 3_000_000],
+    ["business cards", ["BUSINESS_CARD"], 2_000_000],
+    ["both", ["LOGO", "BUSINESS_CARD"], 5_000_000],
+  ] as const)("can be just %s", (_name, selected, totalKobo) => {
+    const priced = priceOrder(null, [...selected], offers);
+    expect(priced).toMatchObject({ ok: true, totalKobo });
+    expect(priced.ok && hasRegistration(priced.items)).toBe(false);
+  });
+
+  it.each([
+    ["nothing", []],
+    ["a registration", ["CAC_LTD"]],
+    ["the bundle", ["STARTER"]],
+    ["SCUML, which needs a registration", ["SCUML"]],
+    ["a repeat", ["LOGO", "LOGO"]],
+  ] as const)("can't have %s", (_name, selected) => {
+    expect(priceOrder(null, [...selected], offers).ok).toBe(false);
+  });
+
+  it("offers branding only", () => {
+    expect(offersFor(null, offers).map(({ key }) => key)).toEqual([
+      "LOGO",
+      "BUSINESS_CARD",
+    ]);
+  });
+});
+
+describe("hasRegistration", () => {
+  it.each([
+    [["CAC_BUSINESS_NAME"], true],
+    [["LOGO", "CAC_LTD"], true],
+    [["STARTER"], true],
+    [["LOGO"], false],
+    [["LOGO", "BUSINESS_CARD"], false],
+  ])("%j: %s", (keys, expected) => {
+    expect(hasRegistration(keys.map((key) => ({ key })))).toBe(expected);
   });
 });
 

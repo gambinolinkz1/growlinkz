@@ -1,17 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { db, putObject, renderLogoFiles } = vi.hoisted(() => ({
+const { db, putObject, renderLogoFiles, send } = vi.hoisted(() => ({
   db: {
     $transaction: vi.fn(),
-    order: { findUnique: vi.fn() },
+    order: { findUnique: vi.fn(), updateMany: vi.fn() },
     logoDesign: { updateMany: vi.fn() },
-    orderUpdate: { create: vi.fn() },
+    orderUpdate: { create: vi.fn(), findFirst: vi.fn() },
   },
   putObject: vi.fn(),
   renderLogoFiles: vi.fn(),
+  send: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", () => ({ db }));
+vi.mock("@/inngest/client", () => ({ inngest: { send } }));
 vi.mock("@sentry/nextjs", () => ({ captureMessage: vi.fn() }));
 vi.mock("@/server/integrations/r2/objects", () => ({ putObject }));
 vi.mock("@/server/services/logo-render", () => ({ renderLogoFiles }));
@@ -21,6 +23,7 @@ import { testLogo } from "@/lib/logo/test-config";
 import { NotFoundError } from "@/server/errors";
 
 import {
+  announceLogoFiles,
   makeLogoFiles,
   openOrderLogoFile,
   openTrackedLogoFile,
@@ -28,6 +31,7 @@ import {
 
 const TOKEN = "f".repeat(64);
 const LOGO = { key: "LOGO", label: "Logo", priceKobo: 1 };
+const CARDS = { key: "BUSINESS_CARD", label: "Cards", priceKobo: 1 };
 const CAC = { key: "CAC_LTD", label: "CAC", priceKobo: 1 };
 const STARTER = { key: "STARTER", label: "Starter", priceKobo: 1 };
 
@@ -108,6 +112,43 @@ describe("makeLogoFiles", () => {
     expect(db.orderUpdate.create).toHaveBeenCalledOnce();
   });
 
+  it("completes a logo-only order", async () => {
+    db.order.findUnique.mockResolvedValue(order({ items: [LOGO] }));
+    db.order.updateMany.mockResolvedValue({ count: 1 });
+    await expect(makeLogoFiles("o1")).resolves.toBe("delivered");
+    expect(db.order.updateMany).toHaveBeenCalledWith({
+      where: { id: "o1", status: "PAID" },
+      data: { status: "COMPLETED" },
+    });
+    expect(db.orderUpdate.create.mock.calls[0][0].data).toMatchObject({
+      kind: "STATUS",
+      status: "COMPLETED",
+      public: true,
+    });
+  });
+
+  it.each([
+    ["a registration", [CAC, LOGO]],
+    ["business cards", [LOGO, CARDS]],
+  ])("leaves the status alone with %s on the order", async (_name, items) => {
+    db.order.findUnique.mockResolvedValue(order({ items }));
+    await expect(makeLogoFiles("o1")).resolves.toBe("delivered");
+    expect(db.order.updateMany).not.toHaveBeenCalled();
+    expect(db.orderUpdate.create.mock.calls[0][0].data.kind).toBe("NOTE");
+  });
+
+  it("only adds a note when a completed logo is replaced", async () => {
+    db.order.findUnique.mockResolvedValue(
+      order({ items: [LOGO], status: "COMPLETED", design: { version: 2 } }),
+    );
+    db.order.updateMany.mockResolvedValue({ count: 0 });
+    await makeLogoFiles("o1");
+    expect(db.orderUpdate.create.mock.calls[0][0].data).toMatchObject({
+      kind: "NOTE",
+      message: expect.stringContaining("updated your logo"),
+    });
+  });
+
   it("doesn't deliver an old version a designer replaced meanwhile", async () => {
     db.order.findUnique.mockResolvedValue(order());
     db.logoDesign.updateMany.mockResolvedValue({ count: 0 });
@@ -122,6 +163,24 @@ describe("makeLogoFiles", () => {
     db.order.findUnique.mockResolvedValue(order());
     await expect(makeLogoFiles("o1")).resolves.toBe("storage-off");
     expect(putObject).not.toHaveBeenCalled();
+  });
+});
+
+describe("announceLogoFiles", () => {
+  it("queues the email for an unsent completion, and nothing otherwise", async () => {
+    db.orderUpdate.findFirst.mockResolvedValueOnce({ id: "upd_1" });
+    await announceLogoFiles("o1");
+    await announceLogoFiles("o1");
+    expect(send).toHaveBeenCalledOnce();
+    expect(send.mock.calls[0][0]).toMatchObject({
+      id: "order-status-upd_1",
+      data: { orderId: "o1", updateId: "upd_1" },
+    });
+    expect(db.orderUpdate.findFirst.mock.calls[0][0].where).toMatchObject({
+      status: "COMPLETED",
+      authorUserId: null,
+      emailedAt: null,
+    });
   });
 });
 

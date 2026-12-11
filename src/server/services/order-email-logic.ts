@@ -1,8 +1,8 @@
-import { ORDER_TERMS } from "@/config/order-terms";
+import { ORDER_TERMS, termsFor } from "@/config/order-terms";
 import type { Order, PrismaClient } from "@/generated/prisma/client";
 import { escapeHtml } from "@/lib/escape-html";
 import { formatNaira } from "@/lib/money";
-import { formatOrderNumber } from "@/lib/service-catalog";
+import { formatOrderNumber, hasRegistration } from "@/lib/service-catalog";
 import type { Email } from "@/server/integrations/resend/send-email";
 
 import { BUSINESS_TYPES } from "./names-logic";
@@ -40,19 +40,33 @@ export function render(
 }
 
 function orderRows(order: Order): Row[] {
+  const items = orderItemsSchema.parse(order.items);
+  const names: Row[] = hasRegistration(items)
+    ? [
+        ["First choice", order.firstName],
+        ...(order.backupName
+          ? [["Backup name", order.backupName] satisfies Row]
+          : []),
+        ...(order.businessType
+          ? [
+              [
+                "Business type",
+                BUSINESS_TYPES[order.businessType],
+              ] satisfies Row,
+            ]
+          : []),
+      ]
+    : [["Business name", order.firstName]];
   return [
-    ["First choice", order.firstName],
-    ["Backup name", order.backupName],
-    ["Business type", BUSINESS_TYPES[order.businessType]],
-    ...orderItemsSchema
-      .parse(order.items)
-      .map((item): Row => [item.label, formatNaira(item.priceKobo)]),
+    ...names,
+    ...items.map((item): Row => [item.label, formatNaira(item.priceKobo)]),
     ["Total paid", formatNaira(order.totalKobo)],
   ];
 }
 
 export function buildReceipt(order: Order, trackerUrl: string): Content {
   const number = formatOrderNumber(order.number);
+  const items = orderItemsSchema.parse(order.items);
   return render(
     `Receipt for order ${number}`,
     `Hi ${order.customerName}, thanks for your payment. Your order number is ${number}.`,
@@ -60,8 +74,10 @@ export function buildReceipt(order: Order, trackerUrl: string): Content {
     [
       `Track your order: ${trackerUrl}`,
       "Keep this link private: anyone who has it can see your order.",
-      "We’ll contact you about the documents we need.",
-      `Refund policy: ${ORDER_TERMS.refundPolicy}`,
+      hasRegistration(items)
+        ? "We’ll contact you about the documents we need."
+        : "Your files will be on that page. We’ll email you when they’re ready.",
+      `Refund policy: ${termsFor(items).refundPolicy}`,
     ],
   );
 }
@@ -74,7 +90,9 @@ export function buildOwnerNotice(order: Order): Content {
     [
       ["Email", order.customerEmail],
       ["Phone", order.customerPhone],
-      ["What they do", order.description],
+      ...(order.description
+        ? [["What they do", order.description] satisfies Row]
+        : []),
       ...orderRows(order),
     ],
     [],

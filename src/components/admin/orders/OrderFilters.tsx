@@ -15,10 +15,12 @@ const SERVICE_LABELS: Record<(typeof SERVICE_KEYS)[number], string> = {
 /** A plain GET form, so filters live in the URL and work without JS. */
 export function OrderFilters({
   status,
+  type,
   service,
   q,
 }: {
   status?: string;
+  type?: string;
   service?: string;
   q?: string;
 }) {
@@ -47,6 +49,14 @@ export function OrderFilters({
               {ORDER_STATUS_LABELS[value]}
             </option>
           ))}
+        </select>
+      </label>
+      <label className={`${field} flex-[1_1_170px]`}>
+        Type
+        <select name="type" defaultValue={type ?? ""} className={control}>
+          <option value="">All orders</option>
+          <option value="registration">With a registration</option>
+          <option value="branding">Branding only</option>
         </select>
       </label>
       <label className={`${field} flex-[1_1_170px]`}>

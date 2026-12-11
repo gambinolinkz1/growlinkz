@@ -5,6 +5,7 @@ import type { OrderStatus } from "@/generated/prisma/client";
 import {
   activeName,
   buildTimeline,
+  customerStatusLabel,
   type OrderNames,
   type StatusChange,
 } from "./order-status";
@@ -23,7 +24,16 @@ function timeline(
   history: StatusChange[] = [],
   overrides: Partial<OrderNames> = {},
 ) {
-  return buildTimeline({ ...names, ...overrides, status, paidAt }, history);
+  return buildTimeline(
+    {
+      ...names,
+      ...overrides,
+      status,
+      paidAt,
+      items: [{ key: "CAC_BUSINESS_NAME" }],
+    },
+    history,
+  );
 }
 
 describe("buildTimeline", () => {
@@ -122,5 +132,54 @@ describe("activeName", () => {
     expect(activeName({ ...names, firstNameDecision: "REJECTED" })).toBe(
       "Keystone Homes",
     );
+  });
+});
+
+describe("a branding-only order", () => {
+  const branding = (
+    key: string,
+    status: OrderStatus,
+    history = [] as StatusChange[],
+  ) =>
+    buildTimeline(
+      { ...names, backupName: null, status, paidAt, items: [{ key }] },
+      history,
+    );
+
+  it.each(["LOGO", "BUSINESS_CARD"])(
+    "%s has two steps, with nothing about CAC",
+    (key) => {
+      const steps = branding(key, "PAID")!;
+      expect(steps.map(({ title, state, at }) => [title, state, at])).toEqual([
+        ["Paid", "current", paidAt],
+        ["Files ready", "next", null],
+      ]);
+      expect(JSON.stringify(steps)).not.toMatch(/CAC|lawyer|name/i);
+    },
+  );
+
+  it("is all done once the files are ready, with the date", () => {
+    const done = at("2026-12-04T09:35:00Z");
+    const steps = branding("LOGO", "COMPLETED", [
+      { status: "COMPLETED", at: done },
+    ])!;
+    expect(steps.map((step) => [step.state, step.at])).toEqual([
+      ["done", paidAt],
+      ["done", done],
+    ]);
+  });
+
+  it("has no steps while unpaid or once refunded", () => {
+    expect(branding("LOGO", "PENDING_PAYMENT")).toBeNull();
+    expect(branding("LOGO", "REFUNDED")).toBeNull();
+  });
+
+  it("says Files ready instead of Completed", () => {
+    expect(customerStatusLabel("COMPLETED", [{ key: "LOGO" }])).toBe(
+      "Files ready",
+    );
+    expect(
+      customerStatusLabel("COMPLETED", [{ key: "CAC_LTD" }, { key: "LOGO" }]),
+    ).toBe("Completed");
   });
 });

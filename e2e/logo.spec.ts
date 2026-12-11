@@ -131,40 +131,34 @@ for (const width of [1440, 390]) {
     await expectTextFits(page);
     await expectAccessibleAndFits(page);
 
-    // No name check yet, so that comes first, with the logo kept.
+    // Straight to an order for the logo alone: no name check.
     await page.getByRole("button", { name: "Add to order" }).click();
-    await page.waitForURL(/\/start\?logo=/);
-    await expect(page.getByText("Your logo is saved.")).toBeVisible();
-    await page
-      .getByRole("textbox", { name: "What does your business do?" })
-      .fill("We cook and deliver Nigerian food");
-    await page.getByLabel("Business type").selectOption("BUSINESS_NAME");
-    await page
-      .getByLabel("First choice", { exact: true })
-      .fill("Mama Ola Kitchen");
-    await page.getByLabel(/Backup name/).fill("Ola Home Kitchen");
-    await page.getByRole("button", { name: "Check both names" }).click();
-    await page
-      .getByRole("link", { name: "Register it with us →" })
-      .click({ timeout: 15_000 });
-    await page.waitForURL(/\/start\/order\?check=.+&logo=/);
-
+    await page.waitForURL(/\/start\/order\?logo=/);
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Order your logo" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /rder on WhatsApp/ }),
+    ).toBeVisible();
     const pay = page.getByRole("button", {
       name: "Pay securely with Paystack",
     });
-    const whatsapp = page.getByRole("link", { name: /rder on WhatsApp/ });
-    await expect(whatsapp).toBeVisible();
     if (await pay.isVisible()) {
-      await expect(page.getByRole("checkbox", { name: /logo/i })).toBeChecked();
+      // By role: Next.js keeps the builder's own field, hidden.
+      const businessName = page.getByRole("textbox", { name: "Business name" });
+      await expect(businessName).toHaveValue("Mama Ọlá Kitchen");
       await expect(
         page.getByRole("img", { name: "Mama Ọlá Kitchen logo" }),
       ).toBeVisible();
       await expectAccessibleAndFits(page);
-    } else {
-      // Without a Paystack key, the message links to the saved logo.
-      expect(
-        decodeURIComponent((await whatsapp.getAttribute("href"))!),
-      ).toMatch(/\/start\/logo\?design=/);
+
+      // A name changed in the builder comes back with the logo.
+      await page.getByRole("link", { name: "Change your logo" }).click();
+      await page.waitForURL(/\/start\/logo\?design=/);
+      await page.getByLabel("Name on the logo").fill("Mama Ola Foods");
+      await page.getByRole("button", { name: "Add to order" }).click();
+      await page.waitForURL(/\/start\/order\?logo=/);
+      await expect(businessName).toHaveValue("Mama Ola Foods");
     }
   });
 }

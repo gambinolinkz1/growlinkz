@@ -4,6 +4,7 @@ import type { LogoDesignStatus } from "@/generated/prisma/client";
 import { inngest } from "@/inngest/client";
 import { requiredDocuments } from "@/lib/order-documents";
 import { buildTimeline, isPaidOrder } from "@/lib/order-status";
+import { hasRegistration } from "@/lib/service-catalog";
 import { isTrackingToken } from "@/lib/tracker-link";
 import { db } from "@/server/db";
 import { r2Config } from "@/server/integrations/r2/config";
@@ -70,10 +71,11 @@ export async function getTrackedOrder(token: string) {
     backupName: order.backupName,
     firstNameDecision: order.firstNameDecision,
     backupNameDecision: order.backupNameDecision,
-    services: items.map((item) => item.label),
+    items,
+    hasRegistration: hasRegistration(items),
     lawyerName: order.assignedLawyer?.name ?? null,
     paidAt,
-    timeline: buildTimeline({ ...order, paidAt }, history),
+    timeline: buildTimeline({ ...order, items, paidAt }, history),
     updates: order.updates,
     documents: requiredDocuments(
       order.businessType,

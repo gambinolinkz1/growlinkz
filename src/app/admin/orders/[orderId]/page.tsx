@@ -22,7 +22,7 @@ import {
   activeName,
   bothNamesRejected,
   OWNER_ONLY_STATUSES,
-  SETTABLE_STATUSES,
+  settableStatuses,
 } from "@/lib/order-status";
 import { formatOrderNumber } from "@/lib/service-catalog";
 import { trackerPath } from "@/lib/tracker-link";
@@ -70,7 +70,7 @@ export default async function OrderDetailPage({
   const { orderId } = await params;
   const { viewer, order, options, logo } = await load(orderId);
   const paid = order.status !== "PENDING_PAYMENT";
-  const statusOptions = SETTABLE_STATUSES.filter(
+  const statusOptions = settableStatuses(order.items).filter(
     (status) =>
       viewer.agencyRole === "OWNER" || !OWNER_ONLY_STATUSES.includes(status),
   );
@@ -112,11 +112,15 @@ export default async function OrderDetailPage({
       <div className="grid gap-[18px] lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-[18px]">
           <CustomerCard order={order} />
-          <NamesCard order={order} />
-          <ScumlCard order={order} categories={options.scumlCategories} />
+          {order.hasRegistration && (
+            <>
+              <NamesCard order={order} />
+              <ScumlCard order={order} categories={options.scumlCategories} />
+            </>
+          )}
           <PaymentCard order={order} />
           {logo && <OrderLogoCard order={logo} />}
-          <DocumentsList order={order} />
+          {order.hasRegistration && <DocumentsList order={order} />}
         </div>
         <div className="flex min-w-0 flex-col gap-[18px]">
           <Card title="Actions">
@@ -135,7 +139,11 @@ export default async function OrderDetailPage({
                   status={order.status}
                   options={statusOptions}
                 />
-                {order.canAssignLawyer ? (
+                {!order.hasRegistration ? (
+                  <p className="text-sm text-muted-foreground">
+                    No registration on this order, so it doesn’t need a lawyer.
+                  </p>
+                ) : order.canAssignLawyer ? (
                   <AssignLawyerForm
                     orderId={order.id}
                     current={order.assignedLawyer?.id ?? null}

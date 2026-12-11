@@ -2,7 +2,12 @@ import "server-only";
 
 import type { NameDecision, OrderStatus } from "@/generated/prisma/client";
 import { inngest } from "@/inngest/client";
-import { bothNamesRejected, type SettableStatus } from "@/lib/order-status";
+import {
+  bothNamesRejected,
+  settableStatuses,
+  type SettableStatus,
+} from "@/lib/order-status";
+import { hasRegistration } from "@/lib/service-catalog";
 import { db } from "@/server/db";
 import {
   ForbiddenError,
@@ -15,6 +20,7 @@ import {
   canSetStatus,
   type OrderViewer,
 } from "@/server/services/order-access-logic";
+import { orderItemsSchema } from "@/server/services/order-items";
 
 export const ORDER_STATUS_CHANGED_EVENT = "order/status-changed";
 
@@ -27,6 +33,7 @@ export async function loadOrder(viewer: OrderViewer, orderId: string) {
     select: {
       id: true,
       status: true,
+      items: true,
       assignedLawyerId: true,
       nameCheckId: true,
       firstName: true,
@@ -36,11 +43,11 @@ export async function loadOrder(viewer: OrderViewer, orderId: string) {
     },
   });
   if (!order || !canSeeOrder(viewer, order)) throw new NotFoundError();
-  return order;
+  return { ...order, items: orderItemsSchema.parse(order.items) };
 }
 
 /** The customer is emailed about every status change (public text only). */
-async function emitStatusChanged(orderId: string, updateId: string) {
+export async function emitStatusChanged(orderId: string, updateId: string) {
   await inngest.send({
     id: `order-status-${updateId}`,
     name: ORDER_STATUS_CHANGED_EVENT,
@@ -58,6 +65,11 @@ export async function changeOrderStatus(
   }
   if (!canSetStatus(viewer, input.status)) {
     throw new ForbiddenError("Only the owner can refund or cancel an order.");
+  }
+  if (!settableStatuses(order.items).includes(input.status)) {
+    throw new ValidationError(
+      "That step is only for orders with a registration.",
+    );
   }
   if (order.status === input.status) {
     throw new ValidationError("The order is already at that step.");
@@ -84,7 +96,7 @@ export async function changeOrderStatus(
 }
 
 function decisionMessage(
-  order: { firstName: string; backupName: string },
+  order: { firstName: string; backupName: string | null },
   which: "first" | "backup",
   decision: NameDecision,
 ) {
@@ -148,6 +160,9 @@ export async function assignLawyer(
     throw new ForbiddenError("Only the owner assigns lawyers.");
   }
   const order = await loadOrder(viewer, input.orderId);
+  if (input.lawyerId && !hasRegistration(order.items)) {
+    throw new ValidationError("This order has nothing for a lawyer to do.");
+  }
   const lawyer = input.lawyerId
     ? await db.user.findFirst({
         where: { id: input.lawyerId, agencyRole: "LAWYER" },

@@ -27,7 +27,8 @@ const STARTER_INCLUDES: ServiceKey[] = [
 ];
 
 /**
- * The services that register each business type; an order needs exactly one.
+ * The services that register each business type. An order for a type needs
+ * exactly one; a branding-only order has no type and none of these.
  * Trustees have no listed price, so they are quoted on WhatsApp.
  */
 const REGISTRATION: Record<BusinessType, ServiceKey[]> = {
@@ -37,13 +38,31 @@ const REGISTRATION: Record<BusinessType, ServiceKey[]> = {
 };
 const ADD_ONS: ServiceKey[] = ["SCUML", "LOGO", "BUSINESS_CARD"];
 
+/** Can be ordered without registering a business. */
+const BRANDING: ServiceKey[] = ["LOGO", "BUSINESS_CARD"];
+
+export const REGISTRATION_KEYS = SERVICE_KEYS.filter(isRegistration);
+
 export function isRegistration(key: ServiceKey) {
   return !ADD_ONS.includes(key);
 }
 
-export function offersFor(type: BusinessType, offers: ServiceOffer[]) {
-  return offers.filter(
-    ({ key }) => REGISTRATION[type].includes(key) || ADD_ONS.includes(key),
+/**
+ * The one rule for CAC steps: false for a branding-only order (a logo, or
+ * business cards), which has no names to file, documents or lawyer.
+ */
+export function hasRegistration(items: readonly { key: string }[]) {
+  return items.some(({ key }) =>
+    REGISTRATION_KEYS.some((registration) => registration === key),
+  );
+}
+
+/** `type` is null for a branding-only order. */
+export function offersFor(type: BusinessType | null, offers: ServiceOffer[]) {
+  return offers.filter(({ key }) =>
+    type === null
+      ? BRANDING.includes(key)
+      : REGISTRATION[type].includes(key) || ADD_ONS.includes(key),
   );
 }
 
@@ -100,9 +119,10 @@ export type PricedOrder =
 /**
  * The only place an order total is worked out. The page uses it to show the
  * total; the server runs it again on its own prices before charging.
+ * `type` is null for a branding-only order.
  */
 export function priceOrder(
-  type: BusinessType,
+  type: BusinessType | null,
   selected: ServiceKey[],
   offers: ServiceOffer[],
 ): PricedOrder {
@@ -113,7 +133,10 @@ export function priceOrder(
   if (selected.some((key) => !allowed.some((o) => o.key === key))) {
     return { ok: false, problem: "A service you picked isn’t available." };
   }
-  if (selected.filter(isRegistration).length !== 1) {
+  if (type === null && selected.length === 0) {
+    return { ok: false, problem: "Pick at least one service." };
+  }
+  if (type !== null && selected.filter(isRegistration).length !== 1) {
     return { ok: false, problem: "Pick one registration." };
   }
   if (selected.some((key) => isIncluded(selected, key))) {

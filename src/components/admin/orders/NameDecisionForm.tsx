@@ -17,7 +17,7 @@ export function NameDecisionForm({
   orderId: string;
   name: string;
   isBackup: boolean;
-  backupName: string;
+  backupName: string | null;
 }) {
   const [state, action, saving] = useActionState(saveNameDecision, null);
   return (
@@ -50,7 +50,7 @@ export function NameDecisionForm({
       <p className="text-xs text-muted-foreground">
         {isBackup
           ? "Rejected means both names failed: agree a new name with the customer."
-          : `Rejected switches the order to the backup name, ${backupName}.`}{" "}
+          : `Rejected switches the order to the backup name, ${backupName ?? "none given"}.`}{" "}
         The customer is emailed either way.
       </p>
       <ActionMessage state={state} />
