@@ -311,11 +311,13 @@ model Order {
   customerEmail      String
   /// E.164.
   customerPhone      String
-  /// On a branding-only order, the business name on the card.
+  /// The name to register, or the business name on a branding-only order.
   firstName          String
-  /// Null on branding-only orders (logo or cards, nothing to register).
+  /// null, like businessType, when nothing on the order is registered
+  /// (hasRegistration in lib/service-catalog).
   backupName         String?
   businessType       BusinessType?
+  /// From the name check; empty on a branding-only order.
   description        String
   scumlCategoryId    String?
   scumlCategory      ScumlCategory?      @relation(fields: [scumlCategoryId], references: [id], onDelete: SetNull)

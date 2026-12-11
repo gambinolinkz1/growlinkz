@@ -76,3 +76,34 @@ export async function saveCardDraft(
   });
   return draft.id;
 }
+
+const DRAFT_DAYS = 30;
+
+/**
+ * Cards hold a name, phone, email and address, so ones nobody paid for go
+ * 30 days after their last change: loose drafts, and copies on orders or
+ * add-ons that were never paid. A card that was paid for is never touched,
+ * even if its files are still waiting to be made.
+ */
+export async function deleteOldCardDrafts(now: Date) {
+  const { count } = await db.businessCardDesign.deleteMany({
+    where: {
+      status: "DRAFT",
+      updatedAt: { lt: new Date(now.getTime() - DRAFT_DAYS * 86_400_000) },
+      OR: [
+        { orderId: null },
+        { order: { status: "PENDING_PAYMENT" } },
+        {
+          order: {
+            NOT: {
+              OR: ["BUSINESS_CARD", "STARTER"].map((key) => ({
+                items: { array_contains: [{ key }] },
+              })),
+            },
+          },
+        },
+      ],
+    },
+  });
+  return count;
+}

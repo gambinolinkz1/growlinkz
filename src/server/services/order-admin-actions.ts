@@ -4,10 +4,10 @@ import type { NameDecision, OrderStatus } from "@/generated/prisma/client";
 import { inngest } from "@/inngest/client";
 import {
   bothNamesRejected,
-  BRANDING_STATUSES,
+  settableStatuses,
   type SettableStatus,
 } from "@/lib/order-status";
-import { isBrandingOnly } from "@/lib/service-catalog";
+import { hasRegistration } from "@/lib/service-catalog";
 import { db } from "@/server/db";
 import {
   ForbiddenError,
@@ -43,11 +43,11 @@ export async function loadOrder(viewer: OrderViewer, orderId: string) {
     },
   });
   if (!order || !canSeeOrder(viewer, order)) throw new NotFoundError();
-  return order;
+  return { ...order, items: orderItemsSchema.parse(order.items) };
 }
 
 /** The customer is emailed about every status change (public text only). */
-async function emitStatusChanged(orderId: string, updateId: string) {
+export async function emitStatusChanged(orderId: string, updateId: string) {
   await inngest.send({
     id: `order-status-${updateId}`,
     name: ORDER_STATUS_CHANGED_EVENT,
@@ -66,11 +66,10 @@ export async function changeOrderStatus(
   if (!canSetStatus(viewer, input.status)) {
     throw new ForbiddenError("Only the owner can refund or cancel an order.");
   }
-  if (
-    isBrandingOnly(orderItemsSchema.parse(order.items)) &&
-    !BRANDING_STATUSES.includes(input.status)
-  ) {
-    throw new ValidationError("This order has nothing to register with CAC.");
+  if (!settableStatuses(order.items).includes(input.status)) {
+    throw new ValidationError(
+      "That step is only for orders with a registration.",
+    );
   }
   if (order.status === input.status) {
     throw new ValidationError("The order is already at that step.");
@@ -161,6 +160,9 @@ export async function assignLawyer(
     throw new ForbiddenError("Only the owner assigns lawyers.");
   }
   const order = await loadOrder(viewer, input.orderId);
+  if (input.lawyerId && !hasRegistration(order.items)) {
+    throw new ValidationError("This order has nothing for a lawyer to do.");
+  }
   const lawyer = input.lawyerId
     ? await db.user.findFirst({
         where: { id: input.lawyerId, agencyRole: "LAWYER" },

@@ -10,7 +10,8 @@ export function PriceBreakdown({
   priced: PricedOrder;
   paying: boolean;
   message: string | null;
-  note?: string;
+  /** null for none. */
+  note?: string | null;
 }) {
   return (
     <section
@@ -43,7 +44,7 @@ export function PriceBreakdown({
           </div>
         </dl>
       )}
-      <p className="text-xs">{note}</p>
+      {note && <p className="text-xs">{note}</p>}
       <button
         type="submit"
         disabled={paying || !priced.ok}

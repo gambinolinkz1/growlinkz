@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { addLogo } from "@/app/_actions/logo";
 import { TermsBox } from "@/components/order/TermsBox";
 import { whatsappUrl } from "@/components/start/whatsapp";
+import { LOGO_TERMS } from "@/config/order-terms";
 import type { LogoConfig } from "@/lib/logo/config";
 import { formatNaira } from "@/lib/money";
 import { formatOrderNumber } from "@/lib/service-catalog";
@@ -107,7 +108,11 @@ export function OrderLogoBuilder({
                 is taken.
               </p>
             )}
-            <TermsBox accepted={accepted} onChange={setAccepted} />
+            <TermsBox
+              terms={LOGO_TERMS}
+              accepted={accepted}
+              onChange={setAccepted}
+            />
             <ActionBar
               title={`Add this logo to order ${number}`}
               text={

@@ -1,4 +1,4 @@
-const POINTS = [
+const REGISTRATION_POINTS = [
   {
     title: "Accredited lawyer.",
     body: "Every filing is done and checked by a CAC-accredited legal practitioner.",
@@ -17,10 +17,25 @@ const POINTS = [
   },
 ];
 
-export function TrustList() {
+const LOGO_POINTS = [
+  {
+    title: "The files you need.",
+    body: "SVG and PNG for light and dark backgrounds, a website icon and a profile picture.",
+  },
+  {
+    title: "No watermark.",
+    body: "It goes once you’ve paid.",
+  },
+  {
+    title: "Your own order page.",
+    body: "You get a private link to download your files.",
+  },
+];
+
+export function TrustList({ logoOnly = false }: { logoOnly?: boolean }) {
   return (
     <ul className="flex flex-col gap-2.5 rounded-[18px] border border-border bg-white p-[18px]">
-      {POINTS.map((point) => (
+      {(logoOnly ? LOGO_POINTS : REGISTRATION_POINTS).map((point) => (
         <li key={point.title} className="flex items-start gap-2.5 text-sm">
           <svg
             width="20"

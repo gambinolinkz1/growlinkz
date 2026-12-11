@@ -8,7 +8,7 @@ import {
 } from "@/lib/cards/config";
 import { MAX_NAME } from "@/lib/logo/config";
 
-import { orderSchema } from "./order";
+import { orderFields } from "./order";
 
 /** Made while they type, so it takes only what the code is made from. */
 export const cardQrRequestSchema = z
@@ -28,15 +28,14 @@ export const saveCardSchema = z.object({
 });
 
 /** A new order for cards alone. */
-export const cardOrderSchema = orderSchema
-  .pick({
-    name: true,
-    email: true,
-    phone: true,
-    acceptTerms: true,
-    shownTotalKobo: true,
-  })
-  .extend({ cardId: z.uuid() });
+export const cardOrderSchema = z.object({
+  cardId: z.uuid(),
+  name: orderFields.name,
+  email: orderFields.email,
+  phone: orderFields.phone,
+  acceptTerms: orderFields.acceptTerms,
+  shownTotalKobo: orderFields.shownTotalKobo,
+});
 export type CardOrderInput = z.output<typeof cardOrderSchema>;
 
 export const addCardSchema = z.object({

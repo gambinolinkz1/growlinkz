@@ -1,5 +1,6 @@
 import { serve } from "inngest/next";
 
+import { deleteOldCardDraftsJob } from "@/inngest/functions/delete-old-card-drafts";
 import { helloWorld } from "@/inngest/functions/hello-world";
 import { makeCardFilesJob } from "@/inngest/functions/make-card-files";
 import { makeLogoFilesJob } from "@/inngest/functions/make-logo-files";
@@ -13,6 +14,7 @@ import { inngest } from "@/inngest/client";
 export const { GET, POST, PUT } = serve({
   client: inngest,
   functions: [
+    deleteOldCardDraftsJob,
     helloWorld,
     makeCardFilesJob,
     makeLogoFilesJob,

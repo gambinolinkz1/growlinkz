@@ -41,7 +41,8 @@ export function PaymentConfirmation({
   orderId,
   trackerHref,
   addOn,
-  brandingOnly,
+  saved,
+  hasRegistration,
   number,
   totalKobo,
   retryHref,
@@ -52,8 +53,10 @@ export function PaymentConfirmation({
   trackerHref: string;
   /** Added to an earlier order, not a new order. */
   addOn: "logo" | "cards" | null;
-  /** Just cards (and maybe a logo): no names or documents. */
-  brandingOnly: boolean;
+  /** What we still have if the payment didn't go through. */
+  saved: "names" | "logo" | "card";
+  /** False for a logo or cards on their own. */
+  hasRegistration: boolean;
   number: string;
   totalKobo: number;
   retryHref: string;
@@ -104,7 +107,7 @@ export function PaymentConfirmation({
           trackerHref={trackerHref}
           number={number}
           totalKobo={totalKobo}
-          brandingOnly={brandingOnly}
+          hasRegistration={hasRegistration}
           whatsapp={whatsapp}
         />
       )}
@@ -128,13 +131,9 @@ export function PaymentConfirmation({
         >
           <h1 className={confirmationTitle}>Your payment didn’t go through</h1>
           <p className="text-ink-3">
-            {addOn === "logo"
-              ? "Your logo is"
-              : addOn || brandingOnly
-                ? "Your card is"
-                : "Your names are"}{" "}
-            saved, so you can try again. If money left your account, message us
-            before paying again.
+            {saved === "names" ? "Your names are" : `Your ${saved} is`} saved,
+            so you can try again. If money left your account, message us before
+            paying again.
           </p>
           <Link
             href={retryHref}

@@ -1,4 +1,5 @@
 import { inngest } from "@/inngest/client";
+import { announceFilesReady } from "@/server/services/files-ready";
 import { makeLogoFiles } from "@/server/services/logo-files";
 import { LOGO_FILES_REQUESTED_EVENT } from "@/server/services/logo-orders";
 import {
@@ -18,6 +19,10 @@ export const makeLogoFilesJob = inngest.createFunction(
   },
   async ({ event, step }) => {
     const orderId = String(event.data.orderId ?? "");
-    return step.run("make-files", () => makeLogoFiles(orderId));
+    const result = await step.run("make-files", () => makeLogoFiles(orderId));
+    if (result === "delivered") {
+      await step.run("announce-files", () => announceFilesReady(orderId));
+    }
+    return result;
   },
 );

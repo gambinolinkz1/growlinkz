@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { db, putObject, renderLogoFiles } = vi.hoisted(() => ({
+const { db, putObject, recordFilesReady, renderLogoFiles } = vi.hoisted(() => ({
   db: {
     $transaction: vi.fn(),
     order: { findUnique: vi.fn() },
     logoDesign: { updateMany: vi.fn() },
-    orderUpdate: { create: vi.fn() },
   },
   putObject: vi.fn(),
   renderLogoFiles: vi.fn(),
+  recordFilesReady: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", () => ({ db }));
+vi.mock("@/server/services/files-ready", () => ({ recordFilesReady }));
 vi.mock("@sentry/nextjs", () => ({ captureMessage: vi.fn() }));
 vi.mock("@/server/integrations/r2/objects", () => ({ putObject }));
 vi.mock("@/server/services/logo-render", () => ({ renderLogoFiles }));
@@ -105,14 +106,18 @@ describe("makeLogoFiles", () => {
         data: expect.objectContaining({ status: "DELIVERED" }),
       }),
     );
-    expect(db.orderUpdate.create).toHaveBeenCalledOnce();
+    expect(recordFilesReady).toHaveBeenCalledWith(
+      db,
+      "o1",
+      "Your logo files are ready to download.",
+    );
   });
 
   it("doesn't deliver an old version a designer replaced meanwhile", async () => {
     db.order.findUnique.mockResolvedValue(order());
     db.logoDesign.updateMany.mockResolvedValue({ count: 0 });
     await expect(makeLogoFiles("o1")).resolves.toBe("stale");
-    expect(db.orderUpdate.create).not.toHaveBeenCalled();
+    expect(recordFilesReady).not.toHaveBeenCalled();
   });
 
   it("waits when R2 isn't set up, and does nothing twice", async () => {

@@ -35,10 +35,15 @@ export function CustomerCard({ order }: { order: AdminOrder }) {
             </a>,
           ],
           ...(order.businessType
-            ? ([
-                ["Business type", BUSINESS_TYPES[order.businessType]],
-                ["What they do", order.description],
-              ] satisfies [string, string][])
+            ? [
+                ["Business type", BUSINESS_TYPES[order.businessType]] as [
+                  string,
+                  string,
+                ],
+              ]
+            : []),
+          ...(order.description
+            ? [["What they do", order.description] as [string, string]]
             : []),
         ]}
       />

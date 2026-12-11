@@ -47,6 +47,22 @@ describe("listOrders", () => {
       customerEmail: { contains: "GL-0012", mode: "insensitive" },
     });
   });
+
+  it("separates registrations from branding-only orders", async () => {
+    const owner = { id: "o", agencyRole: "OWNER" as const };
+    await listOrders(owner, { type: "registration" });
+    await listOrders(owner, { type: "branding" });
+    const [registration, branding] = db.order.findMany.mock.calls.map(
+      ([query]) => query.where.AND,
+    );
+    const hasRegistration = {
+      OR: ["STARTER", "CAC_BUSINESS_NAME", "CAC_LTD"].map((key) => ({
+        items: { array_contains: [{ key }] },
+      })),
+    };
+    expect(registration).toContainEqual(hasRegistration);
+    expect(branding).toContainEqual({ NOT: hasRegistration });
+  });
 });
 
 describe("getAdminOrder", () => {
@@ -74,5 +90,17 @@ describe("getAdminOrder", () => {
       canAssignLawyer: false,
       requiredDocuments: ["GOVERNMENT_ID", "PASSPORT_PHOTO", "SIGNATURE"],
     });
+  });
+
+  it("asks for no documents on a logo-only order", async () => {
+    db.order.findUnique.mockResolvedValue({
+      id: "o1",
+      assignedLawyerId: null,
+      items: [{ key: "LOGO", label: "Logo", priceKobo: 1 }],
+      businessType: null,
+    });
+    await expect(
+      getAdminOrder({ id: "o", agencyRole: "OWNER" }, "o1"),
+    ).resolves.toMatchObject({ hasRegistration: false, requiredDocuments: [] });
   });
 });

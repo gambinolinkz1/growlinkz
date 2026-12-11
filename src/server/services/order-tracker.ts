@@ -3,14 +3,10 @@ import "server-only";
 import type { LogoDesignStatus } from "@/generated/prisma/client";
 import { inngest } from "@/inngest/client";
 import { requiredDocuments } from "@/lib/order-documents";
+import { buildTimeline, isPaidOrder } from "@/lib/order-status";
 import {
-  buildBrandingTimeline,
-  buildTimeline,
-  isPaidOrder,
-} from "@/lib/order-status";
-import {
-  isBrandingOnly,
-  priceBranding,
+  hasRegistration,
+  priceOrder,
   servicesForCard,
 } from "@/lib/service-catalog";
 import { isTrackingToken } from "@/lib/tracker-link";
@@ -80,7 +76,6 @@ export async function getTrackedOrder(token: string) {
     trackedLogo({ ...order, items }),
     trackedCards({ ...order, items }),
   ]);
-  const brandingOnly = isBrandingOnly(items);
   return {
     token: order.trackingToken,
     number: order.number,
@@ -89,17 +84,11 @@ export async function getTrackedOrder(token: string) {
     backupName: order.backupName,
     firstNameDecision: order.firstNameDecision,
     backupNameDecision: order.backupNameDecision,
-    services: items.map((item) => item.label),
+    items,
+    hasRegistration: hasRegistration(items),
     lawyerName: order.assignedLawyer?.name ?? null,
     paidAt,
-    /** Just a logo or cards: no CAC steps or documents. */
-    brandingOnly,
-    timeline: brandingOnly
-      ? buildBrandingTimeline(
-          { status: order.status, paidAt },
-          filesState([logo, cards]),
-        )
-      : buildTimeline({ ...order, paidAt }, history),
+    timeline: buildTimeline({ ...order, items, paidAt }, history),
     updates: order.updates,
     documents: requiredDocuments(
       order.businessType,
@@ -112,13 +101,6 @@ export async function getTrackedOrder(token: string) {
     logo,
     cards,
   };
-}
-
-/** How far the paid designs are, looking at the one that is furthest back. */
-function filesState(parts: ({ state: string } | null)[]) {
-  const states = parts.map((part) => part?.state);
-  if (states.includes("choose")) return "choose";
-  return states.includes("making") ? "making" : "ready";
 }
 
 /** The card section, in the same four states as the logo. */
@@ -139,7 +121,8 @@ async function trackedCards(
       }),
   };
   if (!hasPaidCard(order)) {
-    const priced = priceBranding(
+    const priced = priceOrder(
+      null,
       servicesForCard("name", order.items),
       paystackMode() === "off" ? [] : await cardOffers(),
     );

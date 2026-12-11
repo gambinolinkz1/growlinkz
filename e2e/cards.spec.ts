@@ -156,7 +156,10 @@ for (const width of [1440, 390]) {
       await expect(page.getByLabel("Email", { exact: true })).toHaveValue(
         "ola@example.com",
       );
-      await expect(page.getByText(/printing isn’t included/)).toBeVisible();
+      await expect(page.getByText(/Printing isn’t included/)).toBeVisible();
+      await expect(page.getByText(/can’t refund a card/)).toBeVisible();
+      await expect(page.getByText(/fixed free/)).toBeVisible();
+      await expect(page.getByText("Business card files")).toBeVisible();
       await expectAccessibleAndFits(page);
       await page.goBack();
     } else {
@@ -189,6 +192,60 @@ test("a card starts from the customer's logo", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Montserrat" }),
   ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("orders a card with its logo, under the terms for files", async ({
+  page,
+}) => {
+  const key = process.env.PAYSTACK_SECRET_KEY ?? "";
+  test.skip(!key.startsWith("sk_test_"), "needs a Paystack test key");
+  // Stop at Paystack's door: no card is entered.
+  await page.route("https://checkout.paystack.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<h1>Paystack</h1>" }),
+  );
+  const id = randomUUID();
+  await sql(
+    `INSERT INTO "BusinessCardDesign" ("id", "config", "updatedAt") VALUES ($1, $2, now())`,
+    [id, JSON.stringify(testCard())],
+  );
+  await page.goto(`/start/cards/order?card=${id}`);
+  await expect(page.getByText(/can’t refund them once/)).toBeVisible();
+  await expect(page.getByText(/CAC/)).toHaveCount(0);
+  const email = `card-${randomUUID()}@example.com`;
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Phone (WhatsApp)").fill("0803 123 4567");
+  const pay = page.getByRole("button", { name: "Pay securely with Paystack" });
+  await pay.click();
+  await expect(page.getByText(/accept the terms/)).toBeVisible();
+  await page.getByRole("checkbox", { name: /I accept/ }).check();
+  await pay.click();
+  await page.waitForURL(/checkout\.paystack\.com/, { timeout: 30_000 });
+
+  const { rows } = await sql(
+    `SELECT o."id", o."items", o."termsVersion", o."businessType", p."reference"
+     FROM "Order" o JOIN "Payment" p ON p."orderId" = o."id"
+     WHERE o."customerEmail" = $1`,
+    [email],
+  );
+  expect(rows).toHaveLength(1);
+  expect(rows[0].items.map((sold: { key: string }) => sold.key)).toEqual([
+    "LOGO",
+    "BUSINESS_CARD",
+  ]);
+  expect(rows[0]).toMatchObject({
+    businessType: null,
+    termsVersion: expect.stringMatching(/^logo-.+\+cards-/),
+  });
+
+  // If it fails, they can go back to the same card.
+  await sql(`UPDATE "Payment" SET "status" = 'FAILED' WHERE "orderId" = $1`, [
+    rows[0].id,
+  ]);
+  await page.goto(`/start/order/success?reference=${rows[0].reference}`);
+  await expect(page.getByText(/Your card is saved/)).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Try payment again" }),
+  ).toHaveAttribute("href", /\/start\/cards\/order\?card=/);
 });
 
 test("cards bought with the order are made from the tracker", async ({

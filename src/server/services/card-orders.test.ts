@@ -25,6 +25,7 @@ vi.mock("@/server/integrations/paystack/initialize-transaction", () => ({
   initializeTransaction,
 }));
 
+import { CARD_TERMS, LOGO_AND_CARD_TERMS } from "@/config/order-terms";
 import { nameOnlyLogo } from "@/lib/cards/config";
 import { testCard } from "@/lib/cards/test-config";
 import { testLogo } from "@/lib/logo/test-config";
@@ -82,6 +83,7 @@ describe("placeCardOrder", () => {
     const { data } = db.order.create.mock.calls[0][0];
     expect(data).toMatchObject({
       firstName: "Crestgate",
+      termsVersion: CARD_TERMS.version,
       items: [CARD],
       totalKobo: 2_000_000,
       cardDesign: { create: { config: nameCard } },
@@ -96,6 +98,7 @@ describe("placeCardOrder", () => {
     await placeCardOrder({ ...input, shownTotalKobo: 5_000_000 }, context);
     expect(db.order.create.mock.calls[0][0].data).toMatchObject({
       items: [LOGO, CARD],
+      termsVersion: LOGO_AND_CARD_TERMS.version,
       totalKobo: 5_000_000,
       logoDesign: { create: { config: card.logo } },
     });
@@ -151,7 +154,7 @@ describe("addCardToOrder", () => {
     expect(saved).toMatchObject({ status: "DRAFT", config: { logo: ownLogo } });
     expect(db.payment.create.mock.calls[0][0].data).toMatchObject({
       amountKobo: 2_000_000,
-      addOn: { items: [CARD] },
+      addOn: { items: [CARD], termsVersion: CARD_TERMS.version },
     });
     expect(send).not.toHaveBeenCalled();
   });

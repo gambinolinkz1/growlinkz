@@ -50,11 +50,10 @@ export function PublicLogoBuilder({
       router.push(nextPage(id));
     });
   }
-  // A registration order always starts from a name check.
+  // With a name check it joins that registration; otherwise it's ordered on
+  // its own.
   const orderPage = (id: string) =>
-    checkId
-      ? `/start/order?${logoQuery({ check: checkId, logo: id })}`
-      : `/start?${logoQuery({ logo: id })}`;
+    `/start/order?${logoQuery({ check: checkId, logo: id })}`;
 
   return (
     <LogoBuilder start={start}>

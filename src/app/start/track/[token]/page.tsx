@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 
 import { SetupHeader } from "@/components/start/SetupHeader";
 import { CardsCard } from "@/components/track/CardsCard";
@@ -10,7 +10,7 @@ import { LogoCard } from "@/components/track/LogoCard";
 import { TrackerTimeline } from "@/components/track/TrackerTimeline";
 import { UpdatesCard } from "@/components/track/UpdatesCard";
 import { formatLagos } from "@/lib/lagos-time";
-import { activeName, ORDER_STATUS_LABELS } from "@/lib/order-status";
+import { activeName, customerStatusLabel } from "@/lib/order-status";
 import { formatOrderNumber } from "@/lib/service-catalog";
 import { getTrackedOrder } from "@/server/services/order-tracker";
 
@@ -30,9 +30,18 @@ const OFF_PATH: Partial<Record<string, string>> = {
     "This order was cancelled. Message us on WhatsApp if you have questions.",
 };
 
+/** Once per request: the step bar and the page both need it. */
+const loadOrder = cache(getTrackedOrder);
+
+/** Ticks off the earlier steps only if the order went through them. */
+async function TrackerHeader({ params }: PageProps<"/start/track/[token]">) {
+  const order = await loadOrder((await params).token);
+  return <SetupHeader current={3} showDone={order?.hasRegistration ?? false} />;
+}
+
 async function Tracker({ params }: PageProps<"/start/track/[token]">) {
   const { token } = await params;
-  const order = await getTrackedOrder(token);
+  const order = await loadOrder(token);
   if (!order) notFound();
   const number = formatOrderNumber(order.number);
 
@@ -48,12 +57,12 @@ async function Tracker({ params }: PageProps<"/start/track/[token]">) {
             {activeName(order)}
           </h1>
           <p className="mt-1.5 text-ink-3">
-            {order.services.join(" + ")}
+            {order.items.map((item) => item.label).join(" + ")}
             {order.lawyerName && ` · handled by ${order.lawyerName}`}
           </p>
         </div>
         <p className="rounded-full bg-white px-3.5 py-1.5 text-sm font-bold">
-          {ORDER_STATUS_LABELS[order.status]}
+          {customerStatusLabel(order.status, order.items)}
         </p>
       </div>
 
@@ -75,11 +84,11 @@ async function Tracker({ params }: PageProps<"/start/track/[token]">) {
           <DocumentsCard order={order} orderNumber={number} />
           <LogoCard order={order} orderNumber={number} />
           <CardsCard order={order} orderNumber={number} />
-          <UpdatesCard updates={order.updates} />
+          <UpdatesCard updates={order.updates} items={order.items} />
         </aside>
       </div>
 
-      {!order.brandingOnly && <CheckOnCac />}
+      {order.hasRegistration && <CheckOnCac />}
     </>
   );
 }
@@ -89,7 +98,9 @@ export default function TrackOrderPage(
 ) {
   return (
     <>
-      <SetupHeader current={3} />
+      <Suspense fallback={<SetupHeader current={3} showDone={false} />}>
+        <TrackerHeader {...props} />
+      </Suspense>
       <main
         id="main"
         className="mx-auto flex max-w-[1248px] flex-col gap-5 px-4 py-8 sm:px-6"

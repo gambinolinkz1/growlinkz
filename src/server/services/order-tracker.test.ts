@@ -109,6 +109,31 @@ describe("getTrackedOrder", () => {
   });
 });
 
+it("a logo-only order has two steps and asks for no documents", async () => {
+  db.order.findUnique.mockResolvedValue({
+    trackingToken: token,
+    number: 12,
+    status: "PAID",
+    firstName: "Crestgate Homes",
+    backupName: null,
+    firstNameDecision: null,
+    backupNameDecision: null,
+    businessType: null,
+    items: [{ key: "LOGO", label: "Logo", priceKobo: 1 }],
+    assignedLawyer: null,
+    payments: [{ paidAt: new Date("2026-12-04T09:00:00Z") }],
+    updates: [],
+    documents: [],
+    logoDesign: null,
+  });
+  const order = await getTrackedOrder(token);
+  expect(order).toMatchObject({ hasRegistration: false, documents: [] });
+  expect(order?.timeline?.map((step) => step.title)).toEqual([
+    "Paid",
+    "Files ready",
+  ]);
+});
+
 describe("the logo on the tracker", () => {
   const CAC = { key: "CAC_BUSINESS_NAME", label: "CAC", priceKobo: 1 };
   const LOGO = { key: "LOGO", label: "Logo", priceKobo: 1 };
@@ -197,7 +222,7 @@ describe("an order for cards alone", () => {
   it("has no CAC steps or documents, and ends when the files are ready", async () => {
     const making = await track({ config: testCard(), status: "PAID" });
     expect(making).toMatchObject({
-      brandingOnly: true,
+      hasRegistration: false,
       documents: [],
       logo: null,
       cards: {
@@ -207,11 +232,14 @@ describe("an order for cards alone", () => {
     });
     expect(making?.timeline?.map(({ title, state }) => [title, state])).toEqual(
       [
-        ["Paid", "done"],
-        ["Making your files", "current"],
+        ["Paid", "current"],
+        ["Files ready", "next"],
       ],
     );
-    const ready = await track({ config: testCard(), status: "DELIVERED" });
+    const ready = await track(
+      { config: testCard(), status: "DELIVERED" },
+      { status: "COMPLETED" },
+    );
     expect(ready?.cards?.state).toBe("ready");
     expect(ready?.timeline?.at(-1)).toMatchObject({
       title: "Files ready",

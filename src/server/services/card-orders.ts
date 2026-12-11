@@ -2,10 +2,10 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { ORDER_TERMS } from "@/config/order-terms";
+import { termsFor } from "@/config/order-terms";
 import {
   formatOrderNumber,
-  priceBranding,
+  priceOrder,
   servicesForCard,
 } from "@/lib/service-catalog";
 import type { CardOrderInput } from "@/lib/validation/card";
@@ -23,7 +23,8 @@ export async function getCardOrderDraft(id: string) {
   if (!draft) return null;
   return {
     ...draft,
-    priced: priceBranding(
+    priced: priceOrder(
+      null,
       servicesForCard(draft.config.mode),
       await cardOffers(),
     ),
@@ -74,7 +75,7 @@ export async function placeCardOrder(
       description: "",
       items: priced.items,
       totalKobo: priced.totalKobo,
-      termsVersion: ORDER_TERMS.version,
+      termsVersion: termsFor(priced.items).version,
       termsAcceptedAt: now,
       payments: { create: { reference, amountKobo: priced.totalKobo } },
       // Copies, so editing the draft later changes nothing here.

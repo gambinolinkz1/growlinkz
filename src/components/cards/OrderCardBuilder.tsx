@@ -8,11 +8,12 @@ import { addCard } from "@/app/_actions/cards";
 import { ActionBar, limeButton } from "@/components/logo/ActionBar";
 import { TermsBox } from "@/components/order/TermsBox";
 import { whatsappUrl } from "@/components/start/whatsapp";
+import { termsFor } from "@/config/order-terms";
 import type { CardConfig } from "@/lib/cards/config";
 import { formatNaira } from "@/lib/money";
 import {
   formatOrderNumber,
-  priceBranding,
+  priceOrder,
   servicesForCard,
 } from "@/lib/service-catalog";
 import { trackerPath } from "@/lib/tracker-link";
@@ -94,7 +95,8 @@ export function OrderCardBuilder({
             </>
           );
         }
-        const priced = priceBranding(
+        const priced = priceOrder(
+          null,
           keys,
           order.paymentMode === "off" ? [] : order.offers,
         );
@@ -131,7 +133,11 @@ export function OrderCardBuilder({
                 is taken.
               </p>
             )}
-            <TermsBox accepted={accepted} onChange={setAccepted} />
+            <TermsBox
+              terms={termsFor(priced.items)}
+              accepted={accepted}
+              onChange={setAccepted}
+            />
             <ActionBar
               title={`Add this card to order ${number}`}
               text={

@@ -69,11 +69,15 @@ Current phase: **Phase 1**
   - An order without a logo can add one from its tracker (second payment). `/admin/orders/[id]/logo` lets OWNER and DESIGNER edit the logo and replace the files.
   - Migration `add_logo_designs`. Applied to the test database only.
   - **Not checked live:** a real R2 upload, a real Paystack payment, the AI call with a real key, and the admin screens behind a sign-in (their components were checked on a temporary page).
+- [x] 2026-12-11 — Branding-only orders: "Add to order" on `/start/logo` goes straight to a logo-only checkout, with CAC registration as an optional extra; two-step tracker (Paid → Files ready); emails, admin and validation accept orders without a registration
+  - Migration `allow_branding_only_orders` (`backupName` and `businessType` can be null). Applied to the test database only. `/admin/orders` has a "Type" filter.
+  - `e2e/branding-order.spec.ts` goes through Paystack's test API and a signed webhook. Making the files (Inngest, R2) and the admin screens were not checked live.
 - [ ] Logo builder, rest: "Have a designer polish it", trademark check as a service, uploading a designer's own SVG
 - [x] 2026-12-11 — Setup · Business card creator (`/start/cards`): details form, 8 designs in the logo's colours and font (or just the business name), editable colours and font, front and back, QR code on either side (WhatsApp with optional text, vCard, website, Instagram) with "Scan to test"
   - After payment `make-card-files` stores a print-ready PDF (3.5 × 2 in or 90 × 55 mm, 3 mm bleed, crop marks, outlined text), a 300 dpi PNG of each side and a `.vcf` in private R2; the tracker has the download links. Previews are watermarked.
   - "Add to order" makes an order for cards alone (plus the logo if it isn't paid for), or adds them to an order from its tracker. `/admin/orders/[id]/cards` lets OWNER and DESIGNER edit the card and make the files again; the designer's list is now "Design orders".
-  - Migration `add_business_card_designs` (new table, two columns made optional, price list wording). Applied to the test database only; production runs it on build.
+  - Files-only card terms, and a nightly job that deletes unpaid card drafts 30 days after their last change.
+  - Migration `add_business_card_designs` (new table, price list wording: "Business card files"). Applied to the test database only; production runs it on build.
   - **Not checked live:** a real R2 upload, a real Paystack payment, and the admin screens behind a sign-in. The PDF was checked by eye on screen and its measurements by tests; no print shop has tried it.
 - [ ] Logo and card builders: print stacked Yoruba tone marks (ọ̀, ẹ́)
 - [ ] Business cards, rest: print orders (quantity, finish, delivery), CMYK colours if a printer asks
@@ -151,7 +155,7 @@ Current phase: **Phase 1**
 
 ## Decisions
 
-- 2026-12-11 — Orders can now be for a logo-and-cards or cards alone, with no name check (changes the 2026-12-10 "every order has one registration" rule). They skip every CAC step. A logo on its own is still not sold separately.
+- 2026-12-11 — Unpaid card drafts are deleted 30 days after their last change, not 30 days after they were made, so a card someone is still working on stays. A branding-only order completes itself when its last files are ready.
 - 2026-12-11 — A card with a logo on it needs the logo paid for, because the print PDF contains the clean logo. A name-only card needs just the card.
 - 2026-12-11 — `BUSINESS_CARD` now means files to print, not 100 printed cards. The migration changes our original label and description only where nobody edited them, and keeps every price.
 - 2026-12-11 — Stacked tone marks (ọ̀, ẹ́) can't be printed on cards or logos yet: they have no single character, and placing them needs new font data. The builders say which letter to use instead. Single letters (ọ, ẹ, ṣ, á, à) work.
@@ -161,7 +165,9 @@ Current phase: **Phase 1**
 - 2026-12-10 — Order statuses follow the tracker steps. NAME_APPROVED / NAME_REJECTED are set only by "name approved/rejected" (so a rejected first choice always switches to the backup); the other statuses are set by hand. REFUNDED and CANCELLED are OWNER only. A lawyer opening an order not assigned to them gets a 404.
 - 2026-12-10 — Logos are composed by rules from open-licence icons and fonts (supersedes the planned vector image model and `LOGO_MODEL_API_KEY`). Other businesses can end up with the same symbol, so the builder says so and suggests a trademark check.
 - 2026-12-10 — Ordering copies the logo draft onto the order, and a paid logo can't be changed by the customer, only by the team (they ask on WhatsApp).
-- 2026-12-10 — No logo-only orders: every order still has one registration. Existing customers add a logo from the tracker as a second `Payment`; the items join the order only in the webhook.
+- 2026-12-11 — Orders don't need a registration: a logo or business cards can be bought alone (supersedes "no logo-only orders" of 2026-12-10 and "every order has exactly one CAC registration" of 2026-12-08). SCUML still needs one. A visitor who already checked names keeps the registration order, with a link to order only the logo.
+- 2026-12-11 — A logo-only order completes itself when its files are ready, which also emails the customer. With cards or a registration on the order, the team sets the status.
+- 2026-12-10 — Existing customers add a logo from the tracker as a second `Payment`; the items join the order only in the webhook.
 - 2026-12-10 — DESIGNER gets a separate, smaller query and page instead of being added to `canSeeOrder`, which would also have let them change statuses and see contact details. Every designer sees every paid logo order; there is no assignment yet.
 - 2026-12-10 — "Replace the file" means saving from the editor, which makes every file again. Uploading a finished file from another tool is not built.
 - 2026-12-10 — `opentype.js` is pinned to 2.0.0 (2.0.1 was hours old). We write path data ourselves because its `toPathData()` can output `NaN`, and kerning is measured in Chromium because it can't read some fonts' kerning tables.
@@ -207,13 +213,15 @@ Current phase: **Phase 1**
   - Run `prisma migrate deploy` on the preview database (migration `add_business_card_designs`), or saving a card there fails. Other pages keep working.
   - Check the "Business card files" price at `/admin/settings/prices`: it was set for 100 printed cards. The STARTER bundle too.
   - Anyone who already paid for "Business cards (100)" was promised printed cards: print those by hand.
-  - Terms: the order page shows the registration terms, which say nothing about refunds or changes for design files (`src/config/order-terms.ts`).
+  - Confirm or reword the card terms (`CARD_TERMS` in `src/config/order-terms.ts`). An order with a registration still shows only the registration terms, even when a logo or cards are on it.
   - Send one PDF to the print shop you use and scan the printed code before selling.
+- Branding-only orders (2026-12-11):
+  - Confirm or reword the logo terms (`LOGO_TERMS` in `src/config/order-terms.ts`), above all the refund line. The wording is a draft.
+  - Run `prisma migrate deploy` on the preview database (migration `allow_branding_only_orders`), or logo-only checkout fails there.
 - Logo builder (2026-12-10):
   - Run `prisma migrate deploy` on the preview database (migration `add_logo_designs`), or order and tracker pages on the preview fail.
   - Needs R2 (below) to make files, and Paystack to sell logos on the site. A logo paid for before R2 is set up waits and raises a Sentry error; opening it in the admin and saving makes the files.
   - Save the real Logo price at `/admin/settings/prices`.
-  - Read the terms shown when adding a logo to an order: they are the registration terms and say nothing about logo refunds or changes (`src/config/order-terms.ts`).
   - Give the designer the role: they sign in once, then set `agencyRole = DESIGNER` on their `User` row.
 - Track + Admin orders (2026-12-10):
   - Run `prisma migrate deploy` on the preview database (migration `add_order_tracking`), or every order page on the preview fails.

@@ -1,7 +1,3 @@
--- AlterTable
-ALTER TABLE "Order" ALTER COLUMN "backupName" DROP NOT NULL,
-ALTER COLUMN "businessType" DROP NOT NULL;
-
 -- CreateTable
 CREATE TABLE "BusinessCardDesign" (
     "id" TEXT NOT NULL,
@@ -25,7 +21,6 @@ CREATE INDEX "BusinessCardDesign_status_createdAt_idx" ON "BusinessCardDesign"("
 
 -- AddForeignKey
 ALTER TABLE "BusinessCardDesign" ADD CONSTRAINT "BusinessCardDesign_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
-
 
 -- Cards are now files to print, not printed cards. Only our original wording
 -- changes; the OWNER's own label and every price stay.

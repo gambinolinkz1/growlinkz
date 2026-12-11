@@ -1,19 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { db, putObject, renderCardFiles } = vi.hoisted(() => ({
+const { db, putObject, recordFilesReady, renderCardFiles } = vi.hoisted(() => ({
   db: {
     $transaction: vi.fn(),
     order: { findUnique: vi.fn() },
     businessCardDesign: { findUnique: vi.fn(), updateMany: vi.fn() },
-    orderUpdate: { create: vi.fn() },
   },
   putObject: vi.fn(),
+  recordFilesReady: vi.fn(),
   renderCardFiles: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", () => ({ db }));
 vi.mock("@sentry/nextjs", () => ({ captureMessage: vi.fn() }));
 vi.mock("@/server/integrations/r2/objects", () => ({ putObject }));
+vi.mock("@/server/services/files-ready", () => ({ recordFilesReady }));
 vi.mock("@/server/services/card-render", () => ({ renderCardFiles }));
 
 import { nameOnlyLogo } from "@/lib/cards/config";
@@ -109,13 +110,17 @@ describe("makeCardFiles", () => {
     expect(putObject.mock.calls.map(([, key]) => key)).toEqual(
       stored.files.map(({ key }) => key),
     );
-    expect(db.orderUpdate.create).toHaveBeenCalledOnce();
+    expect(recordFilesReady).toHaveBeenCalledWith(
+      db,
+      "o1",
+      "Your business card files are ready to download.",
+    );
   });
 
   it("doesn't deliver an old version a designer replaced meanwhile", async () => {
     db.businessCardDesign.updateMany.mockResolvedValue({ count: 0 });
     await expect(makeCardFiles("o1")).resolves.toBe("stale");
-    expect(db.orderUpdate.create).not.toHaveBeenCalled();
+    expect(recordFilesReady).not.toHaveBeenCalled();
   });
 
   it("does nothing for orders without a card design, or twice", async () => {

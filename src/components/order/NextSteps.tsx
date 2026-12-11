@@ -1,15 +1,23 @@
 import { cn } from "@/lib/utils";
 
-const STEPS = [
+const REGISTRATION_STEPS = [
   "Paid",
   "Lawyer reviews your names",
   "Names filed with CAC",
   "Certificate ready",
 ];
-/** Just paid, so the lawyer's review is what happens now. */
+const BRANDING_STEPS = ["Paid", "Files ready"];
+/** Just paid, so the step after it is what happens now. */
 const CURRENT = 1;
 
-export function NextSteps({ startMs }: { startMs: number }) {
+export function NextSteps({
+  startMs,
+  hasRegistration,
+}: {
+  startMs: number;
+  hasRegistration: boolean;
+}) {
+  const steps = hasRegistration ? REGISTRATION_STEPS : BRANDING_STEPS;
   return (
     <div className="w-full text-left">
       <h2
@@ -19,7 +27,7 @@ export function NextSteps({ startMs }: { startMs: number }) {
         What happens next
       </h2>
       <ol>
-        {STEPS.map((step, i) => {
+        {steps.map((step, i) => {
           const done = i < CURRENT;
           const current = i === CURRENT;
           return (
@@ -29,7 +37,7 @@ export function NextSteps({ startMs }: { startMs: number }) {
               className="relative flex animate-fade-up items-start gap-3 pb-4 last:pb-0"
               style={{ animationDelay: `${startMs + 200 + i * 250}ms` }}
             >
-              {i < STEPS.length - 1 && (
+              {i < steps.length - 1 && (
                 <span
                   className={cn(
                     "absolute top-6 bottom-0 left-[11px] w-0.5",

@@ -8,7 +8,7 @@ import { saveCard } from "@/app/_actions/cards";
 import { ActionBar, limeButton } from "@/components/logo/ActionBar";
 import type { CardConfig } from "@/lib/cards/config";
 import { formatNaira } from "@/lib/money";
-import { priceBranding, servicesForCard } from "@/lib/service-catalog";
+import { priceOrder, servicesForCard } from "@/lib/service-catalog";
 import type { CardStart } from "@/server/services/card-drafts";
 
 import { CARD_KIT, LOGO_TOO } from "./card-kit";
@@ -46,7 +46,7 @@ export function PublicCardBuilder({ start }: { start: CardStart }) {
         const priced =
           start.paymentMode === "off"
             ? null
-            : priceBranding(servicesForCard(config.mode), start.offers);
+            : priceOrder(null, servicesForCard(config.mode), start.offers);
         return (
           <>
             <ActionBar

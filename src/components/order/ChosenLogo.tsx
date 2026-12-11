@@ -39,6 +39,14 @@ export function ChosenLogo({
       >
         {logoId ? "Change your logo" : "Design your logo now"}
       </Link>
+      {logoId && (
+        <Link
+          href={`/start/order?${logoQuery({ logo: logoId })}`}
+          className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-green hover:text-green-dark"
+        >
+          Order only the logo, without registering
+        </Link>
+      )}
     </section>
   );
 }

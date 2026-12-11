@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { ORDER_TERMS } from "@/config/order-terms";
+import { termsFor } from "@/config/order-terms";
 import { formatOrderNumber, type OrderItem } from "@/lib/service-catalog";
 import { db } from "@/server/db";
 import type { AddOn } from "@/server/services/order-items";
@@ -22,7 +22,7 @@ export async function startAddOnPayment(
   const amountKobo = items.reduce((sum, item) => sum + item.priceKobo, 0);
   const addOn: AddOn = {
     items,
-    termsVersion: ORDER_TERMS.version,
+    termsVersion: termsFor(items).version,
     termsAcceptedAt: new Date().toISOString(),
   };
   await db.payment.create({

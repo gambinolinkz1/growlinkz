@@ -18,6 +18,7 @@ import {
 } from "@/server/services/card-access-logic";
 import { renderCardFiles } from "@/server/services/card-render";
 import { findOrderCard } from "@/server/services/card-store";
+import { recordFilesReady } from "@/server/services/files-ready";
 import type { OrderViewer } from "@/server/services/order-access-logic";
 import {
   orderItemsSchema,
@@ -86,17 +87,13 @@ export async function makeCardFiles(
       },
     });
     if (count === 0) return "stale";
-    await tx.orderUpdate.create({
-      data: {
-        orderId,
-        kind: "NOTE",
-        message:
-          design.version === 1
-            ? "Your business card files are ready to download."
-            : "We updated your business card. The new files are ready to download.",
-        public: true,
-      },
-    });
+    await recordFilesReady(
+      tx,
+      orderId,
+      design.version === 1
+        ? "Your business card files are ready to download."
+        : "We updated your business card. The new files are ready to download.",
+    );
     return "delivered";
   });
 }

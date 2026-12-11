@@ -2,6 +2,7 @@ import type {
   BusinessType,
   OrderDocumentKind,
 } from "@/generated/prisma/client";
+import { hasRegistration } from "@/lib/service-catalog";
 
 export const DOCUMENT_LABELS: Record<OrderDocumentKind, string> = {
   GOVERNMENT_ID: "Government ID (NIN slip or passport)",
@@ -17,14 +18,13 @@ export const DOCUMENT_KINDS = Object.keys(
 /**
  * What the lawyer needs for an order. Placeholder until the lawyer confirms:
  * every registration needs ID, photo and signature; a company or a SCUML
- * filing also needs proof of address. Orders for just a logo or cards
- * (no business type) need nothing.
+ * filing also needs proof of address. A branding-only order needs nothing.
  */
 export function requiredDocuments(
   businessType: BusinessType | null,
   serviceKeys: readonly string[],
 ): OrderDocumentKind[] {
-  if (!businessType) return [];
+  if (!hasRegistration(serviceKeys.map((key) => ({ key })))) return [];
   const needsAddress =
     businessType !== "BUSINESS_NAME" || serviceKeys.includes("SCUML");
   return needsAddress

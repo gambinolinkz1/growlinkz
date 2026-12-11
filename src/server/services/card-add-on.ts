@@ -4,7 +4,7 @@ import { inngest } from "@/inngest/client";
 import { startingCard, type CardConfig } from "@/lib/cards/config";
 import { brandName, logoConfigSchema } from "@/lib/logo/config";
 import { activeName, isPaidOrder } from "@/lib/order-status";
-import { priceBranding, servicesForCard } from "@/lib/service-catalog";
+import { priceOrder, servicesForCard } from "@/lib/service-catalog";
 import { isTrackingToken } from "@/lib/tracker-link";
 import { db } from "@/server/db";
 import { NotFoundError, ValidationError } from "@/server/errors";
@@ -127,7 +127,8 @@ export async function addCardToOrder(
     return { status: "added" };
   }
 
-  const priced = priceBranding(
+  const priced = priceOrder(
+    null,
     keys,
     paystackMode() === "off" ? [] : await cardOffers(),
   );

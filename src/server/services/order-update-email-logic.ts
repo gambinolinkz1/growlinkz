@@ -3,23 +3,26 @@ import type {
   OrderUpdate,
   PrismaClient,
 } from "@/generated/prisma/client";
-import { ORDER_STATUS_LABELS } from "@/lib/order-status";
+import { customerStatusLabel } from "@/lib/order-status";
 import { formatOrderNumber } from "@/lib/service-catalog";
 import type { Email } from "@/server/integrations/resend/send-email";
 
 import { render, type Content } from "./order-email-logic";
+import { orderItemsSchema } from "./order-items";
 
 const KEEP_PRIVATE =
   "Keep this link private: anyone who has it can see your order.";
 
 /** Only a public update is ever passed in: internal notes never get here. */
 export function buildStatusEmail(
-  order: Pick<Order, "number" | "customerName">,
+  order: Pick<Order, "number" | "customerName" | "items">,
   update: Pick<OrderUpdate, "status" | "message">,
   trackerUrl: string,
 ): Content {
   const number = formatOrderNumber(order.number);
-  const label = update.status ? ORDER_STATUS_LABELS[update.status] : "Update";
+  const label = update.status
+    ? customerStatusLabel(update.status, orderItemsSchema.parse(order.items))
+    : "Update";
   return render(
     `Order ${number}: ${label}`,
     `Hi ${order.customerName}, there’s news on your order ${number}.`,

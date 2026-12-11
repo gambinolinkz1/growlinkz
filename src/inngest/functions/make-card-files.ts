@@ -1,6 +1,7 @@
 import { inngest } from "@/inngest/client";
 import { CARD_FILES_REQUESTED_EVENT } from "@/server/services/card-add-on";
 import { makeCardFiles } from "@/server/services/card-files";
+import { announceFilesReady } from "@/server/services/files-ready";
 import {
   ORDER_ADD_ON_PAID_EVENT,
   ORDER_PAID_EVENT,
@@ -18,6 +19,10 @@ export const makeCardFilesJob = inngest.createFunction(
   },
   async ({ event, step }) => {
     const orderId = String(event.data.orderId ?? "");
-    return step.run("make-files", () => makeCardFiles(orderId));
+    const result = await step.run("make-files", () => makeCardFiles(orderId));
+    if (result === "delivered") {
+      await step.run("announce-files", () => announceFilesReady(orderId));
+    }
+    return result;
   },
 );

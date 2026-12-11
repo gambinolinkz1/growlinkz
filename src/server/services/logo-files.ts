@@ -17,6 +17,7 @@ import {
 } from "@/server/services/logo-access-logic";
 import { renderLogoFiles } from "@/server/services/logo-render";
 import type { OrderViewer } from "@/server/services/order-access-logic";
+import { recordFilesReady } from "@/server/services/files-ready";
 import {
   orderItemsSchema,
   storedFilesSchema,
@@ -83,17 +84,13 @@ export async function makeLogoFiles(
       },
     });
     if (count === 0) return "stale";
-    await tx.orderUpdate.create({
-      data: {
-        orderId,
-        kind: "NOTE",
-        message:
-          design.version === 1
-            ? "Your logo files are ready to download."
-            : "We updated your logo. The new files are ready to download.",
-        public: true,
-      },
-    });
+    await recordFilesReady(
+      tx,
+      orderId,
+      design.version === 1
+        ? "Your logo files are ready to download."
+        : "We updated your logo. The new files are ready to download.",
+    );
     return "delivered";
   });
 }

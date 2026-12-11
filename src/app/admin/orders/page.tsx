@@ -46,7 +46,9 @@ export default async function OrdersPage({
   }
   const filters = orderFiltersSchema.parse(await searchParams);
   const orders = await listOrders(viewer, filters);
-  const filtered = Boolean(filters.status || filters.service || filters.q);
+  const filtered = Boolean(
+    filters.status || filters.type || filters.service || filters.q,
+  );
 
   return (
     <main className="mx-auto flex max-w-[1200px] flex-col gap-[18px] px-4 py-7 sm:px-8">
@@ -115,11 +117,11 @@ export default async function OrdersPage({
                   </td>
                   <td className="px-4 py-3">
                     {order.firstName}
-                    {order.backupName && (
-                      <span className="block text-xs text-muted-foreground">
-                        Backup: {order.backupName}
-                      </span>
-                    )}
+                    <span className="block text-xs text-muted-foreground">
+                      {order.backupName
+                        ? `Backup: ${order.backupName}`
+                        : "No registration"}
+                    </span>
                   </td>
                   <td className="px-4 py-3">
                     {orderItemsSchema

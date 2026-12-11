@@ -2,7 +2,7 @@ import "server-only";
 
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
 import { requiredDocuments } from "@/lib/order-documents";
-import { isBrandingOnly } from "@/lib/service-catalog";
+import { hasRegistration, REGISTRATION_KEYS } from "@/lib/service-catalog";
 import { db } from "@/server/db";
 import { NotFoundError } from "@/server/errors";
 import {
@@ -17,6 +17,8 @@ import { orderItemsSchema } from "@/server/services/order-email-logic";
 export type OrderFilters = {
   status?: OrderStatus;
   service?: string;
+  /** Orders with a CAC registration, or branding on its own. */
+  type?: "registration" | "branding";
   q?: string;
 };
 
@@ -40,6 +42,13 @@ function searchWhere(q: string): Prisma.OrderWhereInput {
   };
 }
 
+/** hasRegistration() as a Prisma filter. */
+const HAS_REGISTRATION: Prisma.OrderWhereInput = {
+  OR: REGISTRATION_KEYS.map((key) => ({
+    items: { array_contains: [{ key }] },
+  })),
+};
+
 /** Newest first; a LAWYER gets only the orders assigned to them. */
 export async function listOrders(viewer: OrderViewer, filters: OrderFilters) {
   const visible = visibleOrdersWhere(viewer);
@@ -54,6 +63,8 @@ export async function listOrders(viewer: OrderViewer, filters: OrderFilters) {
           ? { items: { array_contains: [{ key: filters.service }] } }
           : {},
         q ? searchWhere(q) : {},
+        filters.type === "registration" ? HAS_REGISTRATION : {},
+        filters.type === "branding" ? { NOT: HAS_REGISTRATION } : {},
       ],
     },
     select: {
@@ -126,7 +137,7 @@ export async function getAdminOrder(viewer: OrderViewer, orderId: string) {
   return {
     ...order,
     items,
-    brandingOnly: isBrandingOnly(items),
+    hasRegistration: hasRegistration(items),
     requiredDocuments: requiredDocuments(
       order.businessType,
       items.map((item) => item.key),
