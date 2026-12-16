@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CARD_TERMS, LOGO_TERMS, ORDER_TERMS } from "@/config/order-terms";
+import {
+  BUNDLE_TERMS,
+  CARD_TERMS,
+  LOGO_TERMS,
+  ORDER_TERMS,
+} from "@/config/order-terms";
 import type { Order } from "@/generated/prisma/client";
 
 import {
@@ -90,7 +95,12 @@ it("names each refund policy when an order has several", () => {
     { ...order, items: [starter] },
     "https://growlinkz.test/o/1",
   );
-  for (const { title, refundPolicy } of [ORDER_TERMS, LOGO_TERMS, CARD_TERMS])
+  for (const { title, refundPolicy } of [
+    BUNDLE_TERMS,
+    ORDER_TERMS,
+    LOGO_TERMS,
+    CARD_TERMS,
+  ])
     expect(text).toContain(`Refund policy (${title}): ${refundPolicy}`);
 });
 

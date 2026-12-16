@@ -24,6 +24,7 @@ import { initializeTransaction } from "@/server/integrations/paystack/initialize
 import { isPaystackSignatureValid } from "@/server/integrations/paystack/signature";
 import { isPaymentUnsuccessful } from "@/server/integrations/paystack/verify-transaction";
 import { requireAcceptedTerms } from "@/server/services/accepted-terms";
+import { withBundleSplit } from "@/server/services/bundle-prices";
 import { hashClientIp } from "@/server/services/ip-hash";
 import { recordInvoiceCharge } from "@/server/services/invoice-payment-logic";
 import {
@@ -161,7 +162,7 @@ export async function placeOrder(
       customerEmail: input.email,
       customerPhone: input.phone,
       ...subject,
-      items: priced.items,
+      items: await withBundleSplit(priced.items),
       totalKobo: priced.totalKobo,
       termsVersion,
       termsAcceptedAt: now,
