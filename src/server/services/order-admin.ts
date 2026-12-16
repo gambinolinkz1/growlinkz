@@ -2,6 +2,7 @@ import "server-only";
 
 import type { OrderStatus, Prisma } from "@/generated/prisma/client";
 import { requiredDocuments } from "@/lib/order-documents";
+import { refundsFor } from "@/lib/refunds";
 import { hasRegistration, REGISTRATION_KEYS } from "@/lib/service-catalog";
 import { db } from "@/server/db";
 import { NotFoundError } from "@/server/errors";
@@ -12,6 +13,7 @@ import {
   visibleOrdersWhere,
   type OrderViewer,
 } from "@/server/services/order-access-logic";
+import { findOrderCard } from "@/server/services/card-store";
 import { orderItemsSchema } from "@/server/services/order-email-logic";
 
 export type OrderFilters = {
@@ -114,6 +116,7 @@ export async function getAdminOrder(viewer: OrderViewer, orderId: string) {
         },
         orderBy: { createdAt: "desc" },
       },
+      logoDesign: { select: { files: true } },
       documents: {
         where: { status: "UPLOADED" },
         select: {
@@ -134,9 +137,18 @@ export async function getAdminOrder(viewer: OrderViewer, orderId: string) {
   if (!order || !canSeeOrder(viewer, order)) throw new NotFoundError();
 
   const items = orderItemsSchema.parse(order.items);
+  const card = await findOrderCard(order.id);
   return {
     ...order,
     items,
+    refunds: refundsFor({
+      ...order,
+      items,
+      paid: order.payments.some(({ status }) => status === "PAID"),
+      // Kept while a newer version is made, so "ready" stays true.
+      logoReady: Boolean(order.logoDesign?.files),
+      cardReady: Boolean(card?.files),
+    }),
     hasRegistration: hasRegistration(items),
     requiredDocuments: requiredDocuments(
       order.businessType,

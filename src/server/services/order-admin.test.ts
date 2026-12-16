@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { db } = vi.hoisted(() => ({
-  db: { order: { findMany: vi.fn(), findUnique: vi.fn() } },
+  db: {
+    order: { findMany: vi.fn(), findUnique: vi.fn() },
+    businessCardDesign: { findUnique: vi.fn() },
+  },
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", () => ({ db }));
@@ -72,6 +75,7 @@ describe("getAdminOrder", () => {
       assignedLawyerId: "law_2",
       items: [],
       businessType: "BUSINESS_NAME",
+      payments: [],
     });
     await expect(getAdminOrder(lawyer, "o1")).rejects.toMatchObject({
       name: "NotFoundError",
@@ -84,6 +88,7 @@ describe("getAdminOrder", () => {
       assignedLawyerId: "law_1",
       items: [{ key: "CAC_BUSINESS_NAME", label: "CAC", priceKobo: 1 }],
       businessType: "BUSINESS_NAME",
+      payments: [],
     });
     await expect(getAdminOrder(lawyer, "o1")).resolves.toMatchObject({
       canViewDocuments: true,
@@ -98,9 +103,49 @@ describe("getAdminOrder", () => {
       assignedLawyerId: null,
       items: [{ key: "LOGO", label: "Logo", priceKobo: 1 }],
       businessType: null,
+      payments: [],
     });
     await expect(
       getAdminOrder({ id: "o", agencyRole: "OWNER" }, "o1"),
     ).resolves.toMatchObject({ hasRegistration: false, requiredDocuments: [] });
+  });
+
+  it("works out refunds from the payment and the files made so far", async () => {
+    const part = (key: string, priceKobo: number) => ({
+      key,
+      label: key,
+      priceKobo,
+    });
+    const parts = [
+      part("CAC_BUSINESS_NAME", 3),
+      part("LOGO", 2),
+      part("BUSINESS_CARD", 1),
+    ];
+    const found = {
+      id: "o1",
+      status: "NAME_REJECTED",
+      assignedLawyerId: null,
+      items: [{ ...part("STARTER", 6), parts }],
+      businessType: "BUSINESS_NAME",
+      firstNameDecision: "REJECTED",
+      backupNameDecision: "REJECTED",
+      payments: [{ status: "PAID" }],
+      // A new version is being made, but they already have files.
+      logoDesign: { files: { version: 1, files: [] } },
+    };
+    db.order.findUnique.mockResolvedValue(found);
+    db.businessCardDesign.findUnique.mockResolvedValue({
+      config: {},
+      files: null,
+    });
+    const owner = { id: "o", agencyRole: "OWNER" as const };
+    const { refunds } = await getAdminOrder(owner, "o1");
+    expect(refunds?.map((r) => r.refundableKobo)).toEqual([3, 0, 1]);
+
+    db.order.findUnique.mockResolvedValue({
+      ...found,
+      payments: [{ status: "MISMATCH" }],
+    });
+    expect((await getAdminOrder(owner, "o1")).refunds).toBeNull();
   });
 });

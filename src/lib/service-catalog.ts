@@ -1,3 +1,4 @@
+import type { BundlePart } from "@/lib/bundle-split";
 import type { BusinessType } from "@/server/services/names-logic";
 
 /** Everything we can sell. Prices and labels are in the ServicePrice table. */
@@ -18,9 +19,12 @@ export type ServiceOffer = {
   priceKobo: number;
 };
 
-export type OrderItem = Pick<ServiceOffer, "key" | "label" | "priceKobo">;
+export type OrderItem = Pick<ServiceOffer, "key" | "label" | "priceKobo"> & {
+  /** A bundle's price shared between its parts, for refunds. */
+  parts?: BundlePart[];
+};
 
-const STARTER_INCLUDES: ServiceKey[] = [
+export const STARTER_INCLUDES: ServiceKey[] = [
   "CAC_BUSINESS_NAME",
   "LOGO",
   "BUSINESS_CARD",

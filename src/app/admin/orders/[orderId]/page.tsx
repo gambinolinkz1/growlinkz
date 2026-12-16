@@ -14,6 +14,7 @@ import {
 } from "@/components/admin/orders/OrderInfoCards";
 import { OrderCardsCard } from "@/components/admin/orders/OrderCardsCard";
 import { OrderLogoCard } from "@/components/admin/orders/OrderLogoCard";
+import { RefundCard } from "@/components/admin/orders/RefundCard";
 import { ScumlCard } from "@/components/admin/orders/ScumlCard";
 import { StatusForm } from "@/components/admin/orders/StatusForm";
 import { StatusPill } from "@/components/admin/orders/StatusPill";
@@ -136,6 +137,7 @@ export default async function OrderDetailPage({
             </>
           )}
           <PaymentCard order={order} />
+          {order.refunds && <RefundCard refunds={order.refunds} />}
           {logo && <OrderLogoCard order={logo} />}
           {card && <OrderCardsCard order={card} />}
           {order.hasRegistration && <DocumentsList order={order} />}
