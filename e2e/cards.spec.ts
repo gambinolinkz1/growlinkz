@@ -147,6 +147,8 @@ for (const width of [1440, 390]) {
 
     await page.getByRole("button", { name: "Add to order" }).click();
     await page.waitForURL(/\/start\/cards\/order\?card=/);
+    // The title arrives after the URL changes; axe fails a page without one.
+    await expect(page).toHaveTitle("Order your business card · Growlinkz");
     const pay = page.getByRole("button", {
       name: "Pay securely with Paystack",
     });

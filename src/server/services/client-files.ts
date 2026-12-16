@@ -152,10 +152,14 @@ export async function openScreenshot(clientId: string) {
 export async function openReport(
   clientId: string,
   reportId: string,
-  how: "inline" | "attachment",
+  { how, drafts }: { how: "inline" | "attachment"; drafts: boolean },
 ) {
   const report = await db.report.findFirst({
-    where: { id: reportId, clientId },
+    where: {
+      id: reportId,
+      clientId,
+      ...(!drafts && { status: "PUBLISHED" as const }),
+    },
     select: {
       fileKey: true,
       month: true,

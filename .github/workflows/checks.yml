@@ -1,0 +1,40 @@
+name: Checks
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Typecheck, lint and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6 # version from package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Route types (PageProps, RouteContext) normally come from a build.
+      - run: pnpm exec next typegen
+      - run: pnpm typecheck
+      - run: pnpm lint
+      # The unit tests mock the database, but their config insists on a test
+      # one. This host can't exist (.invalid), and no secrets are needed.
+      - name: pnpm test
+        run: |
+          cat > .env.test <<'EOF'
+          DATABASE_URL=postgresql://ci:ci@db.invalid/ci
+          ALLOWED_TEST_DB_HOST=db.invalid
+          EOF
+          pnpm test

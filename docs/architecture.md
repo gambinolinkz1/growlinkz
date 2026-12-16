@@ -128,7 +128,7 @@ AdRule(id, clientId?, condition JSON, action, enabled)
 TrafficDaily(clientId, date, channel, sessions, users, leads)
 SearchStatDaily(clientId, date, query, position, clicks, impressions)
 SocialStatDaily(clientId, platform, date, followers, reach, engagement)
-Report(id, clientId, month, headline, summary?, numbers JSON, fileKey, uploadedByUserId?, createdAt, updatedAt)   # one per client + month
+Report(id, clientId, month, status[DRAFT|PUBLISHED], headline, summary?, numbers JSON, fileKey, uploadedByUserId?, createdAt, updatedAt)   # one per client + month
 ChangeRequest(id, clientId, details, status[NEW|IN_PROGRESS|DONE], requestedByUserId?, doneAt?, createdAt, updatedAt)
 Subscription(id, clientId, plan, paystackCode, status, nextPaymentAt)
 Invoice(id, number, clientId, item, amountKobo, billedEmail, status[DUE|PAID|CANCELLED], dueAt, paidAt?, createdByUserId?, createdAt, updatedAt)
@@ -168,6 +168,8 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 - **Invoices:** the OWNER makes one in Client detail; it goes to Paystack as a one-off payment. Every "Pay now" or payment link is a new `InvoicePayment` whose reference starts with `glinv-`, which is how the webhook tells invoices from orders. The invoice becomes PAID only when the signed webhook reports the exact amount in NGN. A wrong amount, a second payment or a payment for a cancelled invoice is a `MISMATCH` with a Sentry alert.
 
 **R2 for clients** — report PDFs and website pictures go straight from the team's browser to the private bucket with a presigned PUT, then the server checks size and first bytes. `/portal/files/[clientId]/…` checks access and redirects to a 5-minute link.
+
+**Report drafts** — `listReports()` returns published reports unless asked for drafts, and a draft's PDF opens only for the team. "Preview as client" (`/portal/reports/[month]?preview=1`, OWNER only) adds that one draft to what the client sees.
 
 ## Business setup tools
 
@@ -248,6 +250,10 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 - Rate-limit public endpoints (audit form, ingest, `/start` name checks 10 per hour per IP, AI name ideas 3, AI logo briefs 5 and logo and card saves 60 each per hour per IP, tracker lookups 5 and document uploads 30 per hour per IP, client leads 30 per visitor IP and 300 per client per hour, change requests 20 per user per hour, stored in `RateLimitEvent`).
 - `AuditLog` for sign-ins to client accounts, sends, budget changes, role changes.
 - Personal data: store only what's needed; client agreement covers us as data processor (NDPA).
+
+## Checks on every PR
+
+`.github/workflows/checks.yml` runs `next typegen`, typecheck, lint and the unit tests. It uses no secrets and no database: it writes a placeholder `.env.test` whose host can't exist, so a unit test that tried to reach a database would fail. Run `pnpm test:e2e` locally.
 
 ## Environments
 

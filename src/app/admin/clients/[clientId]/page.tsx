@@ -8,6 +8,7 @@ import { InvoicesCard } from "@/components/admin/clients/InvoicesCard";
 import { LeadKeyCard } from "@/components/admin/clients/LeadKeyCard";
 import { PeopleCard } from "@/components/admin/clients/PeopleCard";
 import { ReportForm } from "@/components/admin/clients/ReportForm";
+import { ReportRow } from "@/components/admin/clients/ReportRow";
 import { WebsiteForm } from "@/components/admin/clients/WebsiteForm";
 import { Card } from "@/components/admin/orders/Card";
 import { ClientPill, RequestPill } from "@/components/portal/Pill";
@@ -37,12 +38,12 @@ async function load(clientId: string) {
     const isOwner = viewer.agencyRole === "OWNER";
     const [client, reports, requests, managers, invoices] = await Promise.all([
       getClientDetail(clientId),
-      listReports(clientId),
+      listReports(clientId, { drafts: true }),
       listChangeRequests(clientId),
       isOwner ? listManagers() : null,
       isOwner ? listInvoices(clientId) : null,
     ]);
-    return { client, reports, requests, managers, invoices };
+    return { client, reports, requests, managers, invoices, isOwner };
   } catch (error) {
     // A manager can't tell someone else's client from a missing one.
     if (error instanceof ForbiddenError || error instanceof NotFoundError) {
@@ -56,7 +57,7 @@ export default async function ClientDetailPage({
   params,
 }: PageProps<"/admin/clients/[clientId]">) {
   const { clientId } = await params;
-  const { client, reports, requests, managers, invoices } =
+  const { client, reports, requests, managers, invoices, isOwner } =
     await load(clientId);
   const now = new Date();
   const owner =
@@ -141,25 +142,12 @@ export default async function ClientDetailPage({
             {reports.length > 0 && (
               <ul className="mb-3 text-sm">
                 {reports.map((report) => (
-                  <li
+                  <ReportRow
                     key={report.id}
-                    className="flex items-center justify-between gap-3 border-t border-track first:border-t-0"
-                  >
-                    <span className="min-w-0 truncate">
-                      <strong>{monthLabel(report.month)}</strong> ·{" "}
-                      {report.headline}
-                    </span>
-                    <a
-                      href={`/portal/files/${client.id}/reports/${report.id}`}
-                      className={textLink}
-                    >
-                      PDF
-                      <span className="sr-only">
-                        {" "}
-                        for {monthLabel(report.month)}
-                      </span>
-                    </a>
-                  </li>
+                    clientId={client.id}
+                    report={report}
+                    canPreview={isOwner}
+                  />
                 ))}
               </ul>
             )}
