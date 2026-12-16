@@ -131,10 +131,14 @@ export function ReportForm({
       </label>
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={saving} className={primaryButton}>
-          {saving ? "Uploading…" : "Publish report"}
+          {saving ? "Uploading…" : "Save draft"}
         </button>
         <FormMessage state={state} />
       </div>
+      <p className="text-[13px] text-muted-foreground">
+        The client sees a report only after you publish it. Replacing a
+        published month hides it until you publish it again.
+      </p>
     </form>
   );
 }

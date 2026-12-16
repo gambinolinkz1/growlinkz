@@ -11,9 +11,11 @@ import {
   invoiceIdSchema,
   invoiceSchema,
   inviteSchema,
+  previewReportSchema,
   removeInviteSchema,
   removeMemberSchema,
   reportSchema,
+  reportStatusSchema,
   requestStatusSchema,
   updateClientSchema,
   uploadSchema,
@@ -46,7 +48,7 @@ import {
 } from "@/server/services/invoices";
 import { replaceLeadKey } from "@/server/services/lead-key";
 import { PORTAL_CLIENT_COOKIE } from "@/server/services/portal";
-import { saveReport } from "@/server/services/reports";
+import { saveReport, setReportStatus } from "@/server/services/reports";
 
 type ClientUpload = Awaited<ReturnType<typeof startClientUpload>>;
 
@@ -173,7 +175,23 @@ export async function addReport(input: unknown) {
       const { id } = await requireAdminClient(parsed.clientId, "reports");
       await saveReport(id, parsed);
       refresh(parsed.clientId);
-      return "Report saved. The client sees it now.";
+      return "Saved as a draft. Publish it when it’s ready.";
+    },
+  );
+}
+
+export async function saveReportStatus(_previous: FormState, form: FormData) {
+  return runFormAction(
+    reportStatusSchema,
+    form,
+    "admin.report-status",
+    async (input) => {
+      const { id } = await requireAdminClient(input.clientId, "reports");
+      await setReportStatus(id, input);
+      refresh(input.clientId);
+      return input.status === "PUBLISHED"
+        ? "Published. The client sees it now."
+        : "Back to draft. The client can’t see it.";
     },
   );
 }
@@ -254,15 +272,29 @@ export async function saveRequestStatus(_previous: FormState, form: FormData) {
   );
 }
 
-/** "View as client": opens the portal on this client. */
-export async function viewAsClient(form: FormData) {
-  const { clientId } = clientIdSchema.parse(Object.fromEntries(form));
-  await requireAdminClient(clientId);
+async function openPortalOn(clientId: string) {
   (await cookies()).set(PORTAL_CLIENT_COOKIE, clientId, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/portal",
   });
+}
+
+/** "View as client": opens the portal on this client. */
+export async function viewAsClient(form: FormData) {
+  const { clientId } = clientIdSchema.parse(Object.fromEntries(form));
+  await requireAdminClient(clientId);
+  await openPortalOn(clientId);
   redirect("/portal/dashboard");
+}
+
+/** "Preview as client": one report as the client will see it, draft or not. */
+export async function previewReport(form: FormData) {
+  const { clientId, month } = previewReportSchema.parse(
+    Object.fromEntries(form),
+  );
+  await requireAgencyRole("OWNER");
+  await openPortalOn(clientId);
+  redirect(`/portal/reports/${month}?preview=1`);
 }

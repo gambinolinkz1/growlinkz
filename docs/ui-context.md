@@ -110,6 +110,7 @@ Note: in Tailwind, `text-muted` resolves to shadcn's `--muted` (`#EEF0EA`); use 
 - Pages without data behind them yet (Content & approvals, Ads, Connected accounts) show an amber "Coming soon" pill, what the page will do, and a dark "For now" card. Never sample numbers.
 - Empty states say what will appear and why it isn't there yet, not "No data".
 - Lead statuses are New, Contacted, Won and Lost. The status pill in the table is a menu that saves as soon as it changes.
+- Report pills, in admin only: Draft (amber), Published (green-soft).
 - Invoice pills: Due (amber), Overdue (red), Paid (green-soft), Cancelled (grey).
 - A wide table sits in a `relative overflow-x-auto` box. Without `relative`, hidden screen-reader text makes the whole page scroll sideways on phones. Give the box a name and `tabIndex={0}` when nothing inside can take focus.
 

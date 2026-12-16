@@ -119,6 +119,18 @@ export const reportSchema = z.object({
 });
 export type ReportInput = z.output<typeof reportSchema>;
 
+export const reportStatusSchema = z.object({
+  clientId: recordId,
+  reportId: recordId,
+  status: z.enum(["DRAFT", "PUBLISHED"], "Pick a status."),
+});
+export type ReportStatusInput = z.output<typeof reportStatusSchema>;
+
+export const previewReportSchema = z.object({
+  clientId: recordId,
+  month: reportMonth,
+});
+
 export const invoiceSchema = z.object({
   clientId: recordId,
   item: line("Say what the invoice is for, e.g. Growth plan · January."),

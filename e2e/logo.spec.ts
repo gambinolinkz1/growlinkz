@@ -134,6 +134,8 @@ for (const width of [1440, 390]) {
     // Straight to an order for the logo alone: no name check.
     await page.getByRole("button", { name: "Add to order" }).click();
     await page.waitForURL(/\/start\/order\?logo=/);
+    // The title arrives after the URL changes; axe fails a page without one.
+    await expect(page).toHaveTitle("Order and pay · Growlinkz");
     await expect(
       page.getByRole("heading", { level: 1, name: "Order your logo" }),
     ).toBeVisible();

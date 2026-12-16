@@ -24,6 +24,14 @@ export function ReportsView({
       title="Reports"
       intro="A one-page report every month, written by your team."
     >
+      {selected?.status === "DRAFT" && (
+        <p
+          role="status"
+          className="rounded-2xl bg-amber-soft px-5 py-3.5 font-semibold text-amber-text"
+        >
+          Draft. The client can’t see this report until you publish it.
+        </p>
+      )}
       {!selected || !file ? (
         <section className={card}>
           <EmptyState title="Your first report is on its way">

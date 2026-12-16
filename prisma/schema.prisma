@@ -197,23 +197,29 @@ model ChangeRequest {
   @@index([status, createdAt])
 }
 
-/// A month's report. The client sees it as soon as it is saved.
+enum ReportStatus {
+  DRAFT
+  PUBLISHED
+}
+
+/// A month's report. The client sees it once it is PUBLISHED.
 model Report {
-  id               String   @id @default(cuid())
+  id               String       @id @default(cuid())
   clientId         String
-  client           Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  client           Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
   /// "2026-11"
   month            String
   headline         String
+  status           ReportStatus @default(DRAFT)
   summary          String?
   /// [{ label, value, note? }] as typed by the team.
   numbers          Json
   /// The PDF in private R2.
   fileKey          String
   uploadedByUserId String?
-  uploadedBy       User?    @relation(fields: [uploadedByUserId], references: [id], onDelete: SetNull)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  uploadedBy       User?        @relation(fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 
   @@unique([clientId, month])
 }
@@ -250,18 +256,18 @@ model Invoice {
 
 /// One Paystack checkout for an invoice. Any of them can pay it.
 model InvoicePayment {
-  id          String        @id @default(cuid())
-  invoiceId   String
-  invoice     Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  id         String        @id @default(cuid())
+  invoiceId  String
+  invoice    Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
   /// Starts with INVOICE_REFERENCE_PREFIX, which is how the webhook knows.
-  reference   String        @unique
-  amountKobo  Int
-  status      PaymentStatus @default(PENDING)
-  paidAt      DateTime?
+  reference  String        @unique
+  amountKobo Int
+  status     PaymentStatus @default(PENDING)
+  paidAt     DateTime?
   /// The webhook event, without the reusable card authorization.
-  raw         Json?
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  raw        Json?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
 
   @@index([invoiceId, createdAt])
 }

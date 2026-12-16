@@ -135,7 +135,7 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 - [~] Client · Website: address, status, picture, last update and change requests done 2026-12-16; health, traffic, top pages and rankings are still to do
 - [ ] Client · Dashboard full version (AI weekly summary, connected accounts)
 - [ ] `reports.draft-monthly` + Admin · Reports (draft all, edit, approve and send)
-- [x] 2026-12-16 — Client · Reports: list, report page and PDF; the team uploads the PDF and the numbers in Client detail
+- [x] 2026-12-16 — Client · Reports: list, report page and PDF; the team uploads the PDF and the numbers in Client detail, then publishes (Draft/Published, "Preview as client" for the OWNER)
   - **Not checked live:** uploading to and downloading from R2.
 
 ## Phase 7 — Ads
@@ -170,7 +170,8 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 - 2026-12-16 — Portal access comes from our `ClientInvite` row plus an email Clerk has verified, never from the link in the invitation. An invite works once, so removing someone keeps them out.
 - 2026-12-16 — A MANAGER sees only assigned clients and is assigned to the ones they create. Fees, account managers, invoices and Billing are for the OWNER only.
 - 2026-12-16 — My orders match the signed-in person's own verified emails. Setup orders are not shared with the other people at a client.
-- 2026-12-16 — A report is visible to the client as soon as it is saved; saving the same month again replaces it.
+- 2026-12-16 — Reports are Draft or Published, and clients see only Published ones (supersedes "visible as soon as it is saved"). Replacing a month makes it a draft again, even if it was published, so nothing unchecked reaches the client. Managers can publish; "Preview as client" is for the OWNER.
+- 2026-12-16 — GitHub Actions runs typecheck, lint and unit tests on every PR, with a placeholder `.env.test` that points at a host that can't exist. E2E stays local because it needs the test database.
 - 2026-12-16 — An invoice's amount never changes: cancel it and make another. Every "Pay now" is a new Paystack reference, and only the webhook marks an invoice paid. A wrong amount, a second payment or a payment for a cancelled invoice alerts Sentry.
 - 2026-12-16 — Change requests from the Website page are the first items in `/admin/inbox`; conversations join them in Phase 4.
 - 2026-12-16 — Website status is set by hand. Nothing monitors client sites yet.
@@ -231,6 +232,7 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 
 ## Blockers / needs the human
 
+- Report drafts (2026-12-16): run `prisma migrate deploy` on the preview database (migration `add_report_status`), or the dashboard, reports and client detail fail there.
 - Client portal (2026-12-16):
   - Run `prisma migrate deploy` on the preview database (migration `add_client_portal`), or every portal and admin page on the preview fails.
   - Clerk: check that invitations are on and that the site's URL is an allowed redirect, then invite yourself with a second email.

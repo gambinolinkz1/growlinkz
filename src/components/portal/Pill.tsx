@@ -2,6 +2,7 @@ import type {
   ChangeRequestStatus,
   ClientStatus,
   LeadStatus,
+  ReportStatus,
   WebsiteStatus,
 } from "@/generated/prisma/client";
 import type { InvoiceState } from "@/lib/invoices";
@@ -46,6 +47,14 @@ const INVOICE: Record<InvoiceState, [Tone, string]> = {
 export function InvoicePill({ state }: { state: InvoiceState }) {
   const [tone, label] = INVOICE[state];
   return <Pill tone={tone}>{label}</Pill>;
+}
+
+export function ReportPill({ status }: { status: ReportStatus }) {
+  return status === "PUBLISHED" ? (
+    <Pill tone="green">Published</Pill>
+  ) : (
+    <Pill tone="amber">Draft</Pill>
+  );
 }
 
 export const REQUEST_LABELS: Record<ChangeRequestStatus, string> = {

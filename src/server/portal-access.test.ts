@@ -92,7 +92,24 @@ describe("another client's data", () => {
     expect(db.report.findFirst.mock.calls[0][0].where).toEqual({
       id: "report_of_b",
       clientId: "client_a",
+      status: "PUBLISHED",
     });
+  });
+
+  it("only lets the team open a draft report's PDF", async () => {
+    db.report.findFirst.mockResolvedValue(null);
+    db.clientAssignment.findUnique.mockResolvedValue({ id: "a1" });
+    for (const agencyRole of ["OWNER", "MANAGER"] as const) {
+      db.report.findFirst.mockClear();
+      syncCurrentUser.mockResolvedValue({ id: "user_team", agencyRole });
+      await openReportFile(new Request("https://growlinkz.test/x"), {
+        params: Promise.resolve({ clientId: "client_a", reportId: "r1" }),
+      });
+      expect(db.report.findFirst.mock.calls[0][0].where).toEqual({
+        id: "r1",
+        clientId: "client_a",
+      });
+    }
   });
 
   it("can't be changed: lead status is scoped to the checked client", async () => {
