@@ -97,3 +97,46 @@ export function requireSection<T extends { agencyRole: AgencyRole | null }>(
   }
   return user;
 }
+
+export type ClientViewer = { id: string; agencyRole: AgencyRole | null };
+
+/**
+ * A `where` for the clients this person may see: the same rule as
+ * canUserAccessClient, for lists.
+ */
+export function clientScope(viewer: ClientViewer) {
+  switch (viewer.agencyRole) {
+    case "OWNER":
+      return {};
+    case "MANAGER":
+    case "CREATOR":
+      return { assignments: { some: { userId: viewer.id } } };
+    case null:
+      return { memberships: { some: { userId: viewer.id } } };
+    default:
+      return { id: { in: [] as string[] } };
+  }
+}
+
+/** Portal pages, with the admin section a team member needs to preview them. */
+const PORTAL_PAGES = {
+  dashboard: "clients",
+  website: "clients",
+  content: "clients",
+  connect: "clients",
+  leads: "leads",
+  ads: "ads",
+  reports: "reports",
+  billing: "settings",
+} as const satisfies Record<string, AdminSection>;
+export type PortalPage = keyof typeof PORTAL_PAGES;
+
+/** Clients see every page. The team sees what their role sees in admin. */
+export function canViewPortalPage(
+  agencyRole: AgencyRole | null,
+  page: PortalPage,
+) {
+  return (
+    agencyRole === null || canAccessSection(agencyRole, PORTAL_PAGES[page])
+  );
+}

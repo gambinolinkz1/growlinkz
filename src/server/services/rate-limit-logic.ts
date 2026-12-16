@@ -13,6 +13,12 @@ export const RATE_LIMITS = {
   "start.logo-brief": { max: 5, windowMs: HOUR },
   "start.logo-save": { max: 60, windowMs: HOUR },
   "start.card-save": { max: 60, windowMs: HOUR },
+  /** Per client website and visitor; many phones share one IP in Nigeria. */
+  "leads.visitor": { max: 30, windowMs: HOUR },
+  /** Per client website, whoever posts (key "client:<id>", not an IP). */
+  "leads.client": { max: 300, windowMs: HOUR },
+  /** Per signed-in user (key "user:<id>"). */
+  "portal.change-request": { max: 20, windowMs: HOUR },
 } as const;
 export type RateLimitBucket = keyof typeof RATE_LIMITS;
 

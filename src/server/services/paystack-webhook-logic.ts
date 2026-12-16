@@ -30,7 +30,7 @@ export function withoutCardToken(event: ChargeSuccess): Prisma.InputJsonObject {
   return { event: event.event, data: data as Prisma.InputJsonObject };
 }
 
-function paidAt(event: ChargeSuccess, now: Date) {
+export function chargePaidAt(event: ChargeSuccess, now: Date) {
   const date = new Date(event.data.paid_at ?? "");
   return Number.isNaN(date.getTime()) ? now : date;
 }
@@ -45,7 +45,10 @@ export type ChargeOutcome =
       addOnPaymentId?: string;
     }
   /** Money received for an order that was cancelled or refunded. */
-  | { result: "paid-not-pending"; orderId: string };
+  | { result: "paid-not-pending"; orderId: string }
+  | { result: "invoice-paid" | "invoice-already-paid" }
+  /** "Not due": paid twice, or cancelled. Someone has to refund it. */
+  | { result: "invoice-mismatch" | "invoice-not-due"; invoiceId: string };
 
 /**
  * Records a successful charge once per reference. The order becomes PAID only
@@ -83,7 +86,7 @@ export async function recordCharge(
     // The status condition makes one of two simultaneous deliveries win.
     const claimed = await tx.payment.updateMany({
       where: { id: payment.id, status: { not: "PAID" } },
-      data: { status: "PAID", paidAt: paidAt(event, now), raw },
+      data: { status: "PAID", paidAt: chargePaidAt(event, now), raw },
     });
     if (claimed.count === 0) return { result: "already-paid", orderId };
 
@@ -143,7 +146,7 @@ async function recordAddOn(
 
   const claimed = await tx.payment.updateMany({
     where: { id, status: { not: "PAID" } },
-    data: { status: "PAID", paidAt: paidAt(event, now), raw },
+    data: { status: "PAID", paidAt: chargePaidAt(event, now), raw },
   });
   if (claimed.count === 0) return { result: "already-paid", ...done };
   const updated = await tx.order.updateMany({
@@ -173,7 +176,7 @@ export type WebhookDeps = {
   record: (event: ChargeSuccess) => Promise<ChargeOutcome>;
   /** Must be safe to repeat for the same order or add-on payment. */
   emitPaid: (orderId: string, addOnPaymentId?: string) => Promise<void>;
-  alert: (message: string, orderId?: string) => void;
+  alert: (message: string, recordId?: string) => void;
 };
 
 /**
@@ -207,6 +210,18 @@ export async function handlePaystackWebhook(
       return 200;
     case "paid-not-pending":
       deps.alert("Payment for an order not awaiting one", outcome.orderId);
+      return 200;
+    case "invoice-mismatch":
+      deps.alert(
+        "Paystack amount doesn't match the invoice",
+        outcome.invoiceId,
+      );
+      return 200;
+    case "invoice-not-due":
+      deps.alert("Payment for an invoice not awaiting one", outcome.invoiceId);
+      return 200;
+    case "invoice-paid":
+    case "invoice-already-paid":
       return 200;
     case "paid":
     case "already-paid":

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { User } from "@/generated/prisma/client";
+import { Prisma, type User } from "@/generated/prisma/client";
 
 import { parseOwnerEmails, syncUser, type UserSyncDb } from "./user-sync";
 
@@ -83,6 +83,23 @@ describe("syncUser", () => {
     );
     expect(user.email).toBe("new@example.com");
     expect(user.agencyRole).toBeNull();
+    expect(fake.rows).toHaveLength(1);
+  });
+
+  it("uses the other request's row when two first visits race", async () => {
+    fake.db.user.create = (async () => {
+      fake.rows.push(makeUser({ clerkId: "clerk_1", email: "new@x.com" }));
+      throw new Prisma.PrismaClientKnownRequestError("taken", {
+        code: "P2002",
+        clientVersion: "test",
+      });
+    }) as unknown as typeof fake.db.user.create;
+    const user = await syncUser(
+      fake.db,
+      { clerkId: "clerk_1", email: "new@x.com", name: "New" },
+      noOwners,
+    );
+    expect(user.clerkId).toBe("clerk_1");
     expect(fake.rows).toHaveLength(1);
   });
 
