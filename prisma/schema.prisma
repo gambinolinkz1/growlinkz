@@ -31,6 +31,20 @@ enum ClientStatus {
   OFFBOARDING
 }
 
+/// Set by the team; we don't monitor the site.
+enum WebsiteStatus {
+  BUILDING
+  LIVE
+  MAINTENANCE
+}
+
+/// How a client user hears about new leads.
+enum LeadEmails {
+  EACH
+  DAILY
+  OFF
+}
+
 model User {
   id                 String             @id @default(cuid())
   clerkId            String             @unique
@@ -46,38 +60,210 @@ model User {
   auditLogs          AuditLog[]
   assignedOrders     Order[]
   orderUpdates       OrderUpdate[]
+  sentInvites        ClientInvite[]
+  changeRequests     ChangeRequest[]
+  uploadedReports    Report[]
+  createdInvoices    Invoice[]
 }
 
 model Client {
-  id           String             @id @default(cuid())
-  slug         String             @unique
+  id           String       @id @default(cuid())
+  slug         String       @unique
   name         String
   industry     String?
   plan         String?
-  status       ClientStatus       @default(ACTIVE)
-  feeKobo      Int                @default(0)
-  billingCycle BillingCycle       @default(MONTHLY)
+  status       ClientStatus @default(ACTIVE)
+  feeKobo      Int          @default(0)
+  billingCycle BillingCycle @default(MONTHLY)
   brandBrief   Json?
   ingestSecret String?
-  memberships  ClientMembership[]
-  assignments  ClientAssignment[]
-  aiDrafts     AiDraft[]
-  createdAt    DateTime           @default(now())
-  updatedAt    DateTime           @updatedAt
-  auditLogs    AuditLog[]
+
+  /// https://… Its domain (with and without www) may post leads.
+  websiteUrl     String?
+  websiteStatus  WebsiteStatus @default(BUILDING)
+  /// "Last update" shown to the client.
+  websiteNote    String?
+  websiteNoteAt  DateTime?
+  /// R2 key of the picture of the site the team uploaded.
+  websiteShotKey String?
+  websiteShotAt  DateTime?
+
+  /// SHA-256 of the key in /api/leads/<key>. The key itself is shown once.
+  leadKeyHash String? @unique
+  /// Its last 4 characters, so the team can tell which key a site uses.
+  leadKeyHint String?
+
+  memberships    ClientMembership[]
+  assignments    ClientAssignment[]
+  invites        ClientInvite[]
+  leads          Lead[]
+  changeRequests ChangeRequest[]
+  reports        Report[]
+  invoices       Invoice[]
+  aiDrafts       AiDraft[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  auditLogs      AuditLog[]
 }
 
 model ClientMembership {
-  id        String     @id @default(cuid())
-  userId    String
-  clientId  String
-  role      ClientRole
-  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  client    Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  createdAt DateTime   @default(now())
+  id         String     @id @default(cuid())
+  userId     String
+  clientId   String
+  role       ClientRole
+  leadEmails LeadEmails @default(EACH)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  client     Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdAt  DateTime   @default(now())
 
   @@unique([userId, clientId])
   @@index([clientId])
+}
+
+/// An email invited to a client's portal. It becomes a ClientMembership when
+/// someone signs in with that address verified.
+model ClientInvite {
+  id                String     @id @default(cuid())
+  clientId          String
+  client            Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  /// Lowercase.
+  email             String
+  role              ClientRole
+  /// null = Clerk never sent the email.
+  clerkInvitationId String?
+  invitedByUserId   String?
+  invitedBy         User?      @relation(fields: [invitedByUserId], references: [id], onDelete: SetNull)
+  /// Used up: removing the member later doesn't let them back in.
+  acceptedAt        DateTime?
+  createdAt         DateTime   @default(now())
+
+  @@unique([clientId, email])
+  @@index([email])
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  WON
+  LOST
+}
+
+/// An enquiry from a client's website (POST /api/leads/<key>).
+model Lead {
+  id          String     @id @default(cuid())
+  clientId    String
+  client      Client     @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  name        String
+  phone       String?
+  email       String?
+  interest    String?
+  message     String?
+  /// "Instagram", "Google" or "Website form", from utm_source.
+  channel     String
+  /// The campaign, or the page the form was on.
+  sourceLabel String?
+  landingPage String?
+  utm         Json?
+  status      LeadStatus @default(NEW)
+  /// The site's own id for the enquiry, so a resend isn't a second lead.
+  externalRef String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([clientId, externalRef])
+  @@index([clientId, createdAt])
+}
+
+enum ChangeRequestStatus {
+  NEW
+  IN_PROGRESS
+  DONE
+}
+
+/// "Ask for a change" on the client's Website page; worked on in /admin/inbox.
+model ChangeRequest {
+  id                String              @id @default(cuid())
+  clientId          String
+  client            Client              @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  details           String
+  status            ChangeRequestStatus @default(NEW)
+  requestedByUserId String?
+  requestedBy       User?               @relation(fields: [requestedByUserId], references: [id], onDelete: SetNull)
+  doneAt            DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@index([clientId, createdAt])
+  @@index([status, createdAt])
+}
+
+/// A month's report. The client sees it as soon as it is saved.
+model Report {
+  id               String   @id @default(cuid())
+  clientId         String
+  client           Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  /// "2026-11"
+  month            String
+  headline         String
+  summary          String?
+  /// [{ label, value, note? }] as typed by the team.
+  numbers          Json
+  /// The PDF in private R2.
+  fileKey          String
+  uploadedByUserId String?
+  uploadedBy       User?    @relation(fields: [uploadedByUserId], references: [id], onDelete: SetNull)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([clientId, month])
+}
+
+enum InvoiceStatus {
+  DUE
+  PAID
+  CANCELLED
+}
+
+/// Made by the OWNER. The amount never changes: cancel it and make another.
+model Invoice {
+  id              String           @id @default(cuid())
+  /// Shown as GLZ-0001 (formatInvoiceNumber).
+  number          Int              @unique @default(autoincrement())
+  clientId        String
+  client          Client           @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  item            String
+  amountKobo      Int
+  /// Where Paystack sends its receipt.
+  billedEmail     String
+  status          InvoiceStatus    @default(DUE)
+  /// The end of the due day in Lagos.
+  dueAt           DateTime
+  paidAt          DateTime?
+  createdByUserId String?
+  createdBy       User?            @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  payments        InvoicePayment[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([clientId, status, dueAt])
+}
+
+/// One Paystack checkout for an invoice. Any of them can pay it.
+model InvoicePayment {
+  id          String        @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  /// Starts with INVOICE_REFERENCE_PREFIX, which is how the webhook knows.
+  reference   String        @unique
+  amountKobo  Int
+  status      PaymentStatus @default(PENDING)
+  paidAt      DateTime?
+  /// The webhook event, without the reusable card authorization.
+  raw         Json?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([invoiceId, createdAt])
 }
 
 model ClientAssignment {

@@ -6,6 +6,7 @@ import * as Sentry from "@sentry/nextjs";
 import { z } from "zod";
 
 import { inngest } from "@/inngest/client";
+import { INVOICE_REFERENCE_PREFIX } from "@/lib/invoices";
 import { paymentState } from "@/lib/payment-state";
 import {
   formatOrderNumber,
@@ -25,6 +26,7 @@ import { isPaymentUnsuccessful } from "@/server/integrations/paystack/verify-tra
 import { requireAcceptedTerms } from "@/server/services/accepted-terms";
 import { withBundleSplit } from "@/server/services/bundle-prices";
 import { hashClientIp } from "@/server/services/ip-hash";
+import { recordInvoiceCharge } from "@/server/services/invoice-payment-logic";
 import {
   handlePaystackWebhook,
   recordCharge,
@@ -279,7 +281,10 @@ export function receivePaystackWebhook(
     {
       secretKey: process.env.PAYSTACK_SECRET_KEY,
       verify: isPaystackSignatureValid,
-      record: (event) => recordCharge(db, event, new Date()),
+      record: (event) =>
+        event.data.reference.startsWith(INVOICE_REFERENCE_PREFIX)
+          ? recordInvoiceCharge(db, event, new Date())
+          : recordCharge(db, event, new Date()),
       emitPaid: async (orderId, addOnPaymentId) => {
         // Inngest drops repeats of the same id; the emails check too.
         await inngest.send(
@@ -296,11 +301,11 @@ export function receivePaystackWebhook(
               },
         );
       },
-      alert: (message, orderId) => {
+      alert: (message, recordId) => {
         Sentry.captureMessage(message, {
           level: "error",
           tags: { action: "paystack.webhook" },
-          extra: { orderId },
+          extra: { recordId },
         });
       },
     },

@@ -34,13 +34,14 @@ src/
     start/                  # business setup tools (public)
       page.tsx              # name & SCUML check
       order/ orders/[orderId]/ logo/ cards/
-    portal/                 # client portal
+    portal/                 # My orders (no client yet) and the client portal
+      files/[clientId]/     # report PDFs, website picture, leads CSV (access checked, then sent)
       dashboard/ leads/ content/ ads/ website/ reports/ billing/ connect/
     admin/                  # agency admin
       clients/ clients/[clientId]/ inbox/ studio/ calendar/ ads/ leads/ reports/ orders/ settings/
     api/
       inngest/route.ts      # Inngest handler
-      ingest/leads/         # client-website leads (HMAC)
+      leads/[clientKey]/    # client-website leads (secret key + the client's domain)
       ingest/events/        # client-website click/view events (HMAC)
       webhooks/meta/        # comments, DMs, page events
       webhooks/whatsapp/
@@ -91,20 +92,27 @@ Rule: pages and route handlers call `server/services/*`; only services touch Pri
 - Customer documents (ID, signature, address proof) are visible only to the assigned lawyer and the OWNER; every view and download is written to `AuditLog`.
 - **Service orders:** the OWNER sees every order; a LAWYER sees only orders assigned to them (`assignedLawyerId`), and any other order is a 404. Rules are in `server/services/order-access-logic.ts`. Only the OWNER assigns lawyers and sets REFUNDED or CANCELLED.
 - **Client roles:** `CLIENT_OWNER`, `CLIENT_MEMBER`, via `ClientMembership`.
-- Every query for client data is scoped by `clientId` through `requireClientAccess(user, clientId)`. Never query client tables without it.
+- Every query for client data is scoped by `clientId` through `requireClientAccess(user, clientId)`. Never query client tables without it. Lists use `clientScope(viewer)`, the same rule as a `where`.
+- **Invites:** `ClientInvite` holds the invited email and role, and Clerk sends the email. On sign-in `claimInvites()` turns open invites for the person's **verified** emails into memberships, once each.
+- **No membership:** `/portal` shows My orders, the setup orders placed with the person's verified emails.
+- **Several clients:** the `portal_client` cookie remembers which one is open. Access is checked again on every request, so changing the cookie opens nothing. The team uses the same cookie for "View as client"; `canViewPortalPage()` limits them to what their role sees in admin, so Billing is for the OWNER.
 - Portal users see only their client. Admin users see clients by role and assignment.
 
 ## Core data model (Prisma, summary)
 
 ```
 User(id, clerkId, email, name, agencyRole[OWNER|MANAGER|CREATOR|LAWYER|DESIGNER]?, createdAt, updatedAt)
-Client(id, slug, name, industry?, plan?, status[ACTIVE|PAUSED|OFFBOARDING], feeKobo, billingCycle[MONTHLY|QUARTERLY], brandBrief JSON?, ingestSecret?, createdAt, updatedAt)
-ClientMembership(userId, clientId, role)
+Client(id, slug, name, industry?, plan?, status[ACTIVE|PAUSED|OFFBOARDING], feeKobo, billingCycle[MONTHLY|QUARTERLY], brandBrief JSON?,
+       websiteUrl?, websiteStatus[BUILDING|LIVE|MAINTENANCE], websiteNote?, websiteNoteAt?, websiteShotKey?, websiteShotAt?,
+       leadKeyHash? (unique), leadKeyHint?, createdAt, updatedAt)
+ClientMembership(userId, clientId, role, leadEmails[EACH|DAILY|OFF])
+ClientInvite(id, clientId, email, role, clerkInvitationId?, invitedByUserId?, acceptedAt?, createdAt)   # one per client + email
 ClientAssignment(userId, clientId)                 # which team member works on which client
 Connection(id, clientId, provider[META|INSTAGRAM|META_ADS|WHATSAPP|GOOGLE|GA4|GSC|GOOGLE_ADS|TIKTOK|WEBSITE],
            externalId, accessTokenEnc, refreshTokenEnc, expiresAt, scopes[], status)
-Lead(id, clientId, name, phone?, email?, interest, channel, sourceLabel, utm JSON, gclid?, fbclid?,
-     landingPage?, aiScore?, status[NEW|CONTACTED|BOOKED|WON|LOST], ownerUserId?, followUpAt?, externalRef, createdAt)
+Lead(id, clientId, name, phone?, email?, interest?, message?, channel, sourceLabel?, landingPage?, utm JSON?,
+     status[NEW|CONTACTED|WON|LOST], externalRef? (unique per client), createdAt, updatedAt)
+                                                   # later: gclid, fbclid, aiScore, ownerUserId, followUpAt, BOOKED
 TrackEvent(id, clientId, type, page, source JSON, occurredAt)   # cookieless clicks/views from client sites
 Conversation(id, clientId, channel[IG_COMMENT|IG_DM|FB_COMMENT|FB_DM|WHATSAPP], externalId, contactName, postRef?, leadId?)
 Message(id, conversationId, direction[IN|OUT], text, sentAt, aiDraftId?)
@@ -120,10 +128,11 @@ AdRule(id, clientId?, condition JSON, action, enabled)
 TrafficDaily(clientId, date, channel, sessions, users, leads)
 SearchStatDaily(clientId, date, query, position, clicks, impressions)
 SocialStatDaily(clientId, platform, date, followers, reach, engagement)
-Report(id, clientId, month, status[DRAFT|REVIEW|SENT], data JSON, summary, sentAt)
-ChangeRequest(id, clientId, title, details, status, createdAt)
+Report(id, clientId, month, headline, summary?, numbers JSON, fileKey, uploadedByUserId?, createdAt, updatedAt)   # one per client + month
+ChangeRequest(id, clientId, details, status[NEW|IN_PROGRESS|DONE], requestedByUserId?, doneAt?, createdAt, updatedAt)
 Subscription(id, clientId, plan, paystackCode, status, nextPaymentAt)
-Invoice(id, clientId, number, item, amountKobo, status, paidAt)
+Invoice(id, number, clientId, item, amountKobo, billedEmail, status[DUE|PAID|CANCELLED], dueAt, paidAt?, createdByUserId?, createdAt, updatedAt)
+InvoicePayment(id, invoiceId, reference (unique, glinv-…), amountKobo, status[PENDING|PAID|FAILED|MISMATCH], paidAt?, raw JSON?, createdAt, updatedAt)
 AuditLog(id, actorUserId?, clientId?, action, detail JSON, createdAt)
 IngestLog(id, clientId, kind, payload JSON, receivedAt, error?)
 AuditRequest(id, business, whatsapp (E.164), ipHash, emailedAt?, createdAt)   # landing page audit form
@@ -135,9 +144,13 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 **Client websites (Verity first)**
 
-- Site posts to `/api/ingest/leads` and `/api/ingest/events`.
-- Body: `{ id, type: "LEAD"|"EVENT", clientId, occurredAt, data }`. Header `X-Growlinkz-Signature: sha256=<HMAC of raw body with client.ingestSecret>`.
-- Idempotent on `id`. Reject if the signature fails or the clock is off by more than 10 min. Log every request to `IngestLog`.
+- **Leads:** the site's contact form posts JSON or form data to `/api/leads/<key>`. The OWNER or the client's manager makes the key in Client detail; it is shown once, stored as a SHA-256 hash, and a new key stops the old one at once.
+  - Browsers may post only from the client's website domain, with or without `www`, over https (`403` otherwise, and no CORS header). A request without an `Origin` (a server) needs only the key. The key is visible in the page source, so all it can do is add leads. An unknown key is a `404`.
+  - 30 leads an hour per visitor IP and 300 per client, then `429`. A filled `_gotcha` field gets the normal answer and saves nothing. An optional `id` makes a resend harmless.
+  - Each saved lead sends Inngest `lead/created`.
+- **Clicks and views (planned):** the site posts to `/api/ingest/events`.
+  - Body: `{ id, type: "EVENT", clientId, occurredAt, data }`. Header `X-Growlinkz-Signature: sha256=<HMAC of raw body with the client's ingest secret>`.
+  - Idempotent on `id`. Reject if the signature fails or the clock is off by more than 10 min. Log every request to `IngestLog`.
 
 **Meta (Facebook, Instagram, ads)**
 
@@ -150,7 +163,11 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 **Google** — one OAuth with scopes for GA4 Data API, Search Console, Google Ads (needs a developer token) and Business Profile.
 
-**Paystack** — plans + subscriptions; webhook `/api/paystack/webhook`. Today it handles one-off setup orders (below); `Subscription` and `Invoice` come with billing.
+**Paystack** — plans + subscriptions; webhook `/api/paystack/webhook`. Today it handles setup orders (below) and invoices; `Subscription` comes later.
+
+- **Invoices:** the OWNER makes one in Client detail; it goes to Paystack as a one-off payment. Every "Pay now" or payment link is a new `InvoicePayment` whose reference starts with `glinv-`, which is how the webhook tells invoices from orders. The invoice becomes PAID only when the signed webhook reports the exact amount in NGN. A wrong amount, a second payment or a payment for a cancelled invoice is a `MISMATCH` with a Sentry alert.
+
+**R2 for clients** — report PDFs and website pictures go straight from the team's browser to the private bucket with a presigned PUT, then the server checks size and first bytes. `/portal/files/[clientId]/…` checks access and redirects to a 5-minute link.
 
 ## Business setup tools
 
@@ -210,6 +227,8 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 | `send-tracker-link-email`          | `order/tracker-link-requested` → tracker link to the order's own email              |
 | `make-logo-files`                  | `order/paid`, `order/add-on-paid` or `logo/files-requested` → the paid logo's SVG, PNG, favicon and avatar to R2; does nothing unless the order is paid and has a logo |
 | `make-card-files`                  | `order/paid`, `order/add-on-paid` or `card/files-requested` → the paid card's PDF, PNGs and vCard to R2; does nothing unless the card (and the logo on it) is paid for |
+| `send-lead-emails`                 | `lead/created` → email to the client's people who chose "Every new lead"            |
+| `send-lead-digests`                | Daily 07:00 Lagos → yesterday's leads to people who chose "One summary a day"       |
 | `send-add-on-paid-emails`          | `order/add-on-paid` → receipt to the customer, notice to `OWNER_EMAILS`             |
 
 ## AI layer (`lib/ai`)
@@ -226,7 +245,7 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 - OAuth tokens and ingest secrets are encrypted at rest (AES-256-GCM, key in `ENCRYPTION_KEY`).
 - Webhooks: verify Meta `X-Hub-Signature-256`, Paystack signature, HMAC for client sites.
-- Rate-limit public endpoints (audit form, ingest, `/start` name checks 10 per hour per IP, AI name ideas 3, AI logo briefs 5 and logo and card saves 60 each per hour per IP, tracker lookups 5 and document uploads 30 per hour per IP, stored in `RateLimitEvent`).
+- Rate-limit public endpoints (audit form, ingest, `/start` name checks 10 per hour per IP, AI name ideas 3, AI logo briefs 5 and logo and card saves 60 each per hour per IP, tracker lookups 5 and document uploads 30 per hour per IP, client leads 30 per visitor IP and 300 per client per hour, change requests 20 per user per hour, stored in `RateLimitEvent`).
 - `AuditLog` for sign-ins to client accounts, sends, budget changes, role changes.
 - Personal data: store only what's needed; client agreement covers us as data processor (NDPA).
 

@@ -67,6 +67,7 @@ Note: in Tailwind, `text-muted` resolves to shadcn's `--muted` (`#EEF0EA`); use 
 | Canvas screen | Route |
 |---|---|
 | Landing page | `/` |
+| My orders, for people without a client (not in the canvas) | `/portal` |
 | Client · Sign up & connect | `/portal/connect` |
 | Client · Dashboard | `/portal/dashboard` |
 | Client · Leads | `/portal/leads` |
@@ -104,6 +105,13 @@ Note: in Tailwind, `text-muted` resolves to shadcn's `--muted` (`#EEF0EA`); use 
 - Logo-only checkout (`/start/order?logo=…`): the logo, contact details with the business name filled in, logo terms, one price line. "Also register this business with CAC" is an optional card beside it. Its tracker has two steps: Paid, Files ready. The step bar ticks "Name & checks" only on orders that had one.
 - Logo builder: "Describe your brand" card on the left; on the right the chosen logo (on white, on the customer's colour, shop sign, phone), the editor, a dark bar with a lime "Add to order", then the idea grid. Every preview carries the "Growlinkz preview" watermark until the logo is paid for.
 - Card creator: "Your business card" form with the QR choices on the left; on the right the 8 "Suggested designs" as live thumbnails, front and back on a `#E9ECE4` panel, "Scan to test" (the code alone, large, no watermark), then colours, size and font, and the dark bar with a lime button. Small print on cards is Inter; the name uses the card's font.
+
+## Client portal v1
+- Pages without data behind them yet (Content & approvals, Ads, Connected accounts) show an amber "Coming soon" pill, what the page will do, and a dark "For now" card. Never sample numbers.
+- Empty states say what will appear and why it isn't there yet, not "No data".
+- Lead statuses are New, Contacted, Won and Lost. The status pill in the table is a menu that saves as soon as it changes.
+- Invoice pills: Due (amber), Overdue (red), Paid (green-soft), Cancelled (grey).
+- A wide table sits in a `relative overflow-x-auto` box. Without `relative`, hidden screen-reader text makes the whole page scroll sideways on phones. Give the box a name and `tabIndex={0}` when nothing inside can take focus.
 
 ## Copy rules
 - Plain, warm, short. Talk about leads, customers and naira, not "engagement metrics".

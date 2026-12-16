@@ -20,18 +20,18 @@ Static HTML copies of every screen on the Growlinkz design canvas, for building 
 | **Marketing site** | | |
 | `landing.html` | `/` | Headline word rotates (customers / leads / sales / followers); "new lead" card changes every few seconds; services marquee scrolls; Our work filter (All / Websites / Apps & backends); Services tabs; pricing Monthly / Quarterly toggle (−10%); FAQ accordion; hover lift on cards. |
 | **Client portal** | | |
-| `portal/connect.html` | `/portal/connect` | Each connect button turns the card into "Connected" and moves the progress bar. |
-| `portal/dashboard.html` | `/portal/dashboard` | — |
-| `portal/leads.html` | `/portal/leads` | Status filter tabs (All, New, Contacted, Inspection booked, Closed). |
-| `portal/content.html` | `/portal/content` | Approve / Request change on each post card updates its state and the pending count. |
-| `portal/ads.html` | `/portal/ads` | — |
-| `portal/website.html` | `/portal/website` | — |
-| `portal/reports.html` | `/portal/reports` | — |
-| `portal/billing.html` | `/portal/billing` | — |
+| `portal/connect.html` | `/portal/connect` | Each connect button turns the card into "Connected" and moves the progress bar. **Today:** "Coming soon". |
+| `portal/dashboard.html` | `/portal/dashboard` | **Differs from the mockup:** website status, leads, latest report, open orders and next invoice; no charts, AI summary or connected accounts yet. |
+| `portal/leads.html` | `/portal/leads` | Status filter tabs (All, New, Contacted, Won, Lost). **Differs from the mockup:** those statuses instead of Inspection booked and Closed; adds search, CSV export and email choices. |
+| `portal/content.html` | `/portal/content` | Approve / Request change on each post card updates its state and the pending count. **Today:** "Coming soon". |
+| `portal/ads.html` | `/portal/ads` | **Today:** "Coming soon". |
+| `portal/website.html` | `/portal/website` | **Differs from the mockup:** address, status, a picture the team uploads, last update and change requests; no traffic, speed or rankings yet. |
+| `portal/reports.html` | `/portal/reports` | **Differs from the mockup:** the numbers are the ones the team types in, with the PDF to view or download. |
+| `portal/billing.html` | `/portal/billing` | **Differs from the mockup:** one-off invoices paid with Paystack; no saved card, plan change or invoice PDF. |
 | **Agency admin** | | |
-| `admin/clients.html` | `/admin/clients` | — |
-| `admin/client-detail.html` | `/admin/clients/[clientId]` | — |
-| `admin/inbox.html` | `/admin/inbox` | Click a conversation to open it; Approve and send moves the AI draft into the thread; auto-reply rule toggles. |
+| `admin/clients.html` | `/admin/clients` | **Differs from the mockup:** adds "Add client"; no health flags yet. |
+| `admin/client-detail.html` | `/admin/clients/[clientId]` | **Differs from the mockup:** forms for details, people, website, lead key, reports and invoices; no connections, brand brief or activity yet. |
+| `admin/inbox.html` | `/admin/inbox` | Click a conversation to open it; Approve and send moves the AI draft into the thread; auto-reply rule toggles. **Today:** change requests only. |
 | `admin/studio.html` | `/admin/studio` | Client chips switch the brand brief; Generate January plan fills the drafts; Send to client for approval. |
 | `admin/calendar.html` | `/admin/calendar` | Client filter chips. |
 | `admin/ads.html` | `/admin/ads` | — |

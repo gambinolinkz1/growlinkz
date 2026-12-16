@@ -1,4 +1,8 @@
-import type { PrismaClient, User } from "@/generated/prisma/client";
+import {
+  Prisma,
+  type PrismaClient,
+  type User,
+} from "@/generated/prisma/client";
 
 export type UserSyncDb = {
   user: Pick<PrismaClient["user"], "findUnique" | "create" | "update">;
@@ -66,12 +70,22 @@ export async function syncUser(
     });
   }
 
-  return db.user.create({
-    data: {
-      clerkId,
-      email,
-      name,
-      ...(isOwner && { agencyRole: "OWNER" }),
-    },
-  });
+  try {
+    return await db.user.create({
+      data: {
+        clerkId,
+        email,
+        name,
+        ...(isOwner && { agencyRole: "OWNER" }),
+      },
+    });
+  } catch (error) {
+    // Two first requests at once: the other one has just made this row.
+    const raced =
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002";
+    const row = raced && (await db.user.findUnique({ where: { clerkId } }));
+    if (row) return row;
+    throw error;
+  }
 }

@@ -6,9 +6,11 @@ import { syncCurrentUser } from "@/server/services/users";
 import {
   canAgencyRoleAccess,
   canUserAccessClient,
+  canViewPortalPage,
   requireSection,
   type AdminSection,
   type AgencyRole,
+  type PortalPage,
 } from "@/server/access-policy";
 
 export async function requireAgencyRole(...allowedRoles: AgencyRole[]) {
@@ -66,4 +68,20 @@ export async function requireClientAccess(clientId: string) {
   }
 
   return user;
+}
+
+/** requireClientAccess, plus the page itself for team members previewing it. */
+export async function requirePortalAccess(clientId: string, page: PortalPage) {
+  const user = await requireClientAccess(clientId);
+  if (!canViewPortalPage(user.agencyRole, page)) throw new ForbiddenError();
+  return user;
+}
+
+/** For admin work on one client: the section, then that client. */
+export async function requireAdminClient(
+  clientId: string,
+  section: AdminSection = "clients",
+) {
+  requireSection(await syncCurrentUser(), section);
+  return requireClientAccess(clientId);
 }

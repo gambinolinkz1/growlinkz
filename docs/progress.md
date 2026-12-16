@@ -1,7 +1,7 @@
 # Growlinkz — Progress
 
 Status key: `[ ]` to do · `[~]` in progress · `[x]` done (add date + one-line note)
-Current phase: **Phase 1**
+Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8 under way
 
 ## Phase 0 — Project setup
 
@@ -90,19 +90,24 @@ Current phase: **Phase 1**
 
 ## Phase 2 — App shell, clients and access
 
-- [ ] Portal and admin layouts with sidebars (desktop + mobile)
-- [ ] Admin · All clients (list, add client, health status)
-- [ ] Admin · Client detail (overview, connections, brand brief, activity)
+- [x] 2026-12-16 — Portal and admin layouts with sidebars (desktop + mobile); a switcher for people with several businesses, and "View as client" for the team
+- [~] Admin · All clients: list and add client done 2026-12-16; health status is still to do
+- [~] Admin · Client detail: details, people, website, lead key, reports and invoices done 2026-12-16; connections, brand brief and activity are still to do
 - [ ] Admin · Team & settings (invite, roles, assignments)
-- [ ] Invite a client owner by email → lands in `/portal/connect`
+- [x] 2026-12-16 — Invite client owners and members by email (Clerk invitation → `ClientMembership` on the first sign-in with that verified email). They land on the dashboard; `/portal/connect` is a placeholder for now
+  - **Not checked live:** a real Clerk invitation email.
+- [x] 2026-12-16 — My orders (`/portal` without a client): setup orders placed with the visitor's verified emails, with tracker links and files
 
 ## Phase 3 — Leads (Verity first)
 
-- [ ] `/api/ingest/leads` and `/api/ingest/events` with HMAC, idempotency, `IngestLog`
-- [ ] Per-client ingest secret shown in Client detail; Verity site sends to it (outbox already built there)
-- [ ] Client · Leads (funnel, filters, table) and Admin · Leads (all clients, hot, follow-up)
-- [ ] Lead status changes, owner, follow-up time; reminders job
-- [ ] Client · Dashboard first version (leads KPIs + leads by source chart)
+- [x] 2026-12-16 — `POST /api/leads/[clientKey]` for client website forms (replaces `/api/ingest/leads`): secret key, the client's domain only, rate limits, honeypot
+- [ ] `/api/ingest/events` (clicks and views from client websites)
+- [~] Lead key made in Client detail, with an example form (2026-12-16); connecting the Verity site is still to do
+- [x] 2026-12-16 — Client · Leads: funnel, filters, search, status, CSV export, and an email per lead or once a day
+  - **Not checked live:** the lead emails (needs Inngest and Resend).
+- [ ] Admin · Leads (all clients, hot, follow-up)
+- [ ] Lead owner, follow-up time and reminders job (status changes done 2026-12-16)
+- [~] Client · Dashboard first version: website, leads, latest report, open orders and next invoice done 2026-12-16; the leads by source chart is still to do
 
 ## Phase 4 — Meta connect + Smart inbox
 
@@ -127,10 +132,11 @@ Current phase: **Phase 1**
 
 - [ ] Google OAuth; GA4 and Search Console daily syncs
 - [ ] Meta Page/Instagram insights daily sync
-- [ ] Client · Website (health, traffic, top pages, rankings, change requests)
+- [~] Client · Website: address, status, picture, last update and change requests done 2026-12-16; health, traffic, top pages and rankings are still to do
 - [ ] Client · Dashboard full version (AI weekly summary, connected accounts)
 - [ ] `reports.draft-monthly` + Admin · Reports (draft all, edit, approve and send)
-- [ ] Client · Reports (list + report page + PDF)
+- [x] 2026-12-16 — Client · Reports: list, report page and PDF; the team uploads the PDF and the numbers in Client detail
+  - **Not checked live:** uploading to and downloading from R2.
 
 ## Phase 7 — Ads
 
@@ -142,8 +148,10 @@ Current phase: **Phase 1**
 ## Phase 8 — Billing
 
 - [ ] Paystack plans (monthly / quarterly) and subscriptions
-- [ ] Paystack webhook → Subscription + Invoice
-- [ ] Client · Billing (plan, next payment, invoices PDF)
+- [x] 2026-12-16 — Retainer invoices: the OWNER makes one, Paystack takes the payment, the signed webhook marks it paid
+  - **Not checked live:** a real Paystack payment of an invoice.
+- [ ] Paystack webhook → Subscription
+- [~] Client · Billing: plan, next payment, invoices and setup orders done 2026-12-16; invoice PDFs are still to do
 
 ## Phase 9 — WhatsApp and polish
 
@@ -158,6 +166,14 @@ Current phase: **Phase 1**
 
 ## Decisions
 
+- 2026-12-16 — Client websites send leads to `/api/leads/<key>`, replacing the planned HMAC `/api/ingest/leads`: a browser form can't keep a signing secret. The key can be read in the page source, so it can only add leads, works only from the client's own domain in a browser, is stored as a hash, and can be replaced at any time.
+- 2026-12-16 — Portal access comes from our `ClientInvite` row plus an email Clerk has verified, never from the link in the invitation. An invite works once, so removing someone keeps them out.
+- 2026-12-16 — A MANAGER sees only assigned clients and is assigned to the ones they create. Fees, account managers, invoices and Billing are for the OWNER only.
+- 2026-12-16 — My orders match the signed-in person's own verified emails. Setup orders are not shared with the other people at a client.
+- 2026-12-16 — A report is visible to the client as soon as it is saved; saving the same month again replaces it.
+- 2026-12-16 — An invoice's amount never changes: cancel it and make another. Every "Pay now" is a new Paystack reference, and only the webhook marks an invoice paid. A wrong amount, a second payment or a payment for a cancelled invoice alerts Sentry.
+- 2026-12-16 — Change requests from the Website page are the first items in `/admin/inbox`; conversations join them in Phase 4.
+- 2026-12-16 — Website status is set by hand. Nothing monitors client sites yet.
 - 2026-12-11 — Each part of the Starter bundle follows its own refund rule, on its share of the bundle price. If the names are rejected the customer keeps the logo and cards, or is refunded for them while their files aren’t ready.
 - 2026-12-11 — SCUML has no refund rule of its own, so admin treats it like the registration: refundable when both names are rejected, less CAC charges (confirmed by the owner). "Files ready" counts from the first time files were made, also while a newer version is on its way.
 - 2026-12-11 — Unpaid orders are cancelled and erased 30 days after they were made, but not when a wrong amount was received (MISMATCH): someone still has to contact that customer. Business names are kept on the erased order (confirmed by the owner).
@@ -214,6 +230,14 @@ Current phase: **Phase 1**
 - 2026-12-04 — Money in kobo; times in UTC, shown in Africa/Lagos.
 
 ## Blockers / needs the human
+
+- Client portal (2026-12-16):
+  - Run `prisma migrate deploy` on the preview database (migration `add_client_portal`), or every portal and admin page on the preview fails.
+  - Clerk: check that invitations are on and that the site's URL is an allowed redirect, then invite yourself with a second email.
+  - Lead emails need Inngest, `RESEND_API_KEY` and a verified domain in `AUDIT_FROM_EMAIL`; Resend's test sender only reaches your own address.
+  - Reports and website pictures need R2 and its CORS rule (below).
+  - Invoices use the same `PAYSTACK_SECRET_KEY` and webhook URL as setup orders.
+  - For each client: set the website address, make a lead key and put the example form on the site.
 
 - Business cards (2026-12-11):
   - Run `prisma migrate deploy` on the preview database (migration `add_business_card_designs`), or saving a card there fails. Other pages keep working.
