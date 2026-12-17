@@ -31,6 +31,16 @@ describe("sendEmail", () => {
     expect(headers["Idempotency-Key"]).toBe("k1");
   });
 
+  it("sends replies to our inbox unless told otherwise", async () => {
+    const fetchImpl = vi.fn(async () => json(200, { id: "em_1" }));
+    await sendEmail(email, "re_key", fetchImpl);
+    await sendEmail({ ...email, replyTo: "c@x.com" }, "re_key", fetchImpl);
+    const replyTo = (
+      fetchImpl.mock.calls as unknown as [string, RequestInit][]
+    ).map(([, init]) => JSON.parse(String(init.body)).reply_to);
+    expect(replyTo).toEqual(["hello@growlinkz.com", "c@x.com"]);
+  });
+
   it("retries once on 5xx", async () => {
     const fetchImpl = vi
       .fn()

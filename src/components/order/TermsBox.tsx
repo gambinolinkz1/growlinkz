@@ -1,4 +1,5 @@
 import { acceptedVersions, type Terms } from "@/config/order-terms";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { FieldError } from "@/components/start/form-fields";
 
 /** Every set of terms for what is being bought, accepted together. */
@@ -48,6 +49,7 @@ export function TermsBox({
           ? "I accept all of these terms and refund policies"
           : "I accept these terms and the refund policy"}
       </label>
+      <LegalLinks newTab />
       <FieldError id="order-terms-error" errors={errors} />
     </section>
   );

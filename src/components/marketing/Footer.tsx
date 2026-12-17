@@ -5,10 +5,12 @@ import { ConsentSettingsButton } from "@/components/analytics/ConsentSettingsBut
 import { LINKS } from "./content";
 
 const FOOTER_LINKS = [
-  { label: "Our work", href: LINKS.work },
-  { label: "Pricing", href: "#pricing" },
+  // From "/" so they also work on /privacy and /terms.
+  { label: "Our work", href: `/${LINKS.work}` },
+  { label: "Pricing", href: "/#pricing" },
   { label: "Client login", href: LINKS.signIn },
   { label: "Privacy", href: LINKS.privacy },
+  { label: "Terms", href: LINKS.terms },
   // TODO(owner): swap the labels once the real profile links are in LINKS.
   { label: "[Instagram]", href: LINKS.instagram },
   { label: "[WhatsApp]", href: LINKS.whatsapp },

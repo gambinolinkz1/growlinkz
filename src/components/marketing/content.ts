@@ -6,8 +6,9 @@ export const LINKS = {
   signIn: "/sign-in",
   audit: "#audit",
   work: "#work",
+  privacy: "/privacy",
+  terms: "/terms",
   // Footer placeholders until the real profiles exist.
-  privacy: "#top",
   // TODO(owner): real Instagram profile URL.
   instagram: "#top",
   // TODO(owner): real WhatsApp link (https://wa.me/234…).

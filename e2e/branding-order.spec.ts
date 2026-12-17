@@ -309,6 +309,14 @@ for (const width of [1440, 390]) {
     ]);
     await expect(terms.getByText(/follows its own refund rule/)).toBeVisible();
     await expect(terms.getByText(/refund a card once/)).toBeVisible();
+    // The full terms open in a new tab, so the form stays filled in.
+    await expect(terms.getByRole("link", { name: /^terms/ })).toHaveAttribute(
+      "target",
+      "_blank",
+    );
+    await expect(
+      terms.getByRole("link", { name: /^privacy policy/ }),
+    ).toHaveAttribute("href", "/privacy");
     const email = `terms-${randomUUID()}@example.com`;
     await page.getByLabel("Full name").fill("Ada Obi");
     await page.getByLabel("Email").fill(email);

@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from "@/config/site";
 import { IntegrationError } from "@/server/errors";
 
 const RESEND_URL = "https://api.resend.com/emails";
@@ -10,6 +11,8 @@ export type Email = {
   subject: string;
   text: string;
   html: string;
+  /** Defaults to CONTACT_EMAIL, so replies reach a person. */
+  replyTo?: string;
   /** Resend drops repeats with the same key for 24h, so retries are safe. */
   idempotencyKey: string;
 };
@@ -44,6 +47,7 @@ export async function sendEmail(
           subject: email.subject,
           text: email.text,
           html: email.html,
+          reply_to: email.replyTo ?? CONTACT_EMAIL,
         }),
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
