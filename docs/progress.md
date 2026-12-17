@@ -31,6 +31,7 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 - [x] 2026-12-04 — Landing page `/` in `src/components/marketing/` (server components; small client parts for the rotating word, lead card, work filter, services tabs, billing toggle, FAQ). Reduced motion stops all animation; axe clean at 1440 and 390px. Screenshots are placeholders in `public/work/`; audit form UI only until the next task.
 - [x] 2026-12-04 — Audit form: Server Action + zod (WhatsApp normalised to E.164) saves `AuditRequest`; rate limit 3/hour per HMAC-hashed IP, same-number repeats within 24h ignored, honeypot. Team email via Inngest `send-audit-request-email` → Resend (idempotent, retried). Live send test pending `AUDIT_TEAM_EMAIL`.
 - [x] 2026-12-04 — SEO: site metadata (`metadataBase` from `NEXT_PUBLIC_APP_URL`), generated OG image, `sitemap.xml`, `robots.txt` (blocks /admin, /portal, /api). GA4 + Meta Pixel load from `NEXT_PUBLIC_GA4_ID` / `NEXT_PUBLIC_META_PIXEL_ID` only after cookie consent; no IDs = no banner, no scripts. Verified with a test-ID build (`E2E_ANALYTICS=1`).
+- [x] 2026-12-17 — `/privacy` and `/terms` (static, marked "Draft — pending legal review"), linked from the footer, next to the terms tick box at every checkout (new tab) and below sign-in and sign-up; both in the sitemap. The refunds section of `/terms` is drawn from `src/config/order-terms.ts`, the same text checkout shows.
 - [x] 2026-12-17 — Live address `https://www.growlinkz.com`: production always uses it for links, metadata, sitemap, robots, emails and the lead-form snippet; `growlinkz.com` and `growlinkz.vercel.app` redirect there for good (not `/api/*`); emails reply to `hello@growlinkz.com`.
 - [ ] Real screenshots and links for Verity, Greater Place, Donquixote, Stereolinkz, OrthoRoyal
   - 2026-12-04 — Done for Verity, Donquixote, Stereolinkz, OrthoRoyal (copy + link) and new BopStore card (1600×1000 WebP via next/image). Still waiting on the owner for:
@@ -167,6 +168,7 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 
 ## Decisions
 
+- 2026-12-17 — The privacy policy names every service that receives personal data. Besides the list we were given it names Inngest (our background jobs) and says the logo builder may send a business description to Gemini; Anthropic isn't named while Gemini is the provider in use. It promises an answer to rights requests within 30 days.
 - 2026-12-17 — Production's address is fixed in code (`src/config/site.ts`), not taken from `NEXT_PUBLIC_APP_URL` (supersedes part of the 2026-12-04 `getSiteUrl()` decision): Vercel's own production variable would give the shorter `growlinkz.com`, and a leftover variable could point people at the old address. Redirects live in `next.config.ts` and skip `/api/*`, because Paystack, Inngest and lead forms post there and don't follow redirects.
 - 2026-12-16 — Client websites send leads to `/api/leads/<key>`, replacing the planned HMAC `/api/ingest/leads`: a browser form can't keep a signing secret. The key can be read in the page source, so it can only add leads, works only from the client's own domain in a browser, is stored as a hash, and can be replaced at any time.
 - 2026-12-16 — Portal access comes from our `ClientInvite` row plus an email Clerk has verified, never from the link in the invitation. An invite works once, so removing someone keeps them out.
@@ -234,6 +236,10 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 
 ## Blockers / needs the human
 
+- Privacy and terms (2026-12-17):
+  - Have the lawyer review `/privacy` and `/terms`, above all the liability limit, the governing-law line and the data-rights wording. Then remove "Draft — pending legal review" from `src/components/legal/LegalPage.tsx` and update the date in `src/config/legal.ts`.
+  - Make sure `hello@growlinkz.com` receives mail: both pages send people there.
+  - If `AI_PROVIDER` is switched to Anthropic, update the privacy policy's list first.
 - Report drafts (2026-12-16): run `prisma migrate deploy` on the preview database (migration `add_report_status`), or the dashboard, reports and client detail fail there.
 - Client portal (2026-12-16):
   - Run `prisma migrate deploy` on the preview database (migration `add_client_portal`), or every portal and admin page on the preview fails.
