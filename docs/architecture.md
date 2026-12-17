@@ -268,6 +268,8 @@ Four databases, one Neon branch each. Never point one environment at another's d
 | preview    | Vercel preview deployments              | Vercel env (Preview)             | Not on build; run `prisma migrate deploy` by hand against the preview branch | Never reset                                                                       |
 | production | the live site                           | Vercel env (Production)          | `prisma migrate deploy` on build                                             | Never reset or seed with demo data                                                |
 
+**Domain:** the live site is `https://www.growlinkz.com` (`src/config/site.ts`). `getSiteUrl()` returns it whenever `VERCEL_ENV=production`, so canonical URLs, the sitemap, robots, OG image, email links and the lead-form snippet can't point anywhere else. `next.config.ts` sends `growlinkz.com` and `growlinkz.vercel.app` there with a permanent (308) redirect, except `/api/*`: lead forms, the Paystack webhook and Inngest post there and don't follow redirects. Preview addresses aren't redirected. Paystack's return address comes from the request, so it is the address the customer is on. Every email has `Reply-To: hello@growlinkz.com`.
+
 **Build** (`prisma/build.mjs`, run by `pnpm build`): always `prisma generate`; `prisma migrate deploy` only when `VERCEL_ENV=production`. Previews and local builds never migrate a database.
 
 **Test safety guard** (`test/env.mts`): Vitest, Playwright and the `test:db:*` scripts load `.env.test` only, print the Neon endpoint they will use (`Test database: Neon endpoint ep-…`), and fail hard unless `DATABASE_URL` (and `DIRECT_URL`, if set) are on the endpoint of `ALLOWED_TEST_DB_HOST`, and that endpoint is not the dev one (read from `.env.local`) or listed in `PROTECTED_DB_HOSTS`. Databases are compared by Neon endpoint ID (`ep-…`), so pooled and direct hosts of one branch match. `prisma.config.ts` and `prisma/seed.ts` load env through `prisma/load-env.ts`: with `ENV_FILE=.env.test` (set by `test/db-command.ts`) or `NODE_ENV=test` they read `.env.test` behind the same guard and never `.env.local`; otherwise they use `.env.local` (dev). Playwright runs its own production build on port 3100 with `NODE_ENV=test` and never reuses a running dev server.
@@ -296,7 +298,7 @@ IP_HASH_SECRET              # HMAC key for hashing IPs used in rate limiting
 R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET   # private bucket for customer documents, logo and card files; unset = uploads off ("Send on WhatsApp") and paid logos and cards wait
 SENTRY_DSN
 NEXT_PUBLIC_GA4_ID, NEXT_PUBLIC_META_PIXEL_ID   # optional; load only after cookie consent
-NEXT_PUBLIC_APP_URL
+NEXT_PUBLIC_APP_URL         # links in emails, metadata and snippets; ignored in production, which is always https://www.growlinkz.com
 NEXT_PUBLIC_WHATSAPP_NUMBER # digits only (e.g. 2348012345678); "Register it with us" on /start opens wa.me with the chosen names
 
 # .env.test only (see Environments)

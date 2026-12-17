@@ -34,6 +34,7 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 - [x] 2026-12-17 — `/privacy` and `/terms` (static, marked "Draft — pending legal review"), linked from the footer, next to the terms tick box at every checkout (new tab) and below sign-in and sign-up; both in the sitemap. The refunds section of `/terms` is drawn from `src/config/order-terms.ts`, the same text checkout shows.
 - [x] 2026-12-17 — Branded sign-in and sign-up: our colours, fonts, radius and pill buttons on every Clerk component through `appearance` (`src/config/clerk-appearance.ts`, set on `ClerkProvider`, so the user menu gets it too), with the Growlinkz logo and "Track orders, files and your growth in one place" above the card and the terms and privacy links below.
   - **Not checked locally:** Clerk's card doesn't load from the local test server (its development instance refuses the address), and the Vercel preview needs a Vercel sign-in, so the styled card hasn't been seen yet.
+- [x] 2026-12-17 — Live address `https://www.growlinkz.com`: production always uses it for links, metadata, sitemap, robots, emails and the lead-form snippet; `growlinkz.com` and `growlinkz.vercel.app` redirect there for good (not `/api/*`); emails reply to `hello@growlinkz.com`.
 - [ ] Real screenshots and links for Verity, Greater Place, Donquixote, Stereolinkz, OrthoRoyal
   - 2026-12-04 — Done for Verity, Donquixote, Stereolinkz, OrthoRoyal (copy + link) and new BopStore card (1600×1000 WebP via next/image). Still waiting on the owner for:
     - Hero stat number (`[NUMBER]+` TODO in `content.ts`)
@@ -171,6 +172,7 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 
 - 2026-12-17 — Clerk's styles go in a `clerk` CSS layer placed before Tailwind's utilities (`globals.css`), so the Tailwind classes in `clerk-appearance.ts` beat Clerk's own. Colours and fonts use Clerk's variables; Clerk's logo is off because the page shows ours.
 - 2026-12-17 — The privacy policy names every service that receives personal data. Besides the list we were given it names Inngest (our background jobs) and says the logo builder may send a business description to Gemini; Anthropic isn't named while Gemini is the provider in use. It promises an answer to rights requests within 30 days.
+- 2026-12-17 — Production's address is fixed in code (`src/config/site.ts`), not taken from `NEXT_PUBLIC_APP_URL` (supersedes part of the 2026-12-04 `getSiteUrl()` decision): Vercel's own production variable would give the shorter `growlinkz.com`, and a leftover variable could point people at the old address. Redirects live in `next.config.ts` and skip `/api/*`, because Paystack, Inngest and lead forms post there and don't follow redirects.
 - 2026-12-16 — Client websites send leads to `/api/leads/<key>`, replacing the planned HMAC `/api/ingest/leads`: a browser form can't keep a signing secret. The key can be read in the page source, so it can only add leads, works only from the client's own domain in a browser, is stored as a hash, and can be replaced at any time.
 - 2026-12-16 — Portal access comes from our `ClientInvite` row plus an email Clerk has verified, never from the link in the invitation. An invite works once, so removing someone keeps them out.
 - 2026-12-16 — A MANAGER sees only assigned clients and is assigned to the ones they create. Fees, account managers, invoices and Billing are for the OWNER only.
@@ -279,7 +281,13 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 - Meta app review and business verification need Stereolinkz Global Services Ltd registered (CAC).
 - Google Ads API developer token application.
 - Paystack business account for Growlinkz billing.
-- Domain for the app (e.g. growlinkz.com) and DNS.
+- Move to www.growlinkz.com (2026-12-17). **Do these before merging the PR**, or the live site redirects to an address that doesn't answer yet:
+  - In Vercel → Project → Domains, add `www.growlinkz.com` and `growlinkz.com` (connected to the project, not a Vercel redirect) and set the DNS records Vercel shows. Wait until both show "Valid configuration".
+  - Clerk production instance: its domain must be `growlinkz.com` (check DNS records for Clerk too), with `https://www.growlinkz.com` allowed.
+  - Paystack: set the webhook to `https://www.growlinkz.com/api/paystack/webhook` (the old address keeps working, because `/api` isn't redirected).
+  - Resend: verify `growlinkz.com`, then set `AUDIT_FROM_EMAIL` to an address on it. Make sure `hello@growlinkz.com` receives mail: every email's replies go there.
+  - Google Search Console and Analytics: add `https://www.growlinkz.com`.
+  - Set or remove `NEXT_PUBLIC_APP_URL` on Preview as you like; production ignores it.
 
 ## Log
 
