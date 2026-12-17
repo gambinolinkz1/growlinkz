@@ -1,10 +1,22 @@
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
+import { OLD_HOSTS, SITE_HOST } from "./src/config/site";
+
 const nextConfig: NextConfig = {
   // Playwright and local checks load the dev server from 127.0.0.1.
   allowedDevOrigins: ["127.0.0.1"],
   cacheComponents: true,
+  // Old addresses of the live site move to www for good, except /api: lead
+  // forms, Paystack and Inngest post there and don't follow redirects.
+  async redirects() {
+    return OLD_HOSTS.map((host) => ({
+      source: "/:path((?!api(?:/|$)).*)",
+      has: [{ type: "host" as const, value: host.replaceAll(".", "\\.") }],
+      destination: `https://${SITE_HOST}/:path`,
+      permanent: true,
+    }));
+  },
   // Tracker links are private: keep every /start/track page out of search,
   // whatever its status.
   async headers() {

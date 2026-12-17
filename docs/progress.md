@@ -31,6 +31,7 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 - [x] 2026-12-04 — Landing page `/` in `src/components/marketing/` (server components; small client parts for the rotating word, lead card, work filter, services tabs, billing toggle, FAQ). Reduced motion stops all animation; axe clean at 1440 and 390px. Screenshots are placeholders in `public/work/`; audit form UI only until the next task.
 - [x] 2026-12-04 — Audit form: Server Action + zod (WhatsApp normalised to E.164) saves `AuditRequest`; rate limit 3/hour per HMAC-hashed IP, same-number repeats within 24h ignored, honeypot. Team email via Inngest `send-audit-request-email` → Resend (idempotent, retried). Live send test pending `AUDIT_TEAM_EMAIL`.
 - [x] 2026-12-04 — SEO: site metadata (`metadataBase` from `NEXT_PUBLIC_APP_URL`), generated OG image, `sitemap.xml`, `robots.txt` (blocks /admin, /portal, /api). GA4 + Meta Pixel load from `NEXT_PUBLIC_GA4_ID` / `NEXT_PUBLIC_META_PIXEL_ID` only after cookie consent; no IDs = no banner, no scripts. Verified with a test-ID build (`E2E_ANALYTICS=1`).
+- [x] 2026-12-17 — Live address `https://www.growlinkz.com`: production always uses it for links, metadata, sitemap, robots, emails and the lead-form snippet; `growlinkz.com` and `growlinkz.vercel.app` redirect there for good (not `/api/*`); emails reply to `hello@growlinkz.com`.
 - [ ] Real screenshots and links for Verity, Greater Place, Donquixote, Stereolinkz, OrthoRoyal
   - 2026-12-04 — Done for Verity, Donquixote, Stereolinkz, OrthoRoyal (copy + link) and new BopStore card (1600×1000 WebP via next/image). Still waiting on the owner for:
     - Hero stat number (`[NUMBER]+` TODO in `content.ts`)
@@ -166,6 +167,7 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 
 ## Decisions
 
+- 2026-12-17 — Production's address is fixed in code (`src/config/site.ts`), not taken from `NEXT_PUBLIC_APP_URL` (supersedes part of the 2026-12-04 `getSiteUrl()` decision): Vercel's own production variable would give the shorter `growlinkz.com`, and a leftover variable could point people at the old address. Redirects live in `next.config.ts` and skip `/api/*`, because Paystack, Inngest and lead forms post there and don't follow redirects.
 - 2026-12-16 — Client websites send leads to `/api/leads/<key>`, replacing the planned HMAC `/api/ingest/leads`: a browser form can't keep a signing secret. The key can be read in the page source, so it can only add leads, works only from the client's own domain in a browser, is stored as a hash, and can be replaced at any time.
 - 2026-12-16 — Portal access comes from our `ClientInvite` row plus an email Clerk has verified, never from the link in the invitation. An invite works once, so removing someone keeps them out.
 - 2026-12-16 — A MANAGER sees only assigned clients and is assigned to the ones they create. Fees, account managers, invoices and Billing are for the OWNER only.
@@ -270,7 +272,13 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 - Meta app review and business verification need Stereolinkz Global Services Ltd registered (CAC).
 - Google Ads API developer token application.
 - Paystack business account for Growlinkz billing.
-- Domain for the app (e.g. growlinkz.com) and DNS.
+- Move to www.growlinkz.com (2026-12-17). **Do these before merging the PR**, or the live site redirects to an address that doesn't answer yet:
+  - In Vercel → Project → Domains, add `www.growlinkz.com` and `growlinkz.com` (connected to the project, not a Vercel redirect) and set the DNS records Vercel shows. Wait until both show "Valid configuration".
+  - Clerk production instance: its domain must be `growlinkz.com` (check DNS records for Clerk too), with `https://www.growlinkz.com` allowed.
+  - Paystack: set the webhook to `https://www.growlinkz.com/api/paystack/webhook` (the old address keeps working, because `/api` isn't redirected).
+  - Resend: verify `growlinkz.com`, then set `AUDIT_FROM_EMAIL` to an address on it. Make sure `hello@growlinkz.com` receives mail: every email's replies go there.
+  - Google Search Console and Analytics: add `https://www.growlinkz.com`.
+  - Set or remove `NEXT_PUBLIC_APP_URL` on Preview as you like; production ignores it.
 
 ## Log
 

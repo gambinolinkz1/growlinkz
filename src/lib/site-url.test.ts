@@ -3,6 +3,25 @@ import { describe, expect, it } from "vitest";
 import { absoluteUrl, getSiteUrl } from "./site-url";
 
 describe("getSiteUrl", () => {
+  it("is always www.growlinkz.com in production", () => {
+    expect(
+      getSiteUrl({
+        VERCEL_ENV: "production",
+        NEXT_PUBLIC_APP_URL: "https://growlinkz.vercel.app",
+        VERCEL_PROJECT_PRODUCTION_URL: "growlinkz.com",
+      }).toString(),
+    ).toBe("https://www.growlinkz.com/");
+  });
+
+  it("doesn't force it on a preview", () => {
+    expect(
+      getSiteUrl({
+        VERCEL_ENV: "preview",
+        NEXT_PUBLIC_APP_URL: "https://growlinkz-git-x.vercel.app",
+      }).toString(),
+    ).toBe("https://growlinkz-git-x.vercel.app/");
+  });
+
   it("prefers NEXT_PUBLIC_APP_URL and keeps only the origin", () => {
     expect(
       getSiteUrl({
