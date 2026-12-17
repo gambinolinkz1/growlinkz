@@ -5,17 +5,10 @@ import { Suspense, type ReactNode } from "react";
 import { LogoMark } from "@/components/marketing/Logo";
 import { AppShell, type NavItem } from "@/components/shell/AppShell";
 import { SignOut } from "@/components/shell/SignOut";
+import { TEAM_ROLES } from "@/lib/team-roles";
 import { canAccessSection, isAgencyUser } from "@/server/access-policy";
 import { countOpenRequests } from "@/server/services/change-requests";
 import { syncCurrentUser } from "@/server/services/users";
-
-const ROLE_LABELS = {
-  OWNER: "Owner",
-  MANAGER: "Manager",
-  CREATOR: "Creator",
-  LAWYER: "Lawyer",
-  DESIGNER: "Designer",
-};
 
 async function AgencyOnly({ children }: { children: ReactNode }) {
   const user = await syncCurrentUser();
@@ -47,6 +40,9 @@ async function AgencyOnly({ children }: { children: ReactNode }) {
     ...(canAccessSection(role, "orders")
       ? [{ href: "/admin/orders", label: "Service orders" }]
       : []),
+    ...(canAccessSection(role, "team")
+      ? [{ href: "/admin/team", label: "Team" }]
+      : []),
     ...(canAccessSection(role, "settings")
       ? [{ href: "/admin/settings/prices", label: "Prices" }]
       : []),
@@ -74,7 +70,9 @@ async function AgencyOnly({ children }: { children: ReactNode }) {
       footer={
         <div className="text-[13px]">
           <p className="font-semibold break-words text-ink">{user.name}</p>
-          <p className="text-muted-foreground">{role && ROLE_LABELS[role]}</p>
+          <p className="text-muted-foreground">
+            {role && TEAM_ROLES[role].label}
+          </p>
           <SignOut className="text-ink-2 hover:text-ink" />
         </div>
       }

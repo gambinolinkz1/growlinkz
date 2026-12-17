@@ -89,7 +89,7 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 - [ ] Logo and card builders: print stacked Yoruba tone marks (ọ̀, ẹ́)
 - [ ] Business cards, rest: print orders (quantity, finish, delivery), CMYK colours if a printer asks
 - [ ] Admin · Service orders, rest: print jobs for the designer (registration, SCUML and logos done 2026-12-10, card files 2026-12-11)
-- [ ] `LAWYER` role: sign-in lands on Service orders; a way to give someone the role (document access logging done 2026-12-10)
+- [x] 2026-12-17 — `LAWYER` role: sign-in lands on Service orders, and the OWNER gives the role at `/admin/team` (document access logging done 2026-12-10)
 - [ ] Lawyer to supply: SCUML category list, restricted-name words, fees, refund/guarantee wording
 
 ## Phase 2 — App shell, clients and access
@@ -97,7 +97,9 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 - [x] 2026-12-16 — Portal and admin layouts with sidebars (desktop + mobile); a switcher for people with several businesses, and "View as client" for the team
 - [~] Admin · All clients: list and add client done 2026-12-16; health status is still to do
 - [~] Admin · Client detail: details, people, website, lead key, reports and invoices done 2026-12-16; connections, brand brief and activity are still to do
-- [ ] Admin · Team & settings (invite, roles, assignments)
+- [x] 2026-12-17 — Admin · Team (`/admin/team`, OWNER only): staff with role, access, assignments and last sign-in; invite by email with a role (given on the first sign-in with that email verified, Google too), resend and revoke invites, change role, deactivate and reactivate, all audited. Migration `add_team_management`.
+  - Assignments are shown, and still set on each client's page. The AI controls, integrations and white-label parts of the canvas's "Team & settings" aren't built.
+  - **Not checked live:** the page behind a sign-in (checked on a temporary page with sample rows) and a real Clerk invitation email.
 - [x] 2026-12-16 — Invite client owners and members by email (Clerk invitation → `ClientMembership` on the first sign-in with that verified email). They land on the dashboard; `/portal/connect` is a placeholder for now
   - **Not checked live:** a real Clerk invitation email.
 - [x] 2026-12-16 — My orders (`/portal` without a client): setup orders placed with the visitor's verified emails, with tracker links and files
@@ -173,6 +175,8 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 - 2026-12-17 — Clerk's styles go in a `clerk` CSS layer placed before Tailwind's utilities (`globals.css`), so the Tailwind classes in `clerk-appearance.ts` beat Clerk's own. Colours and fonts use Clerk's variables; Clerk's logo is off because the page shows ours.
 - 2026-12-17 — The privacy policy names every service that receives personal data. Besides the list we were given it names Inngest (our background jobs) and says the logo builder may send a business description to Gemini; Anthropic isn't named while Gemini is the provider in use. It promises an answer to rights requests within 30 days.
 - 2026-12-17 — Production's address is fixed in code (`src/config/site.ts`), not taken from `NEXT_PUBLIC_APP_URL` (supersedes part of the 2026-12-04 `getSiteUrl()` decision): Vercel's own production variable would give the shorter `growlinkz.com`, and a leftover variable could point people at the old address. Redirects live in `next.config.ts` and skip `/api/*`, because Paystack, Inngest and lead forms post there and don't follow redirects.
+- 2026-12-17 — Deactivating a team member clears `agencyRole` and keeps it in `deactivatedRole`, instead of adding a "deactivated" check to every role query: nothing can forget the check. Their Clerk account stays, so they can still see their own setup orders. Owners from `OWNER_EMAILS` can't be changed at `/admin/team`, because sign-in gives the role back.
+- 2026-12-17 — Team invites follow the client-invite rule: the role comes from our `TeamInvite` row and an email Clerk has verified, never from the link, and works once. Client invites already linked on any sign-in with a matching verified email, so they are unchanged.
 - 2026-12-16 — Client websites send leads to `/api/leads/<key>`, replacing the planned HMAC `/api/ingest/leads`: a browser form can't keep a signing secret. The key can be read in the page source, so it can only add leads, works only from the client's own domain in a browser, is stored as a hash, and can be replaced at any time.
 - 2026-12-16 — Portal access comes from our `ClientInvite` row plus an email Clerk has verified, never from the link in the invitation. An invite works once, so removing someone keeps them out.
 - 2026-12-16 — A MANAGER sees only assigned clients and is assigned to the ones they create. Fees, account managers, invoices and Billing are for the OWNER only.
@@ -243,6 +247,7 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
   - Have the lawyer review `/privacy` and `/terms`, above all the liability limit, the governing-law line and the data-rights wording. Then remove "Draft — pending legal review" from `src/components/legal/LegalPage.tsx` and update the date in `src/config/legal.ts`.
   - Make sure `hello@growlinkz.com` receives mail: both pages send people there.
   - If `AI_PROVIDER` is switched to Anthropic, update the privacy policy's list first.
+- Team (2026-12-17): run `prisma migrate deploy` on the preview database (migration `add_team_management`), or every signed-in page on the preview fails. Production migrates on deploy. Clerk invitations must be on (they already are for client invites).
 - Report drafts (2026-12-16): run `prisma migrate deploy` on the preview database (migration `add_report_status`), or the dashboard, reports and client detail fail there.
 - Client portal (2026-12-16):
   - Run `prisma migrate deploy` on the preview database (migration `add_client_portal`), or every portal and admin page on the preview fails.
@@ -265,11 +270,11 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
   - Run `prisma migrate deploy` on the preview database (migration `add_logo_designs`), or order and tracker pages on the preview fail.
   - Needs R2 (below) to make files, and Paystack to sell logos on the site. A logo paid for before R2 is set up waits and raises a Sentry error; opening it in the admin and saving makes the files.
   - Save the real Logo price at `/admin/settings/prices`.
-  - Give the designer the role: they sign in once, then set `agencyRole = DESIGNER` on their `User` row.
+  - Give the designer the role: invite them as Designer at `/admin/team`.
 - Track + Admin orders (2026-12-10):
   - Run `prisma migrate deploy` on the preview database (migration `add_order_tracking`), or every order page on the preview fails.
   - Cloudflare R2: create a **private** bucket, an API token with Object Read & Write on it, and set `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` on Vercel (and `.env.local`). Add a CORS rule on the bucket: allowed origins = the production and preview site URLs, method `PUT`, header `Content-Type`. Until then the card says "Send on WhatsApp".
-  - Give the lawyer the role: they sign in once, then set `agencyRole = LAWYER` on their `User` row (no team screen yet). The OWNER can then assign them orders.
+  - Give the lawyer the role: invite them as Lawyer at `/admin/team`. The OWNER can then assign them orders.
   - Lawyer to confirm which documents each service needs (`requiredDocuments` in `src/lib/order-documents.ts`).
 
 - Order & pay: set `PAYSTACK_SECRET_KEY` (test key) on Vercel and in `.env.local`; set the webhook URL `https://<site>/api/paystack/webhook` in Paystack; save real prices at `/admin/settings/prices`. Customer receipts need a verified Resend domain and `AUDIT_FROM_EMAIL`. Lawyer to confirm the refund wording.
