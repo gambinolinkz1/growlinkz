@@ -32,6 +32,8 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 - [x] 2026-12-04 — Audit form: Server Action + zod (WhatsApp normalised to E.164) saves `AuditRequest`; rate limit 3/hour per HMAC-hashed IP, same-number repeats within 24h ignored, honeypot. Team email via Inngest `send-audit-request-email` → Resend (idempotent, retried). Live send test pending `AUDIT_TEAM_EMAIL`.
 - [x] 2026-12-04 — SEO: site metadata (`metadataBase` from `NEXT_PUBLIC_APP_URL`), generated OG image, `sitemap.xml`, `robots.txt` (blocks /admin, /portal, /api). GA4 + Meta Pixel load from `NEXT_PUBLIC_GA4_ID` / `NEXT_PUBLIC_META_PIXEL_ID` only after cookie consent; no IDs = no banner, no scripts. Verified with a test-ID build (`E2E_ANALYTICS=1`).
 - [x] 2026-12-17 — `/privacy` and `/terms` (static, marked "Draft — pending legal review"), linked from the footer, next to the terms tick box at every checkout (new tab) and below sign-in and sign-up; both in the sitemap. The refunds section of `/terms` is drawn from `src/config/order-terms.ts`, the same text checkout shows.
+- [x] 2026-12-17 — Branded sign-in and sign-up: our colours, fonts, radius and pill buttons on every Clerk component through `appearance` (`src/config/clerk-appearance.ts`, set on `ClerkProvider`, so the user menu gets it too), with the Growlinkz logo and "Track orders, files and your growth in one place" above the card and the terms and privacy links below.
+  - **Not checked locally:** Clerk's card doesn't load from the local test server (its development instance refuses the address), so the card itself was checked on the Vercel preview only.
 - [ ] Real screenshots and links for Verity, Greater Place, Donquixote, Stereolinkz, OrthoRoyal
   - 2026-12-04 — Done for Verity, Donquixote, Stereolinkz, OrthoRoyal (copy + link) and new BopStore card (1600×1000 WebP via next/image). Still waiting on the owner for:
     - Hero stat number (`[NUMBER]+` TODO in `content.ts`)
@@ -167,6 +169,7 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 
 ## Decisions
 
+- 2026-12-17 — Clerk's styles go in a `clerk` CSS layer placed before Tailwind's utilities (`globals.css`), so the Tailwind classes in `clerk-appearance.ts` beat Clerk's own. Colours and fonts use Clerk's variables; Clerk's logo is off because the page shows ours.
 - 2026-12-17 — The privacy policy names every service that receives personal data. Besides the list we were given it names Inngest (our background jobs) and says the logo builder may send a business description to Gemini; Anthropic isn't named while Gemini is the provider in use. It promises an answer to rights requests within 30 days.
 - 2026-12-16 — Client websites send leads to `/api/leads/<key>`, replacing the planned HMAC `/api/ingest/leads`: a browser form can't keep a signing secret. The key can be read in the page source, so it can only add leads, works only from the client's own domain in a browser, is stored as a hash, and can be replaced at any time.
 - 2026-12-16 — Portal access comes from our `ClientInvite` row plus an email Clerk has verified, never from the link in the invitation. An invite works once, so removing someone keeps them out.
