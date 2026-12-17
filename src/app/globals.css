@@ -1,3 +1,6 @@
+/* Clerk's styles (clerk-appearance.ts) before utilities, so our classes win. */
+@layer theme, base, clerk, components, utilities;
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
