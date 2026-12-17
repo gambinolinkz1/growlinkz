@@ -5,6 +5,7 @@ import { currentUser } from "@clerk/nextjs/server";
 
 import { db } from "@/server/db";
 import { claimInvites } from "@/server/services/invite-claim-logic";
+import { claimTeamInvite } from "@/server/services/team-invite-claim-logic";
 import {
   normalizeEmail,
   parseOwnerEmails,
@@ -47,11 +48,22 @@ export const syncCurrentUser = cache(async () => {
       .join(" ")
       .trim() || email;
 
-  const user = await syncUser(
+  const synced = await syncUser(
     db,
-    { clerkId: clerkUser.id, email, name },
+    {
+      clerkId: clerkUser.id,
+      email,
+      name,
+      lastSignInAt: clerkUser.lastSignInAt
+        ? new Date(clerkUser.lastSignInAt)
+        : null,
+    },
     parseOwnerEmails(process.env.OWNER_EMAILS),
   );
-  await claimInvites(db, user, await getVerifiedEmails(), new Date());
+  const verified = await getVerifiedEmails();
+  const now = new Date();
+  // Team invites first: client invites are only for people off the team.
+  const user = await claimTeamInvite(db, synced, verified, now);
+  await claimInvites(db, user, verified, now);
   return user;
 });

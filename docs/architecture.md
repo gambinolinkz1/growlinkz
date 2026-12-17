@@ -93,6 +93,9 @@ Rule: pages and route handlers call `server/services/*`; only services touch Pri
 - **Service orders:** the OWNER sees every order; a LAWYER sees only orders assigned to them (`assignedLawyerId`), and any other order is a 404. Rules are in `server/services/order-access-logic.ts`. Only the OWNER assigns lawyers and sets REFUNDED or CANCELLED.
 - **Client roles:** `CLIENT_OWNER`, `CLIENT_MEMBER`, via `ClientMembership`.
 - Every query for client data is scoped by `clientId` through `requireClientAccess(user, clientId)`. Never query client tables without it. Lists use `clientScope(viewer)`, the same rule as a `where`.
+- **Team (`/admin/team`, OWNER only, section `team`):** lists everyone with a role or a deactivated one, with what they can open, their clients (or open orders for a lawyer) and last sign-in (Clerk's, saved on `User` when it changes). The OWNER invites by email with a role (`TeamInvite`; Clerk sends the email), resends or revokes open invites, changes roles and deactivates or reactivates people. Nobody changes their own role or deactivates themselves, the team always keeps an OWNER (checked in a serializable transaction), and owners from `OWNER_EMAILS` are changed only there. Every change writes `AuditLog` (`team-invite.sent|resent|revoked|accepted`, `team.role-changed|deactivated|reactivated`).
+  - Deactivating moves `agencyRole` to `deactivatedRole`, so every role check and staff list leaves them out with no extra condition. They keep their sign-in and see the portal like anyone without a role. Reactivating gives the role back.
+  - On sign-in `claimTeamInvite()` gives the role of an open `TeamInvite` for one of the person's **verified** emails (a Google sign-up counts), once, before client invites are claimed.
 - **Invites:** `ClientInvite` holds the invited email and role, and Clerk sends the email. On sign-in `claimInvites()` turns open invites for the person's **verified** emails into memberships, once each.
 - **No membership:** `/portal` shows My orders, the setup orders placed with the person's verified emails.
 - **Several clients:** the `portal_client` cookie remembers which one is open. Access is checked again on every request, so changing the cookie opens nothing. The team uses the same cookie for "View as client"; `canViewPortalPage()` limits them to what their role sees in admin, so Billing is for the OWNER.
@@ -101,7 +104,8 @@ Rule: pages and route handlers call `server/services/*`; only services touch Pri
 ## Core data model (Prisma, summary)
 
 ```
-User(id, clerkId, email, name, agencyRole[OWNER|MANAGER|CREATOR|LAWYER|DESIGNER]?, createdAt, updatedAt)
+User(id, clerkId, email, name, agencyRole[OWNER|MANAGER|CREATOR|LAWYER|DESIGNER]?, lastSignInAt?, deactivatedAt?, deactivatedRole?, createdAt, updatedAt)
+TeamInvite(id, email (unique, lowercase), role, clerkInvitationId?, invitedByUserId?, acceptedAt?, createdAt, updatedAt)
 Client(id, slug, name, industry?, plan?, status[ACTIVE|PAUSED|OFFBOARDING], feeKobo, billingCycle[MONTHLY|QUARTERLY], brandBrief JSON?,
        websiteUrl?, websiteStatus[BUILDING|LIVE|MAINTENANCE], websiteNote?, websiteNoteAt?, websiteShotKey?, websiteShotAt?,
        leadKeyHash? (unique), leadKeyHint?, createdAt, updatedAt)

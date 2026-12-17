@@ -50,6 +50,9 @@ function makeUser(overrides: Partial<User>): User {
     email: "someone@example.com",
     name: "Someone",
     agencyRole: null,
+    lastSignInAt: null,
+    deactivatedAt: null,
+    deactivatedRole: null,
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
@@ -193,5 +196,46 @@ describe("syncUser", () => {
       parseOwnerEmails("boss@x.com"),
     );
     expect(fake.writes).toEqual([]);
+  });
+
+  it("saves Clerk's last sign-in once per sign-in", async () => {
+    const at = new Date("2026-12-17T08:00:00Z");
+    fake = createFakeDb([makeUser({ clerkId: "clerk_1" })]);
+    const identity = {
+      clerkId: "clerk_1",
+      email: "someone@example.com",
+      name: "Someone",
+      lastSignInAt: at,
+    };
+    const user = await syncUser(fake.db, identity, noOwners);
+    expect(user.lastSignInAt).toEqual(at);
+    // The same sign-in on the next page: nothing to write.
+    await syncUser(
+      fake.db,
+      { ...identity, lastSignInAt: new Date(at) },
+      noOwners,
+    );
+    expect(fake.writes).toEqual(["update"]);
+  });
+
+  it("gives an OWNER_EMAILS owner the role back, even if deactivated", async () => {
+    fake = createFakeDb([
+      makeUser({
+        clerkId: "clerk_1",
+        email: "boss@x.com",
+        deactivatedAt: new Date(),
+        deactivatedRole: "MANAGER",
+      }),
+    ]);
+    const user = await syncUser(
+      fake.db,
+      { clerkId: "clerk_1", email: "boss@x.com", name: "Someone" },
+      parseOwnerEmails("boss@x.com"),
+    );
+    expect(user).toMatchObject({
+      agencyRole: "OWNER",
+      deactivatedAt: null,
+      deactivatedRole: null,
+    });
   });
 });

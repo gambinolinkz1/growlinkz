@@ -44,6 +44,7 @@ export const ADMIN_SECTIONS = [
   "reports",
   "orders",
   "settings",
+  "team",
 ] as const;
 
 export type AdminSection = (typeof ADMIN_SECTIONS)[number];

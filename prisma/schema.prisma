@@ -51,6 +51,13 @@ model User {
   email              String             @unique
   name               String
   agencyRole         AgencyRole?
+  /// From Clerk, saved when it changes; for the team page.
+  lastSignInAt       DateTime?
+  /// Set with deactivatedRole when the OWNER deactivates a team member:
+  /// agencyRole is cleared, so every role check already leaves them out.
+  deactivatedAt      DateTime?
+  /// The role to give back on reactivation.
+  deactivatedRole    AgencyRole?
   memberships        ClientMembership[]
   assignments        ClientAssignment[]
   createdAt          DateTime           @default(now())
@@ -61,6 +68,7 @@ model User {
   assignedOrders     Order[]
   orderUpdates       OrderUpdate[]
   sentInvites        ClientInvite[]
+  sentTeamInvites    TeamInvite[]
   changeRequests     ChangeRequest[]
   uploadedReports    Report[]
   createdInvoices    Invoice[]
@@ -122,6 +130,22 @@ model ClientMembership {
 
 /// An email invited to a client's portal. It becomes a ClientMembership when
 /// someone signs in with that address verified.
+/// An invitation to join the team, made at /admin/team. The role is given on
+/// the first sign-in with this email verified (claimTeamInvite), once.
+model TeamInvite {
+  id                String     @id @default(cuid())
+  /// Lowercase.
+  email             String     @unique
+  role              AgencyRole
+  /// null = Clerk never sent the email.
+  clerkInvitationId String?
+  invitedByUserId   String?
+  invitedBy         User?      @relation(fields: [invitedByUserId], references: [id], onDelete: SetNull)
+  acceptedAt        DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+}
+
 model ClientInvite {
   id                String     @id @default(cuid())
   clientId          String
