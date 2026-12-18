@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { DashboardAnalytics } from "@/components/portal/analytics/WebsiteAnalytics";
+import { DashboardAnalytics } from "@/components/portal/analytics/DashboardAnalytics";
 import { EmptyState } from "@/components/portal/EmptyState";
 import { Kpi, KpiGrid } from "@/components/portal/Kpi";
 import { LeadPill, WEBSITE_LABELS } from "@/components/portal/Pill";

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { formatCount } from "@/lib/analytics-labels";
 
+import { VisitsTable } from "./VisitsTable";
+
 const HEIGHT = 220;
 const PAD = { top: 16, right: 56, bottom: 28, left: 44 };
 // This month: brand green. Last month: grey context, named in the legend,
@@ -233,46 +235,14 @@ export function VisitsChart(props: VisitsChartProps) {
           </div>
         )}
       </div>
-      <details className="text-sm">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-green">
-          Show as a table
-        </summary>
-        <div
-          className="max-h-72 overflow-auto"
-          role="region"
-          aria-label={`${props.title}, by day`}
-          tabIndex={0}
-        >
-          <table className="w-full text-left tabular-nums">
-            <thead>
-              <tr className="text-muted-foreground">
-                <th scope="col" className="py-1 pr-4 font-medium">
-                  Day
-                </th>
-                <th scope="col" className="py-1 pr-4 font-medium">
-                  {props.currentLabel}
-                </th>
-                <th scope="col" className="py-1 font-medium">
-                  {props.previousLabel}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {Array.from({ length: days }, (_, i) => (
-                <tr key={i} className="border-t border-track">
-                  <td className="py-1 pr-4">{i + 1}</td>
-                  <td className="py-1 pr-4">
-                    {i < current.length ? formatCount(current[i]) : "—"}
-                  </td>
-                  <td className="py-1">
-                    {i < previous.length ? formatCount(previous[i]) : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
+      <VisitsTable
+        title={props.title}
+        currentLabel={props.currentLabel}
+        previousLabel={props.previousLabel}
+        current={current}
+        previous={previous}
+        days={days}
+      />
     </figure>
   );
 }
