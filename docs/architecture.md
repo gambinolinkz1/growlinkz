@@ -13,7 +13,7 @@
 | AI              | **Gemini (testing) or Anthropic, switchable via `AI_PROVIDER`**, via `lib/ai` | Captions, replies, plans, report summaries, ad notes, name ideas                 |
 | Email           | **Resend**                                                                    | Invites, approvals, reports                                                      |
 | Payments        | **Paystack** (subscriptions + webhooks)                                       | Naira billing, cards and transfer                                                |
-| Charts          | **Recharts**                                                                  | Dashboard charts                                                                 |
+| Charts          | Hand-made SVG (`components/portal/analytics`)                                 | Dashboard charts; no chart library yet                                           |
 | Validation      | **Zod**                                                                       | Every API input, webhook body and AI output                                      |
 | Hosting         | **Vercel**                                                                    | Same as Verity                                                                   |
 | Monitoring      | **Sentry** + Inngest dashboard                                                | Errors and failed jobs                                                           |
@@ -108,7 +108,8 @@ User(id, clerkId, email, name, agencyRole[OWNER|MANAGER|CREATOR|LAWYER|DESIGNER]
 TeamInvite(id, email (unique, lowercase), role, clerkInvitationId?, invitedByUserId?, acceptedAt?, createdAt, updatedAt)
 Client(id, slug, name, industry?, plan?, status[ACTIVE|PAUSED|OFFBOARDING], feeKobo, billingCycle[MONTHLY|QUARTERLY], brandBrief JSON?,
        websiteUrl?, websiteStatus[BUILDING|LIVE|MAINTENANCE], websiteNote?, websiteNoteAt?, websiteShotKey?, websiteShotAt?,
-       leadKeyHash? (unique), leadKeyHint?, createdAt, updatedAt)
+       leadKeyHash? (unique), leadKeyHint?, ga4PropertyId?, searchConsoleSite?, analyticsSyncedAt?, analyticsProblem?, analyticsProblemAt?,
+       createdAt, updatedAt)
 ClientMembership(userId, clientId, role, leadEmails[EACH|DAILY|OFF])
 ClientInvite(id, clientId, email, role, clerkInvitationId?, invitedByUserId?, acceptedAt?, createdAt)   # one per client + email
 ClientAssignment(userId, clientId)                 # which team member works on which client
@@ -129,8 +130,11 @@ ContentPlan(id, clientId, month, status)
 AdCampaign(id, clientId, platform, externalId, name, status)
 AdStatDaily(campaignId, date, spendKobo, reach, clicks, leads)
 AdRule(id, clientId?, condition JSON, action, enabled)
-TrafficDaily(clientId, date, channel, sessions, users, leads)
-SearchStatDaily(clientId, date, query, position, clicks, impressions)
+SiteDaily(clientId, day, sessions, users, leadEvents, phoneClicks, whatsappClicks)   # GA4, key = client + day; kept 13 months
+SiteSourceDaily(clientId, day, channel, source, sessions)
+SitePageDaily(clientId, day, path, views)          # top 25 pages a day
+SearchDaily(clientId, day, clicks, impressions)    # Search Console
+SearchQueryDaily(clientId, day, query, clicks, impressions, position)   # top 50 queries a day
 SocialStatDaily(clientId, platform, date, followers, reach, engagement)
 Report(id, clientId, month, status[DRAFT|PUBLISHED], headline, summary?, numbers JSON, fileKey, uploadedByUserId?, createdAt, updatedAt)   # one per client + month
 ChangeRequest(id, clientId, details, status[NEW|IN_PROGRESS|DONE], requestedByUserId?, doneAt?, createdAt, updatedAt)
@@ -165,7 +169,14 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 
 **WhatsApp Cloud API** — client's number via embedded signup; send price lists and replies; inbound messages become conversations and leads.
 
-**Google** — one OAuth with scopes for GA4 Data API, Search Console, Google Ads (needs a developer token) and Business Profile.
+**Google (website analytics)** — one Growlinkz service account, not OAuth (`server/integrations/google/`). The team adds its email (`GOOGLE_SA_EMAIL`) as a Viewer on the client's GA4 property and as a Restricted user in Search Console, then saves the property ID and site in Client detail › Connections ("Test connection" asks Google for one tiny report).
+
+- Auth: an RS256 JWT signed with `GOOGLE_SA_KEY` (node crypto, no `googleapis` package), traded for a read-only token (`analytics.readonly`, `webmasters.readonly`), cached for its hour.
+- GA4 Data API `batchRunReports` (sessions, users, channel + source, page views, key events `generate_lead`, `phone_click`, `whatsapp_click`) and Search Console `searchAnalytics.query` (daily totals, queries).
+- 20 s timeout, 3 tries on 429/5xx/timeouts. 403/404 is a `GoogleAccessError`: saved on the client as `analyticsProblem` ("Data paused" in the portal, a red pill on the clients list, the reason on Client detail) and sent to Sentry once, without retrying.
+- Sync: the first one backfills 13 months, later ones redo the last 5 days (Google's numbers settle over ~3 days), up to yesterday in Lagos. Each run deletes its date range and inserts again in one transaction, so repeats are harmless; days older than 13 months are deleted. Changing the property deletes the client's analytics and backfills again.
+- The portal compares this month so far with the same days of last month. No sync for 3 days also shows "Data paused".
+- Google Ads and Business Profile come later (Ads needs a developer token).
 
 **Paystack** — plans + subscriptions; webhook `/api/paystack/webhook`. Today it handles setup orders (below) and invoices; `Subscription` comes later.
 
@@ -225,7 +236,8 @@ Money is stored in **kobo** (integers). Times are stored in UTC and shown in Afr
 | `sync.meta-insights`               | Daily 05:00 Lagos                                                                   |
 | `sync.ads`                         | Daily + every 6 h for rule checks                                                   |
 | `ads.check-rules`                  | After each ads sync → alerts or actions                                             |
-| `sync.ga4` / `sync.search-console` | Daily                                                                               |
+| `sync-all-website-analytics`       | Daily 04:00 Lagos → `analytics/client.sync` for every client with GA4 or Search Console set |
+| `sync-website-analytics`           | `analytics/client.sync` (daily job or "Refresh now", 4 an hour per client) → GA4 + Search Console days; one at a time per client, 3 at once overall |
 | `reports.draft-monthly`            | 1st of month 06:00 Lagos → draft every active client's report                       |
 | `connections.check-expiry`         | Daily → alert 7 and 3 days before tokens expire                                     |
 | `leads.follow-up-reminders`        | Hourly → overdue follow-ups to the owner                                            |
@@ -291,7 +303,9 @@ ANTHROPIC_API_KEY           # needed when AI_PROVIDER=anthropic
 ENCRYPTION_KEY
 META_APP_ID, META_APP_SECRET, META_WEBHOOK_VERIFY_TOKEN
 WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID
-GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_ADS_DEVELOPER_TOKEN
+GOOGLE_SA_EMAIL             # service account clients add as Viewer in GA4 / Search Console; shown in admin
+GOOGLE_SA_KEY               # its JSON key file, base64; server only. Unset = no analytics sync
+GOOGLE_ADS_DEVELOPER_TOKEN  # later, with Google Ads
 PAYSTACK_SECRET_KEY         # sk_test_… or sk_live_…; also signs webhooks. Empty = order on WhatsApp
 CAC_PROVIDER                # rules (default: no CAC lookup) | dojah | prembly (stubs, not built)
 AI_DAILY_LIMIT              # public AI requests (name ideas, logo briefs) per 24 h, all visitors; default 200, 0 = off

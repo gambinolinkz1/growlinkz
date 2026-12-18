@@ -136,10 +136,11 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 
 ## Phase 6 — Analytics + reports
 
-- [ ] Google OAuth; GA4 and Search Console daily syncs
+- [x] 2026-12-17 — GA4 and Search Console daily syncs with a Google service account (not OAuth): Client detail › Connections (property ID, site, "add as Viewer" steps, Test connection, Refresh now), daily Inngest sync + rate-limited refresh, 13 months kept, permission errors → admin alert + Sentry
+  - **Not checked live:** real Google answers (tests mock Google), the Inngest runs, and the portal and admin pages behind a real sign-in.
 - [ ] Meta Page/Instagram insights daily sync
-- [~] Client · Website: address, status, picture, last update and change requests done 2026-12-16; health, traffic, top pages and rankings are still to do
-- [ ] Client · Dashboard full version (AI weekly summary, connected accounts)
+- [~] Client · Website: address, status, picture, last update and change requests done 2026-12-16; visits chart (this month vs last), "Where visitors came from", top pages and "What people searched on Google" done 2026-12-17, with not-connected and "data paused" states; site health is still to do
+- [~] Client · Dashboard full version: website card (visits chart, top sources and searches) done 2026-12-17; AI weekly summary and connected accounts still to do
 - [ ] `reports.draft-monthly` + Admin · Reports (draft all, edit, approve and send)
 - [x] 2026-12-16 — Client · Reports: list, report page and PDF; the team uploads the PDF and the numbers in Client detail, then publishes (Draft/Published, "Preview as client" for the OWNER)
   - **Not checked live:** uploading to and downloading from R2.
@@ -172,6 +173,9 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 
 ## Decisions
 
+- 2026-12-17 — Website analytics use one Google service account, not OAuth per client: no client tokens to store, encrypt or refresh, and the team gives access the way Google expects (add the email as Viewer). Google Ads and Business Profile will still need OAuth or a developer token later.
+- 2026-12-17 — Google calls are plain `fetch` with a JWT signed by node crypto, not the `googleapis` package (tens of MB for two endpoints). Charts are hand-made SVG, not Recharts: one line chart and bars, server-rendered, with a table view, so no new dependency.
+- 2026-12-17 — Website numbers compare this month so far with the same days of last month, not the whole of last month, so a half-done month doesn't look like a drop. GA4 users can't be added up across days, so the portal shows visits (sessions); daily users are stored for later.
 - 2026-12-17 — Clerk's styles go in a `clerk` CSS layer placed before Tailwind's utilities (`globals.css`), so the Tailwind classes in `clerk-appearance.ts` beat Clerk's own. Colours and fonts use Clerk's variables; Clerk's logo is off because the page shows ours.
 - 2026-12-17 — The privacy policy names every service that receives personal data. Besides the list we were given it names Inngest (our background jobs) and says the logo builder may send a business description to Gemini; Anthropic isn't named while Gemini is the provider in use. It promises an answer to rights requests within 30 days.
 - 2026-12-17 — Production's address is fixed in code (`src/config/site.ts`), not taken from `NEXT_PUBLIC_APP_URL` (supersedes part of the 2026-12-04 `getSiteUrl()` decision): Vercel's own production variable would give the shorter `growlinkz.com`, and a leftover variable could point people at the old address. Redirects live in `next.config.ts` and skip `/api/*`, because Paystack, Inngest and lead forms post there and don't follow redirects.
@@ -282,6 +286,12 @@ Current phase: **Phase 1**, with the client portal parts of Phases 2, 3, 6 and 8
 - Vercel (Preview + Production): set `AI_PROVIDER=gemini` and `GEMINI_API_KEY` (and `IP_HASH_SECRET` if not set), and `NEXT_PUBLIC_WHATSAPP_NUMBER` (digits, country code first). `ANTHROPIC_API_KEY` only when switching to Anthropic. Production needs `DIRECT_URL` at build time for `prisma migrate deploy`.
 - Lawyer to review the 21 SCUML categories and the restricted-word list. Broad keywords to look at: "designer" (matches graphic designers), "building" ("building an app"), "trust", "auto".
 - Set `AUDIT_TEAM_EMAIL` (and on Vercel: `RESEND_API_KEY`, `AUDIT_TEAM_EMAIL`, `IP_HASH_SECRET`, Inngest keys). Verify a sending domain in Resend, then set `AUDIT_FROM_EMAIL`.
+
+- Website analytics (2026-12-17):
+  - Run `prisma migrate deploy` on the preview database (migration `add_website_analytics`), or client pages on the preview fail.
+  - Google Cloud: create a project (or use one), enable **Google Analytics Data API** and **Google Search Console API**, create a service account with no roles, and make a JSON key. Set `GOOGLE_SA_EMAIL` (its email) and `GOOGLE_SA_KEY` (`base64 -w0 key.json`) on Vercel and in `.env.local`. Keep the key file out of the repo and delete the local copy.
+  - For each client: add that email as **Viewer** in GA4 (Property access management) and as a **Restricted** user in Search Console, save the property ID and site in Client detail › Connections, then press Test connection.
+  - Client sites must send the GA4 events `generate_lead`, `phone_click` and `whatsapp_click` (marked as key events) for the enquiry numbers to count.
 
 - Meta app review and business verification need Stereolinkz Global Services Ltd registered (CAC).
 - Google Ads API developer token application.

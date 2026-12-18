@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { DashboardAnalytics } from "@/components/portal/analytics/WebsiteAnalytics";
 import { EmptyState } from "@/components/portal/EmptyState";
 import { Kpi, KpiGrid } from "@/components/portal/Kpi";
 import { LeadPill, WEBSITE_LABELS } from "@/components/portal/Pill";
@@ -19,6 +20,7 @@ import { openPortalPage } from "@/server/portal-page";
 import { listMyOrders, openOrders } from "@/server/services/my-orders";
 import { getDashboard } from "@/server/services/portal";
 import { getVerifiedEmails } from "@/server/services/users";
+import { getWebsiteAnalytics } from "@/server/services/website-analytics";
 
 function greeting(now: Date) {
   const hour = (now.getUTCHours() + 1) % 24;
@@ -30,14 +32,16 @@ export default async function DashboardPage() {
   const { client, user, isTeam } = await openPortalPage("dashboard");
   const now = new Date();
   const billing = canViewPortalPage(user.agencyRole, "billing");
-  const [data, orders] = await Promise.all([
+  const website = canViewPortalPage(user.agencyRole, "website");
+  const [data, orders, analytics] = await Promise.all([
     getDashboard(client.id, now, billing),
     // The viewer's own setup orders; a team member's have nothing to do here.
     isTeam ? [] : getVerifiedEmails().then(listMyOrders),
+    website ? getWebsiteAnalytics(client.id, now) : null,
   ]);
   const { leadsThisMonth, leadsLastMonth, latestReport, nextInvoice } = data;
   const open = openOrders(orders);
-  const website = WEBSITE_LABELS[client.websiteStatus];
+  const websiteStatus = WEBSITE_LABELS[client.websiteStatus];
 
   return (
     <PortalPage
@@ -58,8 +62,8 @@ export default async function DashboardPage() {
       <KpiGrid>
         <Kpi
           label="Website"
-          value={website.label}
-          note={website.hint}
+          value={websiteStatus.label}
+          note={websiteStatus.hint}
           tone={client.websiteStatus === "LIVE" ? "good" : "muted"}
         />
         <Kpi
@@ -99,6 +103,8 @@ export default async function DashboardPage() {
           />
         )}
       </KpiGrid>
+
+      {analytics && <DashboardAnalytics data={analytics} />}
 
       <div className="flex flex-wrap items-start gap-4">
         <section className={`${card} min-w-0 flex-[2_1_480px] overflow-hidden`}>
