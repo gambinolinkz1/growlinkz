@@ -1,4 +1,5 @@
 import { EmptyState } from "@/components/portal/EmptyState";
+import { WebsiteAnalytics } from "@/components/portal/analytics/WebsiteAnalytics";
 import { ChangeRequestForm } from "@/components/portal/ChangeRequestForm";
 import { Kpi, KpiGrid } from "@/components/portal/Kpi";
 import { RequestPill, WEBSITE_LABELS } from "@/components/portal/Pill";
@@ -8,11 +9,15 @@ import { formatAgo, formatLagos } from "@/lib/lagos-time";
 import { websiteDomain } from "@/lib/website-url";
 import { openPortalPage } from "@/server/portal-page";
 import { listChangeRequests } from "@/server/services/change-requests";
+import { getWebsiteAnalytics } from "@/server/services/website-analytics";
 
 export default async function WebsitePage() {
   const { client } = await openPortalPage("website");
-  const requests = await listChangeRequests(client.id);
   const now = new Date();
+  const [requests, analytics] = await Promise.all([
+    listChangeRequests(client.id),
+    getWebsiteAnalytics(client.id, now),
+  ]);
   const status = WEBSITE_LABELS[client.websiteStatus];
   const domain = client.websiteUrl && websiteDomain(client.websiteUrl);
   const open = requests.filter(({ status }) => status !== "DONE").length;
@@ -20,7 +25,7 @@ export default async function WebsitePage() {
   return (
     <PortalPage
       title="Website"
-      intro="Your site, its latest update, and changes you’d like."
+      intro="Your site, who visits it, and changes you’d like."
       actions={
         client.websiteUrl && (
           <a
@@ -53,6 +58,8 @@ export default async function WebsitePage() {
           note={open ? "We’re on it" : "Nothing waiting"}
         />
       </KpiGrid>
+
+      <WebsiteAnalytics data={analytics} />
 
       <div className="flex flex-wrap items-start gap-4">
         <section className={`${card} min-w-0 flex-[2_1_480px] overflow-hidden`}>

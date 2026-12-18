@@ -11,6 +11,10 @@ import { sendLeadEmails } from "@/inngest/functions/send-lead-emails";
 import { sendOrderPaidEmails } from "@/inngest/functions/send-order-paid-emails";
 import { sendOrderStatusEmail } from "@/inngest/functions/send-order-status-email";
 import { sendTrackerLinkEmail } from "@/inngest/functions/send-tracker-link-email";
+import {
+  syncAllWebsiteAnalytics,
+  syncWebsiteAnalytics,
+} from "@/inngest/functions/sync-website-analytics";
 import { inngest } from "@/inngest/client";
 
 export const { GET, POST, PUT } = serve({
@@ -27,5 +31,7 @@ export const { GET, POST, PUT } = serve({
     sendOrderPaidEmails,
     sendOrderStatusEmail,
     sendTrackerLinkEmail,
+    syncAllWebsiteAnalytics,
+    syncWebsiteAnalytics,
   ],
 });

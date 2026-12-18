@@ -36,6 +36,7 @@ export async function listClients(viewer: ClientViewer, now: Date) {
       plan: true,
       status: true,
       websiteUrl: true,
+      analyticsProblem: true,
       assignments: manager,
       _count: {
         select: {

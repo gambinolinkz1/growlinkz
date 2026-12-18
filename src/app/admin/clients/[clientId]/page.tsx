@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { viewAsClient } from "@/app/_actions/client-admin";
+import { ConnectionsCard } from "@/components/admin/clients/ConnectionsCard";
 import { ClientDetailsForm } from "@/components/admin/clients/ClientDetailsForm";
 import { InvoicesCard } from "@/components/admin/clients/InvoicesCard";
 import { LeadKeyCard } from "@/components/admin/clients/LeadKeyCard";
@@ -29,6 +30,7 @@ import { listChangeRequests } from "@/server/services/change-requests";
 import { getClientDetail, listManagers } from "@/server/services/clients-admin";
 import { listInvoices } from "@/server/services/invoices";
 import { listReports } from "@/server/services/reports";
+import { analyticsConnection } from "@/server/services/website-analytics-admin";
 
 export const metadata: Metadata = { title: "Client", robots: { index: false } };
 
@@ -36,14 +38,24 @@ async function load(clientId: string) {
   try {
     const viewer = await requireAdminClient(clientId);
     const isOwner = viewer.agencyRole === "OWNER";
-    const [client, reports, requests, managers, invoices] = await Promise.all([
-      getClientDetail(clientId),
-      listReports(clientId, { drafts: true }),
-      listChangeRequests(clientId),
-      isOwner ? listManagers() : null,
-      isOwner ? listInvoices(clientId) : null,
-    ]);
-    return { client, reports, requests, managers, invoices, isOwner };
+    const [client, reports, requests, managers, invoices, analytics] =
+      await Promise.all([
+        getClientDetail(clientId),
+        listReports(clientId, { drafts: true }),
+        listChangeRequests(clientId),
+        isOwner ? listManagers() : null,
+        isOwner ? listInvoices(clientId) : null,
+        analyticsConnection(clientId),
+      ]);
+    return {
+      client,
+      reports,
+      requests,
+      managers,
+      invoices,
+      analytics,
+      isOwner,
+    };
   } catch (error) {
     // A manager can't tell someone else's client from a missing one.
     if (error instanceof ForbiddenError || error instanceof NotFoundError) {
@@ -57,7 +69,7 @@ export default async function ClientDetailPage({
   params,
 }: PageProps<"/admin/clients/[clientId]">) {
   const { clientId } = await params;
-  const { client, reports, requests, managers, invoices, isOwner } =
+  const { client, reports, requests, managers, invoices, analytics, isOwner } =
     await load(clientId);
   const now = new Date();
   const owner =
@@ -138,6 +150,22 @@ export default async function ClientDetailPage({
           <Card title="Website page">
             <WebsiteForm client={client} />
           </Card>
+          <ConnectionsCard
+            clientId={client.id}
+            connection={{
+              ga4PropertyId: analytics.ga4PropertyId,
+              searchConsoleSite: analytics.searchConsoleSite,
+              serviceAccount: analytics.serviceAccount,
+              accountReady: analytics.accountReady,
+              syncedLabel: analytics.analyticsSyncedAt
+                ? `Last synced ${formatLagos(analytics.analyticsSyncedAt)}.`
+                : "Not synced yet.",
+              problem: analytics.analyticsProblem,
+              problemSince:
+                analytics.analyticsProblemAt &&
+                formatLagos(analytics.analyticsProblemAt),
+            }}
+          />
           <Card title="Reports">
             {reports.length > 0 && (
               <ul className="mb-3 text-sm">

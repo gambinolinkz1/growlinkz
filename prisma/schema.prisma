@@ -101,6 +101,17 @@ model Client {
   /// Its last 4 characters, so the team can tell which key a site uses.
   leadKeyHint String?
 
+  /// GA4 property ID (digits) and Search Console property ("sc-domain:…" or
+  /// "https://…/"). Our Google service account must be a Viewer on both.
+  ga4PropertyId      String?
+  searchConsoleSite  String?
+  /// When the last sync finished. Null = never, so the next one backfills.
+  analyticsSyncedAt  DateTime?
+  /// Why the last sync failed, in words for the team (never a raw error).
+  /// Set = "data paused" in the portal and an alert in admin.
+  analyticsProblem   String?
+  analyticsProblemAt DateTime?
+
   memberships    ClientMembership[]
   assignments    ClientAssignment[]
   invites        ClientInvite[]
@@ -112,6 +123,11 @@ model Client {
   createdAt      DateTime           @default(now())
   updatedAt      DateTime           @updatedAt
   auditLogs      AuditLog[]
+  siteDays       SiteDaily[]
+  siteSources    SiteSourceDaily[]
+  sitePages      SitePageDaily[]
+  searchDays     SearchDaily[]
+  searchQueries  SearchQueryDaily[]
 }
 
 model ClientMembership {
@@ -730,4 +746,70 @@ model AuditLog {
   createdAt   DateTime @default(now())
 
   @@index([action, createdAt])
+}
+
+// Website analytics, one row per client and day (day = the property's date,
+// stored at UTC midnight). Kept 13 months; a sync replaces its date range.
+
+/// Google Analytics totals and key events for one day.
+model SiteDaily {
+  clientId       String
+  client         Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  day            DateTime @db.Date
+  sessions       Int
+  users          Int
+  /// GA4 key events: generate_lead, phone_click, whatsapp_click.
+  leadEvents     Int
+  phoneClicks    Int
+  whatsappClicks Int
+
+  @@id([clientId, day])
+}
+
+/// Sessions by channel group ("Organic Search") and source ("google").
+model SiteSourceDaily {
+  clientId String
+  client   Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  day      DateTime @db.Date
+  channel  String
+  source   String
+  sessions Int
+
+  @@id([clientId, day, channel, source])
+}
+
+/// Page views by path, the busiest pages of each day only.
+model SitePageDaily {
+  clientId String
+  client   Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  day      DateTime @db.Date
+  path     String
+  views    Int
+
+  @@id([clientId, day, path])
+}
+
+/// Search Console totals for one day.
+model SearchDaily {
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  day         DateTime @db.Date
+  clicks      Int
+  impressions Int
+
+  @@id([clientId, day])
+}
+
+/// Search Console by query. Google leaves out rare (private) queries.
+model SearchQueryDaily {
+  clientId    String
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  day         DateTime @db.Date
+  query       String
+  clicks      Int
+  impressions Int
+  /// Average position that day, 1 = top.
+  position    Float
+
+  @@id([clientId, day, query])
 }

@@ -19,6 +19,8 @@ export const RATE_LIMITS = {
   "leads.client": { max: 300, windowMs: HOUR },
   /** Per signed-in user (key "user:<id>"). */
   "portal.change-request": { max: 20, windowMs: HOUR },
+  /** Per client (key "client:<id>"): each refresh calls Google several times. */
+  "analytics.refresh": { max: 4, windowMs: HOUR },
 } as const;
 export type RateLimitBucket = keyof typeof RATE_LIMITS;
 

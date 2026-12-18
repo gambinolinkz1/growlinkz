@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AddClientForm } from "@/components/admin/clients/AddClientForm";
-import { ClientPill } from "@/components/portal/Pill";
+import { ClientPill, Pill } from "@/components/portal/Pill";
 import { Kpi, KpiGrid } from "@/components/portal/Kpi";
 import { card, cell, headCell } from "@/components/portal/styles";
 import { websiteDomain } from "@/lib/website-url";
@@ -115,7 +115,14 @@ export default async function ClientsPage() {
                   </td>
                   <td className={cell}>{client.plan ?? "—"}</td>
                   <td className={cell}>
-                    <ClientPill status={client.status} />
+                    <span className="flex flex-wrap gap-1.5">
+                      <ClientPill status={client.status} />
+                      {client.analyticsProblem && (
+                        <span title={client.analyticsProblem}>
+                          <Pill tone="red">Analytics paused</Pill>
+                        </span>
+                      )}
+                    </span>
                   </td>
                   <td className={cell}>
                     {client.manager?.name ?? (
